@@ -87,6 +87,26 @@ describe('Marketplace controls (audit phase E, e2e)', () => {
     await controls({ requiredCredentials: [] }).expect(200);
   });
 
+  it('gas and water SOS send someone without the documents; electrical SOS does not, and clients cannot ask for it', async () => {
+    const own = await prisma.serviceCategory.findUniqueOrThrow({ where: { id: category } });
+    await controls({ requiredCredentials: ['INSURANCE'] }).expect(200); // nobody holds it
+    for (const kind of ['GAS', 'WATER', 'ELECTRIC']) await prisma.emergencyClass.upsert({ where: { kind }, create: { kind, categoryNames: [own.name] }, update: { categoryNames: [own.name] } });
+    const sos = async (kind: string) => (await http().post('/api/safety/sos').set(as('cust')).send({ kind, addressId, idempotencyKey: `${tag}-doc-${kind}` }).expect(200)).body.jobRequestId as string;
+    for (const kind of ['GAS', 'WATER']) {
+      const id = await sos(kind);
+      const job = await prisma.jobRequest.findUniqueOrThrow({ where: { id } });
+      expect(job).toMatchObject({ skipDocuments: true, status: 'AWAITING_WORKER' });
+      await http().post(`/api/job-requests/${id}/accept`).set(as(job.assignedWorkerId === ids.plain ? 'plain' : 'licensed')).expect(201);
+      await prisma.jobRequest.update({ where: { id }, data: { status: 'CANCELLED' } });
+    }
+    const electric = await prisma.jobRequest.findUniqueOrThrow({ where: { id: await sos('ELECTRIC') } });
+    expect(electric).toMatchObject({ skipDocuments: false, assignedWorkerId: null });
+    expect(await matched(electric.id)).toEqual([]);
+    await send({ skipDocuments: true }).expect(400);
+    await prisma.emergencyClass.deleteMany({});
+    await controls({ requiredCredentials: [] }).expect(200);
+  });
+
   it('high risk: needs the badge and no open safety report, and always a photo', async () => {
     await controls({ riskLevel: 'HIGH', safetyTips: { en: 'Switch off the power first.' } }).expect(200);
     const report = await prisma.incident.create({ data: { reporterId: ids.cust, targetId: ids.plain, type: 'REPORT_USER', severity: 'MODERATE' } });

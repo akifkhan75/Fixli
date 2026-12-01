@@ -63,5 +63,8 @@ CREATE INDEX "ServiceArea_countryCode_isActive_idx" ON "ServiceArea"("countryCod
 ALTER TABLE "ServiceQuestion" ADD CONSTRAINT "ServiceQuestion_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "ServiceCategory"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 
+-- Gas and water SOS requests are offered without asking for required documents.
+ALTER TABLE "JobRequest" ADD COLUMN "skipDocuments" BOOLEAN NOT NULL DEFAULT false;
+
 -- Matching looks for open safety reports about a professional on high-risk work.
 CREATE INDEX "Incident_targetId_status_idx" ON "Incident"("targetId", "status");

@@ -45,7 +45,7 @@ export class MatchingService {
       where: { id: jobId },
       select: {
         id: true, status: true, customerId: true, categoryId: true, latitude: true, longitude: true, city: true,
-        area: true, title: true, scheduledFrom: true, scheduledTo: true, isEmergency: true, issueCodes: true, addressId: true,
+        area: true, title: true, scheduledFrom: true, scheduledTo: true, isEmergency: true, issueCodes: true, addressId: true, skipDocuments: true,
       },
     });
     if (!job || job.status !== 'MATCHES_FOUND' || !job.categoryId) return 0;
@@ -109,7 +109,7 @@ export class MatchingService {
   }
 
   private async findCandidates(
-    job: { id: string; customerId: string; categoryId: string | null; latitude: number | null; longitude: number | null; city: string | null },
+    job: { id: string; customerId: string; categoryId: string | null; latitude: number | null; longitude: number | null; city: string | null; skipDocuments?: boolean },
     factor: number,
     opts: { useLive: boolean; requireTow: boolean } = { useLive: false, requireTow: false },
   ): Promise<Candidate[]> {
@@ -125,7 +125,7 @@ export class MatchingService {
         AND u.status = 'ACTIVE'
         AND w.id <> ${job.customerId}
         AND ${BlocksService.notBlockedSql(job.customerId)}${towSql}
-        AND ${MarketplaceService.qualifiedSql(job.categoryId ?? '')}
+        AND ${MarketplaceService.qualifiedSql(job.categoryId ?? '', { skipDocuments: job.skipDocuments })}
         AND NOT EXISTS (SELECT 1 FROM "JobMatch" m WHERE m."jobRequestId" = ${job.id} AND m."workerId" = w.id)`;
 
     if (job.latitude != null && job.longitude != null) {
@@ -179,7 +179,7 @@ export class MatchingService {
   async nearestForSos(jobId: string, attempt: number): Promise<{ workerId: string; distanceKm: number | null } | null> {
     const job = await this.prisma.jobRequest.findUnique({
       where: { id: jobId },
-      select: { id: true, customerId: true, categoryId: true, latitude: true, longitude: true, city: true, issueCodes: true, addressId: true },
+      select: { id: true, customerId: true, categoryId: true, latitude: true, longitude: true, city: true, issueCodes: true, addressId: true, skipDocuments: true },
     });
     if (!job?.categoryId) return null;
     // A pin-based SOS uses the nearest worker's live position; a saved-address one keeps to base area.

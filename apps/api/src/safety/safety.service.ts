@@ -10,7 +10,7 @@ import { SMS_PROVIDER, SmsProvider } from './sms.provider';
 import { SosService } from './sos.service';
 import { MarketplaceService } from '../marketplace/marketplace.service';
 import { CONTACT_ALERT_RESULT, trustedContactSms } from './safety-copy';
-import { BUILT_IN_SOS } from './sos-categories';
+import { BUILT_IN_SOS, SOS_WITHOUT_DOCUMENTS } from './sos-categories';
 
 const MAX_CONTACTS = 5;
 const NON_URGENT_PER_HOUR = 5;
@@ -101,7 +101,7 @@ export class SafetyService {
         description: [DESCRIPTION_FOR[dto.kind], dto.note?.trim()].filter(Boolean).join('. '),
         idempotencyKey: `sos-${dto.idempotencyKey}`.slice(0, 64),
       },
-      { skipMatching: true },
+      { skipMatching: true, skipDocuments: SOS_WITHOUT_DOCUMENTS.includes(dto.kind) },
     )) as { id: string };
     const incident = await this.prisma.incident.create({
       data: { reporterId: user.id, jobRequestId: job.id, type: 'SOS', kind: dto.kind, severity: 'PROPERTY_DAMAGE', description: DESCRIPTION_FOR[dto.kind], idempotencyKey: key },

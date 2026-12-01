@@ -1,5 +1,6 @@
 import { checkAnswers, inServiceArea, missingCredentials, Question } from './rules';
 import { MarketplaceService } from './marketplace.service';
+import { SOS_WITHOUT_DOCUMENTS } from '../safety/sos-categories';
 
 describe('service areas', () => {
   const karachi = { countryCode: 'PK', city: 'Karachi', latitude: 24.86, longitude: 67.0, radiusKm: 30, categoryIds: [] as string[] };
@@ -88,6 +89,17 @@ describe('MarketplaceService', () => {
     await expect(svc.assertQualified('w', 'c')).resolves.toBeUndefined();
     prisma.worker.findUnique.mockResolvedValue({ isVerified: false, verifications: [] });
     await expect(svc.assertQualified('w', 'c')).rejects.toMatchObject({ response: { code: 'NOT_FOR_HIGH_RISK' } });
+  });
+
+  it('gas and water SOS ask for no documents; high risk rules still apply; electrical keeps them', async () => {
+    expect(SOS_WITHOUT_DOCUMENTS).toEqual(['WATER', 'GAS']);
+    prisma.serviceCategory.findUnique.mockResolvedValue({ requiredCredentials: ['TRADE_LICENSE'], riskLevel: 'LOW' });
+    await expect(svc.assertQualified('w', 'c', { skipDocuments: true })).resolves.toBeUndefined();
+    prisma.serviceCategory.findUnique.mockResolvedValue({ requiredCredentials: ['TRADE_LICENSE'], riskLevel: 'HIGH' });
+    prisma.worker.findUnique.mockResolvedValue({ isVerified: false, verifications: [] });
+    await expect(svc.assertQualified('w', 'c', { skipDocuments: true })).rejects.toMatchObject({ response: { code: 'NOT_FOR_HIGH_RISK' } });
+    expect(MarketplaceService.qualifiedSql('c', { skipDocuments: true }).sql).not.toContain('requiredCredentials');
+    expect(MarketplaceService.qualifiedSql('c').sql).toContain('requiredCredentials');
   });
 
   it('SOS falls back to the built-in trade when there is no rule, or the rule points nowhere', async () => {

@@ -33,7 +33,7 @@ export class OffersService {
       this.prisma.worker.findUnique({ where: { id: workerId }, select: { activationStatus: true, currency: true, balanceBlocked: true } }),
       this.prisma.jobMatch.findUnique({
         where: { jobRequestId_workerId: { jobRequestId: jobId, workerId } },
-        include: { jobRequest: { select: { id: true, status: true, customerId: true, assignedWorkerId: true, categoryId: true } } },
+        include: { jobRequest: { select: { id: true, status: true, customerId: true, assignedWorkerId: true, categoryId: true, skipDocuments: true } } },
       }),
     ]);
     if (!match) throw new NotFoundException('Job not found');
@@ -45,7 +45,7 @@ export class OffersService {
       throw new ConflictException({ code: 'REQUEST_CLOSED', message: 'This request is no longer open.' });
     }
     // A document may have run out since the request was sent to them.
-    await this.marketplace.assertQualified(workerId, match.jobRequest.categoryId);
+    await this.marketplace.assertQualified(workerId, match.jobRequest.categoryId, { skipDocuments: match.jobRequest.skipDocuments });
     return { job: match.jobRequest, currency: worker.currency };
   }
 
@@ -182,7 +182,7 @@ export class OffersService {
     const job = offer.jobRequest;
     if (await this.blocks.between(customerId, offer.workerId)) throw new ConflictException({ code: 'BLOCKED', message: 'You blocked this professional.' });
     if (job.status !== 'MATCHES_FOUND') throw new ConflictException({ code: 'REQUEST_CLOSED', message: 'This request is no longer open.' });
-    await this.marketplace.assertQualified(offer.workerId, job.categoryId).catch(() => {
+    await this.marketplace.assertQualified(offer.workerId, job.categoryId, { skipDocuments: job.skipDocuments }).catch(() => {
       throw new ConflictException({ code: 'OFFER_NOT_AVAILABLE', message: 'This price is no longer available.' });
     });
 

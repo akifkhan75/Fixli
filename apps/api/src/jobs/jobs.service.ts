@@ -153,7 +153,7 @@ export class JobsService {
   // ── create ────────────────────────────────────────────────
 
   /** `skipMatching`: SOS dispatch offers the job to the nearest worker itself, then falls back to matching. */
-  async create(user: AuthUser, dto: CreateJobDto, opts: { skipMatching?: boolean } = {}) {
+  async create(user: AuthUser, dto: CreateJobDto, opts: { skipMatching?: boolean; skipDocuments?: boolean } = {}) {
     if (user.type !== 'customer') throw new ForbiddenException('Only customers can request a service');
 
     // Same request sent twice (retry, double tap, flaky network) -> the same job.
@@ -249,6 +249,8 @@ export class JobsService {
             categoryId: category.id,
             issueCodes,
             ...(answers?.length ? { answers: answers as unknown as Prisma.InputJsonValue } : {}),
+            // Only the SOS flow can ask for this: it is not part of what a client sends.
+            ...(opts.skipDocuments ? { skipDocuments: true } : {}),
             title,
             description,
             addressId: place.addressId,
@@ -356,8 +358,8 @@ export class JobsService {
     if (user.type !== 'customer') throw new ForbiddenException('Only the customer can choose a worker');
     const worker = await this.prisma.worker.findFirst({ where: { id: workerId, activationStatus: 'ACTIVE', balanceBlocked: false }, select: { id: true } });
     if (!worker || (await this.blocks.between(user.id, workerId))) throw new BadRequestException('That worker is not available');
-    const job = await this.prisma.jobRequest.findUnique({ where: { id }, select: { categoryId: true } });
-    await this.marketplace.assertQualified(workerId, job?.categoryId).catch(() => { throw new BadRequestException('That worker is not available'); });
+    const job = await this.prisma.jobRequest.findUnique({ where: { id }, select: { categoryId: true, skipDocuments: true } });
+    await this.marketplace.assertQualified(workerId, job?.categoryId, { skipDocuments: job?.skipDocuments }).catch(() => { throw new BadRequestException('That worker is not available'); });
     return this.transition(id, user, 'AWAITING_WORKER', {
       onlyIf: { customerId: user.id },
       data: { assignedWorkerId: workerId },

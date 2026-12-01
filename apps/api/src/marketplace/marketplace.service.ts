@@ -9,28 +9,32 @@ export class MarketplaceService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * SQL: worker `w` may take work of this category. Required documents are approved and in date;
-   * HIGH risk also needs the verified badge and no unresolved safety report about them.
+   * SQL: worker `w` may take work of this category. Required documents are approved and in date
+   * (unless the request skips them: gas and water SOS); HIGH risk also needs the verified badge
+   * and no unresolved safety report about them.
    */
-  static qualifiedSql(categoryId: string): Prisma.Sql {
-    return Prisma.sql`EXISTS (
-      SELECT 1 FROM "ServiceCategory" c WHERE c.id = ${categoryId}
+  static qualifiedSql(categoryId: string, opts: { skipDocuments?: boolean } = {}): Prisma.Sql {
+    const documents = opts.skipDocuments ? Prisma.empty : Prisma.sql`
         AND NOT EXISTS (
           SELECT 1 FROM unnest(c."requiredCredentials") AS req(type)
           WHERE NOT EXISTS (
             SELECT 1 FROM "VerificationCase" v WHERE v."workerId" = w.id AND v.type = req.type AND v.status = 'APPROVED'
-              AND (v."expiresAt" IS NULL OR v."expiresAt" > (now() AT TIME ZONE 'UTC'))))
+              AND (v."expiresAt" IS NULL OR v."expiresAt" > (now() AT TIME ZONE 'UTC'))))`;
+    return Prisma.sql`EXISTS (
+      SELECT 1 FROM "ServiceCategory" c WHERE c.id = ${categoryId}${documents}
         AND (c."riskLevel" <> 'HIGH' OR (w."isVerified" AND NOT EXISTS (
           SELECT 1 FROM "Incident" i WHERE i."targetId" = w.id AND i.status <> 'RESOLVED'))))`;
   }
 
   /** The same rule for one professional, with a reason they can act on. */
-  async assertQualified(workerId: string, categoryId: string | null | undefined): Promise<void> {
+  async assertQualified(workerId: string, categoryId: string | null | undefined, opts: { skipDocuments?: boolean } = {}): Promise<void> {
     if (!categoryId) return;
     const c = await this.prisma.serviceCategory.findUnique({ where: { id: categoryId }, select: { requiredCredentials: true, riskLevel: true } });
-    if (!c || (!c.requiredCredentials.length && c.riskLevel !== 'HIGH')) return;
+    if (!c) return;
+    const required = opts.skipDocuments ? [] : c.requiredCredentials;
+    if (!required.length && c.riskLevel !== 'HIGH') return;
     const w = await this.prisma.worker.findUnique({ where: { id: workerId }, select: { isVerified: true, verifications: { select: { type: true, status: true, expiresAt: true } } } });
-    const missing = missingCredentials(c.requiredCredentials, w?.verifications ?? []);
+    const missing = missingCredentials(required, w?.verifications ?? []);
     if (missing.length) {
       throw new ForbiddenException({ code: 'CREDENTIAL_REQUIRED', message: 'This work needs a document you have not had approved. See Documents.', details: { missing } });
     }

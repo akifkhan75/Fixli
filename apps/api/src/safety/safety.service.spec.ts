@@ -67,7 +67,7 @@ describe('SafetyService', () => {
     jobs.create.mockResolvedValue({ id: 'j1' });
     const r = await make().raiseSos(customer, { kind: 'WATER', idempotencyKey: 'k3' });
     expect(jobs.create.mock.calls[0][1]).toMatchObject({ categoryId: 'cat-plumb', addressId: 'a1', when: 'NOW', isEmergency: true });
-    expect(jobs.create.mock.calls[0][2]).toEqual({ skipMatching: true });
+    expect(jobs.create.mock.calls[0][2]).toEqual({ skipMatching: true, skipDocuments: expect.any(Boolean) });
     expect(sos.start).toHaveBeenCalledWith('j1', 'i1', null);
     expect(marketplace.emergency).toHaveBeenCalledWith(expect.any(String), expect.stringMatching(/PLUMBING|ELECTRICAL/));
     expect(r.jobRequestId).toBe('j1');

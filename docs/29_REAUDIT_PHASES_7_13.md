@@ -237,7 +237,7 @@ Deploy: apply migration `20261202010000_flag_targeting`.
 Things to know before switching any on:
 - Requiring a document takes the work from everyone without it **at once**; the console says how many hold it. Collect documents first.
 - Anyone can report a professional, so on HIGH-risk work an open report removes them until staff resolve it.
-- Required documents also apply to SOS: it may find nobody sooner.
+- **Gas and water SOS do not ask for required documents** (owner decision 2026-12-02), including the wider search and the prices that follow; **electrical SOS does**, so it may find nobody sooner. The badge and open-report rules of high-risk work still apply to every SOS.
 - Safety **steps** shown during an SOS stay in code (legal wording); staff change routing and timing only.
 - Recurring jobs are not checked against service areas. Projects have no intake questions.
 

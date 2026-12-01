@@ -37,6 +37,7 @@ export function Controls({ c, onSaved }: { c: AdminCategory; onSaved: () => void
           <label key={k} className="text-muted"><input type="checkbox" disabled={!editable} checked={need.includes(k)} onChange={(e) => setNeed(e.target.checked ? [...need, k] : need.filter((x) => x !== k))} /> needs {label}</label>
         ))}
       </div>
+      {need.length ? <p className="text-muted">Gas and water emergencies (SOS) do not ask for these documents, so someone can always be sent. Electrical emergencies do.</p> : null}
       {risk === 'HIGH' ? <p className="text-muted">High risk: only verified professionals with no unresolved safety report. A photo before and after, or a stated reason, is always required, even when the photo switch is off. Customers see these tips:</p> : null}
       {risk === 'HIGH' ? <div className="row-actions">{LANGS.map(([code, label]) => <textarea key={code} className="reason-input" rows={2} dir={code === 'en' ? 'ltr' : 'rtl'} style={{ flex: 1, minWidth: 200 }} placeholder={`Safety tips (${label})`} aria-label={`Safety tips ${label}`} disabled={!editable} value={tips[code] ?? ''} onChange={(e) => setTips({ ...tips, [code]: e.target.value })} />)}</div> : null}
       {editable ? <button className="btn btn-sm btn-primary" onClick={save}>Save controls</button> : <p className="text-muted">Only a Super Admin can change these.</p>}

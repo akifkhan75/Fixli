@@ -469,6 +469,8 @@ model JobRequest {
   title             String?
   /// Intake answers as asked at the time: [{key, label, answer}]
   answers           Json?
+  /// Gas and water emergencies: required documents are not asked for, so someone can come.
+  skipDocuments     Boolean          @default(false)
   addressId         String?
   address           Address?         @relation(fields: [addressId], references: [id], onDelete: SetNull)
   /// Snapshot so a later edit to the saved address never changes a job in progress.
