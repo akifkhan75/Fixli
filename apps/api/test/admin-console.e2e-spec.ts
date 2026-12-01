@@ -402,6 +402,45 @@ describe('Admin console (doc 27 F6, e2e)', () => {
     await prisma.featureFlag.deleteMany({ where: { key: 'REQUIRE_JOB_PHOTOS' } });
   });
 
+  it('flag targeting: rules by user and city, versioned, audited, and the app gets values only', async () => {
+    const rules = (who: string, body: object) => http().put('/api/admin/v1/config/flags/SHOW_PRICE_BANDS/rules').set(as(who)).send(body);
+    const mine = async (who: string, query = '') => (await http().get(`/api/config/flags${query}`).set(as(who)).expect(200)).body;
+    const list = async () => (await http().get('/api/admin/v1/config/flags').set(as('super')).expect(200)).body.find((f: any) => f.key === 'SHOW_PRICE_BANDS');
+    const base = (await list()).version;
+    await rules('content', { rules: [], baseVersion: base }).expect(403);
+    await rules('super', { rules: [{ value: true }], baseVersion: base }).expect(400);
+    await rules('super', { rules: [{ when: { countries: ['Pakistan'] }, value: true }], baseVersion: base }).expect(400);
+    await rules('super', { rules: [{ when: { cities: ['Karachi'], userIds: [ids.cust] }, value: true }], baseVersion: base }).expect(200);
+    expect((await rules('super', { rules: [], baseVersion: base }).expect(409)).body.error.code).toBe('FLAG_CHANGED');
+    expect((await mine('cust', '?city=karachi')).SHOW_PRICE_BANDS).toBe(true);
+    expect((await mine('cust', '?city=Lahore')).SHOW_PRICE_BANDS).toBe(false);
+    const other = await mine('pro', '?city=Karachi');
+    expect(other.SHOW_PRICE_BANDS).toBe(false);
+    expect(JSON.stringify(other)).not.toContain(ids.cust);
+    expect(Object.values(other).every((v) => typeof v === 'boolean')).toBe(true);
+    await http().get('/api/config/flags').expect(401);
+    const why = await http().get(`/api/admin/v1/config/flags/SHOW_PRICE_BANDS/preview?userId=${ids.cust}&city=Karachi`).set(as('content')).expect(200);
+    expect(why.body).toEqual({ value: true, matchedRule: 0 });
+    expect(await list()).toMatchObject({ version: base + 1, value: false });
+    expect(await audited('config.flag_rules_saved', 'SHOW_PRICE_BANDS')).toBeGreaterThan(0);
+    await rules('super', { rules: [], baseVersion: base + 1 }).expect(200);
+  });
+
+  it('a targeted photo rule applies to the chosen professional only', async () => {
+    const f = (await http().get('/api/admin/v1/config/flags').set(as('super')).expect(200)).body.find((x: any) => x.key === 'REQUIRE_JOB_PHOTOS');
+    const save = (rules: object[], baseVersion: number) => http().put('/api/admin/v1/config/flags/REQUIRE_JOB_PHOTOS/rules').set(as('super')).send({ rules, baseVersion }).expect(200);
+    await save([{ when: { userIds: [ids.pro], categories: ['PLUMBING'] }, value: false }], f.version);
+    const a = await booked('ARRIVED', 'pro');
+    const b = await booked('ARRIVED', 'pro2');
+    await prisma.jobRequest.updateMany({ where: { id: { in: [a.id, b.id] } }, data: { status: 'ARRIVED' } });
+    // pro2 was suspended and reactivated earlier: sign in again.
+    const s = await prisma.session.create({ data: { userId: ids.pro2, deviceId: `d-${tag}-again`, refreshTokenHash: 'x', expiresAt: new Date(Date.now() + 3600_000) } });
+    tokens.pro2 = jwt.sign({ sub: ids.pro2, type: 'worker', sid: s.id });
+    await http().post(`/api/job-requests/${a.id}/start`).set(as('pro')).send({}).expect(201);
+    expect((await http().post(`/api/job-requests/${b.id}/start`).set(as('pro2')).send({}).expect(400)).body.error.code).toBe('PHOTO_REQUIRED');
+    await save([], f.version + 1);
+  });
+
   it('the audit log is searchable, for auditors only', async () => {
     await http().get('/api/admin/v1/audit').set(as('finance')).expect(403);
     const r = await http().get(`/api/admin/v1/audit?actorId=${ids.super}&action=config.`).set(as('auditor')).expect(200);

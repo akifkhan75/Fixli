@@ -372,7 +372,7 @@ export class JobsService {
 
   async start(id: string, user: AuthUser, dto: JobStepPhotosDto = {}) {
     if (user.type !== 'worker') throw new ForbiddenException('Only the assigned worker can do this');
-    await this.requirePhotoOrReason(dto, 'before');
+    await this.requirePhotoOrReason(id, user.id, dto, 'before');
     return this.transition(id, user, 'IN_PROGRESS', {
       onlyIf: { assignedWorkerId: user.id },
       event: { type: 'WORK_STARTED', payload: dto.photoSkipReason ? { photoSkipped: dto.photoSkipReason } : undefined },
@@ -382,7 +382,7 @@ export class JobsService {
 
   async finish(id: string, user: AuthUser, dto: JobStepPhotosDto = {}) {
     if (user.type !== 'worker') throw new ForbiddenException('Only the assigned worker can do this');
-    await this.requirePhotoOrReason(dto, 'after');
+    await this.requirePhotoOrReason(id, user.id, dto, 'after');
     return this.transition(id, user, 'AWAITING_CONFIRMATION', {
       onlyIf: { assignedWorkerId: user.id },
       data: { finishedAt: new Date() },
@@ -392,9 +392,18 @@ export class JobsService {
   }
 
   /** Evidence protects both sides (doc 22): a photo, or a stated reason why there isn't one. */
-  private async requirePhotoOrReason(dto: JobStepPhotosDto, which: 'before' | 'after') {
-    if ((await this.flags.get<boolean>('REQUIRE_JOB_PHOTOS')) === false) return;
+  private async requirePhotoOrReason(jobId: string, workerId: string, dto: JobStepPhotosDto, which: 'before' | 'after') {
     if (dto.photoUploadIds?.length || dto.photoSkipReason) return;
+    // The switch can be targeted: ask for this professional and this job.
+    const [job, worker] = await Promise.all([
+      this.prisma.jobRequest.findUnique({ where: { id: jobId }, select: { city: true, category: { select: { name: true } } } }),
+      this.prisma.user.findUnique({ where: { id: workerId }, select: { countryCode: true, createdAt: true } }),
+    ]);
+    const required = await this.flags.value<boolean>('REQUIRE_JOB_PHOTOS', {
+      userId: workerId, userType: 'worker', country: worker?.countryCode, signedUpAt: worker?.createdAt,
+      city: job?.city, categories: job?.category ? [job.category.name] : undefined,
+    });
+    if (required === false) return;
     throw new BadRequestException({
       code: 'PHOTO_REQUIRED',
       message: which === 'before' ? 'Take a photo of the problem before you start.' : 'Take a photo of the finished work.',

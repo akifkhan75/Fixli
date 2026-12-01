@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested,
+  ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsDefined, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 import { ADMIN_ROLES, AdminRole } from '../../common/auth/permissions';
 
@@ -129,6 +129,31 @@ export class CountryConfigDto {
 
 export class FlagDto {
   @IsBoolean() value: boolean;
+}
+
+class FlagWhenDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(50) @Matches(/^[A-Z]{2}$/, { each: true }) countries?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(100) @IsString({ each: true }) @MaxLength(60, { each: true }) cities?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(100) @IsString({ each: true }) @MaxLength(80, { each: true }) categories?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(3) @IsIn(['customer', 'worker', 'admin'], { each: true }) userTypes?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(500) @IsString({ each: true }) @MaxLength(64, { each: true }) userIds?: string[];
+  @IsOptional() @IsDateString() signedUpAfter?: string;
+  @IsOptional() @IsDateString() signedUpBefore?: string;
+}
+class FlagRuleDto {
+  @IsDefined() @ValidateNested() @Type(() => FlagWhenDto) when: FlagWhenDto;
+  @IsOptional() @IsInt() @Min(1) @Max(100) percent?: number;
+  @IsBoolean() value: boolean;
+}
+export class FlagRulesDto {
+  /** In order: the first rule that matches wins. Empty: no targeting. */
+  @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => FlagRuleDto) rules: FlagRuleDto[];
+  @IsInt() @Min(0) baseVersion: number;
+}
+export class FlagPreviewQuery {
+  @IsString() @MaxLength(64) userId: string;
+  @IsOptional() @IsString() @MaxLength(60) city?: string;
+  @IsOptional() @IsString() @MaxLength(80) category?: string;
 }
 
 export class CreateStaffDto {

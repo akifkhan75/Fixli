@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { FlagRules } from './FlagRules';
 import { getCountryConfig, listCountries, listFlags, money, parseMajor, saveCountryConfig, setFlag, type CountryConfig } from '../api';
 import { useDialog } from '../dialog';
 import { useLoad } from '../hooks';
@@ -103,17 +104,22 @@ function Flags() {
   const { can } = useStaff();
   const dialog = useDialog();
   const { data, loading, error, reload } = useLoad(listFlags);
+  const [targeting, setTargeting] = useState<string | null>(null);
   if (loading && !data) return <Loading />;
   if (error && !data) return <Failed message={error} retry={reload} />;
   return (
     <Section title="Switches">
       <table className="data-table">
         <tbody>{(data ?? []).map((f) => (
-          <tr key={f.key}>
+          <Fragment key={f.key}>
+          <tr>
             <td className="mono"><code>{f.key}</code><div className="text-muted" style={{ fontFamily: 'inherit' }}>{f.description}</div></td>
-            <td>{f.value ? 'On' : 'Off'}{!f.setByStaff ? <span className="text-muted"> (default)</span> : null}</td>
-            <td>{can('config.edit') ? <button className="btn btn-sm btn-ghost" onClick={async () => { if (!(await dialog.confirm({ title: `Turn ${f.key} ${f.value ? 'off' : 'on'}?`, body: 'It takes effect within a minute.' }))) return; try { await setFlag(f.key, !f.value); await reload(); } catch (e) { await dialog.notice({ title: 'That did not work', body: errText(e) }); } }}>Turn {f.value ? 'off' : 'on'}</button> : null}</td>
+            <td>{f.value ? 'On' : 'Off'}{!f.setByStaff ? <span className="text-muted"> (default)</span> : null}{f.rules.length ? <div className="text-muted">{f.rules.length} targeting rule(s)</div> : null}</td>
+            <td>{can('config.edit') ? <button className="btn btn-sm btn-ghost" onClick={async () => { if (!(await dialog.confirm({ title: `Turn ${f.key} ${f.value ? 'off' : 'on'}?`, body: 'It takes effect within a minute.' }))) return; try { await setFlag(f.key, !f.value); await reload(); } catch (e) { await dialog.notice({ title: 'That did not work', body: errText(e) }); } }}>Turn {f.value ? 'off' : 'on'}</button> : null}
+              <button className="btn btn-sm btn-ghost" aria-expanded={targeting === f.key} onClick={() => setTargeting(targeting === f.key ? null : f.key)}>Targeting</button></td>
           </tr>
+          {targeting === f.key ? <tr><td colSpan={3}><FlagRules key={`${f.key}:${f.version}`} flag={f} editable={can('config.edit')} onSaved={reload} /></td></tr> : null}
+          </Fragment>
         ))}</tbody>
       </table>
     </Section>
