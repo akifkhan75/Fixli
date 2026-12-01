@@ -5,7 +5,10 @@ import { useStaff } from '../staff';
 import { Badge, errText, Failed, Loading, Section, when } from '../ui';
 import './Pages.css';
 
-const STATUSES = ['OPEN', 'INVESTIGATING', 'RESOLVED', 'CLOSED'];
+const STATUSES = ['OPEN', 'INVESTIGATING', 'RESOLVED'];
+/** Which map opens is the owner's vendor choice (doc 25 O9): {lat} and {lng} are filled in. */
+const MAP_URL = (import.meta.env.VITE_MAP_URL as string | undefined) || 'https://www.google.com/maps?q={lat},{lng}';
+const mapLink = (lat: number, lng: number) => MAP_URL.replace('{lat}', String(lat)).replace('{lng}', String(lng));
 
 function Incident({ id, onChanged }: { id: string; onChanged: () => void }) {
   const { can } = useStaff();
@@ -28,6 +31,8 @@ function Incident({ id, onChanged }: { id: string; onChanged: () => void }) {
       </div>
       <div className="detail-grid">
         <div><p className="text-muted">Reported by</p><p>{i.reporter.name} ({i.reporter.type})</p></div>
+        <div><p className="text-muted">Their phone</p><p>{!i.reporter.phone ? '–' : i.reporter.phone.includes('*') || i.reporter.phone.includes('•') ? i.reporter.phone : <a href={`tel:${i.reporter.phone}`}>{i.reporter.phone}</a>}</p></div>
+        <div><p className="text-muted">Location</p><p>{i.latitude != null && i.longitude != null ? <a href={mapLink(i.latitude, i.longitude)} target="_blank" rel="noreferrer">{i.latitude.toFixed(5)}, {i.longitude.toFixed(5)}</a> : 'Not sent'}</p></div>
         <div><p className="text-muted">About</p><p>{i.target ? `${i.target.name} (${i.target.type}, ${i.target.status.toLowerCase()})` : '–'}</p></div>
         <div><p className="text-muted">Job</p><p>{i.jobRequest ? `${i.jobRequest.title ?? 'Job'} · ${i.jobRequest.status.toLowerCase()}` : '–'}</p></div>
         <div><p className="text-muted">Trusted contacts</p><p>{i.contactsAlertStatus?.toLowerCase() ?? 'not alerted'}</p></div>
@@ -72,7 +77,7 @@ export default function Safety() {
           <button className="btn btn-ghost" onClick={reload}>Refresh</button>
         </div>
       </div>
-      {open ? <Section title="Incident" actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}><Incident id={open} onChanged={reload} /></Section> : null}
+      {open ? <Section title="Incident" actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}><Incident key={open} id={open} onChanged={reload} /></Section> : null}
       {loading && !data ? <Loading /> : error && !data ? <Failed message={error} retry={reload} /> : (
         <div className="card glass-panel">
           <table className="data-table">

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getDisputeDetail, listDisputes, money, parseMajor, resolveDispute } from '../api';
+import { Link } from 'react-router-dom';
+import { getDisputeDetail, getDisputeTranscript, listDisputes, money, parseMajor, resolveDispute } from '../api';
 import { useLoad } from '../hooks';
 import { useStaff } from '../staff';
-import { Badge, errText, Failed, Loading, Section, when } from '../ui';
+import { Badge, ChatSection, errText, Failed, Loading, Section, when } from '../ui';
 import './Pages.css';
 
 function Dispute({ id, onChanged }: { id: string; onChanged: () => void }) {
@@ -67,6 +68,15 @@ function Dispute({ id, onChanged }: { id: string; onChanged: () => void }) {
           {d.evidence.map((u: string, k: number) => <a key={k} href={u} target="_blank" rel="noreferrer"><img className="doc-img" src={u} alt={`Evidence ${k + 1}`} /></a>)}
         </div>
       ) : null}
+      {!d.project && d.jobRequest && can('jobs.read') ? <p><Link to={`/jobs?open=${d.jobRequest.id}`}>Open the job</Link></p> : null}
+      <Section title="Timeline">
+        {d.timeline?.length ? (
+          <table className="data-table"><tbody>{d.timeline.map((e: { id: string; at: string; what: string; detail: string | null }) => (
+            <tr key={e.id}><td style={{ whiteSpace: 'nowrap' }}>{when(e.at)}</td><td>{e.what.replace(/_/g, ' ').toLowerCase()}</td><td className="text-muted">{e.detail ?? ''}</td></tr>
+          ))}</tbody></table>
+        ) : <p className="text-muted">Nothing recorded yet.</p>}
+      </Section>
+      {d.conversationId && can('chat.read') ? <ChatSection load={() => getDisputeTranscript(d.id)} /> : null}
       {closed ? <p><strong>Decision:</strong> {d.resolution ?? 'Closed'}</p> : can('disputes.resolve') ? (
         <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <textarea className="reason-input" rows={3} placeholder="What was decided (both sides see this)" value={resolution} onChange={(e) => setResolution(e.target.value)} />
@@ -108,7 +118,7 @@ export default function Disputes() {
   return (
     <div className="page-container">
       <div className="page-header"><h1 className="page-title">Disputes</h1><button className="btn btn-ghost" onClick={reload}>Refresh</button></div>
-      {open ? <Section title="Dispute" actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}><Dispute id={open} onChanged={reload} /></Section> : null}
+      {open ? <Section title="Dispute" actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}><Dispute key={open} id={open} onChanged={reload} /></Section> : null}
       {loading && !data ? <Loading /> : error && !data ? <Failed message={error} retry={reload} /> : (
         <div className="card glass-panel">
           <table className="data-table">

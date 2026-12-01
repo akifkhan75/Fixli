@@ -21,12 +21,21 @@ Filled in from what the code actually does, so the forms match the app and the P
 | **Photos and videos: Photos** | yes (problem photos, job before/after, chat photos, profile and portfolio photos; ID card photos and selfie for professionals) | no | optional for customers; ID photos required for professionals | describe the problem, evidence, identity check |
 | **Audio: Voice or sound recordings** | yes (voice notes on a request) | yes: sent to Google (Gemini) to turn speech into text ❓ confirm the provider before launch | optional | describe the problem by voice |
 | **Messages: Other in-app messages** | yes (chat between customer and professional) | no | optional | talk about a booked job |
-| **Financial info: Other** | yes: cash-job amounts, the fee a professional owes, payments they report (**no card or bank details are collected**) | no | required for professionals | fee ledger |
+| **Financial info: Other** | yes: job and project-stage amounts, the fee a professional owes or money owed to them, payments they report | no | required for professionals | fee ledger |
+| **Financial info: Payment info** (only where card payments are switched on) | card details are typed on the payment provider's page and **never reach Fixli**; we keep amount, status and the provider's reference | yes: the card provider ❓ name it before launch | optional (customers paying a project stage by card) | project payments |
 | **App activity: App interactions** | **only if the user turns on "Help improve Fixli"** (off by default): screen names and button-level events, no content | yes, to the analytics provider ❓ once chosen (D-F7) | optional | improve the app |
 | **App info and performance: Crash logs, diagnostics** | yes (personal data removed before sending) | yes: Sentry | required | fix crashes |
 | **Device or other IDs** | yes: push-notification token; a random anonymous id (only if analytics is on) | yes: push delivery by Apple/Google/Expo | required (push) / optional (analytics) | notifications |
 | **Contacts** (address book) | **no**: the app never reads the phone's contacts | | | |
 | **Health and fitness, Calendar, Files and docs** | no | | | |
+
+### Providers that receive data when switched on
+
+| Provider | Receives | Switch | Before turning it on |
+|---|---|---|---|
+| Text messages (Twilio or other) | mobile number and one-time code; emergency-contact numbers and the SOS text | `SMS_PROVIDER` | name it in the Privacy Policy and both store forms |
+| Card payments | amount, project and stage title; card details are entered on their page | `PAYMENTS_PROVIDER` | name it; re-answer "Financial info" |
+| ID number reading (AI) | **the ID card photo** | `AI_ID_OCR_ENABLED` (off) | needs the data-processor decision (O9), a Privacy Policy change (it says people check IDs) and "shared with a third party: yes" for ID photos |
 
 ## Apple: App Privacy labels
 
@@ -37,7 +46,7 @@ Filled in from what the code actually does, so the forms match the app and the P
 | Location | Precise Location | yes | no |
 | User Content | Photos, Audio Data, Customer Support/Other User Content (chat, job descriptions) | yes | no |
 | Sensitive Info | (professionals' national ID number) | yes | no |
-| Financial Info | Other Financial Info (cash amounts, fees owed; no cards) | yes | no |
+| Financial Info | Other Financial Info (job and stage amounts, fees owed; card details go to the payment provider, not to Fixli) | yes | no |
 | Usage Data | Product Interaction: **only if opted in** | no (random id, no profile) | no |
 | Diagnostics | Crash Data, Performance Data | no (scrubbed) | no |
 

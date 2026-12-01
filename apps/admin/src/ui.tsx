@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ApiError } from './api';
+import { ApiError, type Transcript } from './api';
 
 export const errText = (e: unknown) => (e instanceof ApiError ? e.message : 'Could not reach the server.');
 
@@ -52,5 +52,23 @@ export function Stat({ title, value, sub }: { title: string; value: ReactNode; s
         {sub ? <p className="text-muted" style={{ margin: 0, fontSize: '0.85rem' }}>{sub}</p> : null}
       </div>
     </div>
+  );
+}
+
+/** A chat that staff may read: loaded only when asked, because reading it is recorded. */
+export function ChatSection({ load }: { load: () => Promise<Transcript> }) {
+  const [chat, setChat] = useState<Transcript | null>(null);
+  const [err, setErr] = useState<string | undefined>();
+  const name = (uid: string | null) => chat?.participants.find((p) => p.id === uid)?.name ?? (uid ? 'Unknown' : 'Fixli');
+  return (
+    <Section title="Chat" actions={!chat ? <button className="btn btn-ghost btn-sm" onClick={async () => { setErr(undefined); try { setChat(await load()); } catch (e) { setErr(errText(e)); } }}>Show chat (recorded in the audit log)</button> : null}>
+      {err ? <p className="form-error">{err}</p> : null}
+      {chat && !chat.messages.length ? <p className="text-muted">No messages.</p> : null}
+      {chat?.messages.map((m) => (
+        <p key={m.id} style={{ margin: '4px 0' }}>
+          <span className="text-muted">{when(m.createdAt)} · {m.isSystem ? 'Fixli' : name(m.senderId)}:</span> {m.text}{m.imageUrl ? <a href={m.imageUrl} target="_blank" rel="noreferrer"> [photo]</a> : null}{m.isFlagged ? <strong style={{ color: 'var(--warning)' }}> (contact info)</strong> : null}
+        </p>
+      ))}
+    </Section>
   );
 }

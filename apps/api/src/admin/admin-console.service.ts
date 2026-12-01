@@ -6,14 +6,14 @@ import { PrismaService } from '../database/prisma.service';
 import { AuditService } from '../common/audit/audit.service';
 import { StorageService } from '../storage/storage.service';
 import { JobsService } from '../jobs/jobs.service';
-import { AdminService } from './admin.service';
+import { AdminService, maskPhone } from './admin.service';
 import { LedgerService } from '../money/ledger.service';
 import { CountryConfigService } from '../money/country-config.service';
 import { FeatureFlagsService, FlagKey, FLAGS } from '../common/flags/feature-flags.service';
 import { permissionsFor } from '../common/auth/permissions';
 import {
   AdjustmentDto, AuditQuery, CountryConfigDto, CreateStaffDto, IncidentListQuery, IncidentUpdateDto, IssueDto,
-  ModerateReviewDto, PaymentQuery, PriceBandDto, UpdateCategoryContentDto,
+  ModerateReviewDto, PaymentQuery, PriceBandDto, ProjectPaymentQuery, UpdateCategoryContentDto,
 } from './dto/console.dto';
 
 const admin = (id: string) => ({ id, type: 'admin' as const });
@@ -23,6 +23,27 @@ const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length % 2 ? s[(s.length - 1) / 2] : Math.round((s[s.length / 2 - 1] + s[s.length / 2]) / 2);
 };
+
+type ProjectDates = {
+  publishedAt?: Date | null; awardedAt?: Date | null; completedAt?: Date | null;
+  milestones: { id: string; title: string; fundedAt?: Date | null; startedAt?: Date | null; submittedAt?: Date | null; approvedAt?: Date | null; releasedAt?: Date | null }[];
+};
+/** Projects keep dates, not an event table: put them in order for staff. */
+export function projectTimeline(p: ProjectDates) {
+  const rows: { id: string; at: Date; what: string; detail: string | null }[] = [];
+  const add = (id: string, at: Date | null | undefined, what: string, detail: string | null) => { if (at) rows.push({ id: `${id}:${what}`, at, what, detail }); };
+  add('project', p.publishedAt, 'PUBLISHED', null);
+  add('project', p.awardedAt, 'AWARDED', null);
+  add('project', p.completedAt, 'COMPLETED', null);
+  for (const m of p.milestones) {
+    add(m.id, m.fundedAt, 'STAGE_FUNDED', m.title);
+    add(m.id, m.startedAt, 'STAGE_STARTED', m.title);
+    add(m.id, m.submittedAt, 'STAGE_SUBMITTED', m.title);
+    add(m.id, m.approvedAt, 'STAGE_APPROVED', m.title);
+    add(m.id, m.releasedAt, 'STAGE_RELEASED', m.title);
+  }
+  return rows.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
 
 /**
  * The staff portal's back end (doc 24 Phase 11, doc 27 F6). Every read and write is on real data;
@@ -112,13 +133,30 @@ export class AdminConsoleService {
 
   /** A job's chat, for disputes and safety. Reading it is audited. */
   async transcript(jobId: string, staffId: string) {
-    const c = await this.prisma.conversation.findFirst({ where: { jobRequestId: jobId }, select: { id: true, participants: { select: { id: true, name: true, type: true } } } });
-    if (!c) throw new NotFoundException('No chat for this job');
+    return this.readChat({ jobRequestId: jobId }, 'No chat for this job', { actorId: staffId, action: 'chat.transcript_viewed', entityType: 'JobRequest', entityId: jobId });
+  }
+
+  /** The chat behind a dispute: the job's, or the project chat between the customer and the hired professional. */
+  async disputeTranscript(id: string, staffId: string) {
+    const d = await this.prisma.dispute.findUnique({ where: { id }, select: { jobRequestId: true, project: { select: { id: true, customerId: true, awardedWorker: { select: { user: { select: { id: true } } } } } } } });
+    if (!d) throw new NotFoundException('Dispute not found');
+    return this.readChat(this.disputeChat(d), 'No chat for this dispute', { actorId: staffId, action: 'chat.transcript_viewed', entityType: 'Dispute', entityId: id });
+  }
+
+  private disputeChat(d: { jobRequestId?: string | null; project?: { id: string; customerId: string; awardedWorker?: { user: { id: string } } | null } | null }): Prisma.ConversationWhereInput {
+    if (!d.project) return { jobRequestId: d.jobRequestId ?? '' };
+    const parties = [d.project.customerId, d.project.awardedWorker?.user.id].filter((x): x is string => !!x);
+    return { projectId: d.project.id, AND: parties.map((id) => ({ participants: { some: { id } } })) };
+  }
+
+  private async readChat(where: Prisma.ConversationWhereInput, missing: string, entry: { actorId: string; action: string; entityType: string; entityId: string }) {
+    const c = await this.prisma.conversation.findFirst({ where, select: { id: true, participants: { select: { id: true, name: true, type: true } } } });
+    if (!c) throw new NotFoundException(missing);
     const messages = await this.prisma.message.findMany({
       where: { conversationId: c.id }, orderBy: { createdAt: 'asc' }, take: 1000,
       select: { id: true, senderId: true, text: true, imageKey: true, isSystem: true, isFlagged: true, createdAt: true },
     });
-    await this.audit.record({ actorId: staffId, action: 'chat.transcript_viewed', entityType: 'JobRequest', entityId: jobId });
+    await this.audit.record(entry);
     return {
       participants: c.participants,
       messages: await Promise.all(messages.map(async ({ imageKey, ...m }) => ({ ...m, imageUrl: imageKey ? await this.storage.signedUrlForKey(imageKey, 300) : null }))),
@@ -195,15 +233,17 @@ export class AdminConsoleService {
     return page(rows.map(({ idempotencyKey, ...r }) => r) as any, take);
   }
 
-  async incident(id: string) {
+  /** The reporter's number is shown in full only to staff with pii.view, and that view is audited. */
+  async incident(id: string, viewer: { id: string; fullPii: boolean }) {
     const i = await this.prisma.incident.findUnique({
       where: { id },
-      include: { reporter: { select: { id: true, name: true, type: true } }, jobRequest: { select: { id: true, title: true, status: true } }, notes: { orderBy: { createdAt: 'asc' } } },
+      include: { reporter: { select: { id: true, name: true, type: true, phone: true } }, jobRequest: { select: { id: true, title: true, status: true } }, notes: { orderBy: { createdAt: 'asc' } } },
     });
     if (!i) throw new NotFoundException('Incident not found');
     const target = i.targetId ? await this.prisma.user.findUnique({ where: { id: i.targetId }, select: { id: true, name: true, type: true, status: true } }) : null;
-    const { idempotencyKey, ...rest } = i;
-    return { ...rest, target };
+    const { idempotencyKey, reporter, ...rest } = i;
+    if (viewer.fullPii && reporter?.phone) await this.audit.record({ actorId: viewer.id, action: 'user.contact_viewed', entityType: 'User', entityId: reporter.id, after: { incidentId: id } });
+    return { ...rest, reporter: reporter && { ...reporter, phone: viewer.fullPii ? reporter.phone : maskPhone(reporter.phone) }, target };
   }
 
   async updateIncident(id: string, staffId: string, dto: IncidentUpdateDto) {
@@ -215,7 +255,8 @@ export class AdminConsoleService {
       if (dto.note) await tx.incidentNote.create({ data: { incidentId: id, authorId: staffId, text: dto.note.trim() } });
     });
     await this.audit.record({ actorId: staffId, action: 'incident.updated', entityType: 'Incident', entityId: id, before, after: { status: dto.status ?? before.status, note: !!dto.note } });
-    return this.incident(id);
+    // Masked here: the page reloads the detail, which is where a full number is shown (and audited once).
+    return this.incident(id, { id: staffId, fullPii: false });
   }
 
   // ── finance ────────────────────────────────────────────────
@@ -231,13 +272,34 @@ export class AdminConsoleService {
     return page(rows, take);
   }
 
-  balances() {
+  /** Ledger: + = the worker owes Fixli, − = Fixli owes the worker (released card money). Largest first. */
+  balances(direction: 'owes' | 'owed' = 'owes') {
     return this.prisma.worker.findMany({
-      where: { ledgerBalance: { gt: 0 } },
+      where: { ledgerBalance: direction === 'owed' ? { lt: 0 } : { gt: 0 } },
       select: { id: true, ledgerBalance: true, owedSince: true, balanceBlocked: true, currency: true, user: { select: { name: true } } },
-      orderBy: { ledgerBalance: 'desc' },
+      orderBy: { ledgerBalance: direction === 'owed' ? 'asc' : 'desc' },
       take: 200,
     });
+  }
+
+  /** Money for project stages (card money held by Fixli, or direct payments). */
+  async projectPayments(q: ProjectPaymentQuery) {
+    const take = 50;
+    const rows = await this.prisma.projectPayment.findMany({
+      where: q.status ? { status: q.status } : {},
+      select: {
+        id: true, method: true, amount: true, currency: true, status: true, commission: true, provider: true,
+        paidAt: true, releasedAt: true, refundedAt: true, createdAt: true,
+        milestone: { select: { id: true, title: true, status: true, project: { select: { id: true, title: true, awardedWorkerId: true, customer: { select: { name: true } } } } } },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: take + 1,
+      ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+    });
+    const workerIds = [...new Set(rows.map((r) => r.milestone.project.awardedWorkerId).filter((x): x is string => !!x))];
+    const workers = workerIds.length ? await this.prisma.worker.findMany({ where: { id: { in: workerIds } }, select: { id: true, user: { select: { name: true } } } }) : [];
+    const names = new Map(workers.map((w) => [w.id, w.user.name]));
+    return page(rows.map((r) => ({ ...r, workerName: names.get(r.milestone.project.awardedWorkerId ?? '') ?? null })), take);
   }
 
   workerLedger(workerId: string) {
@@ -262,18 +324,23 @@ export class AdminConsoleService {
       where: { id },
       include: {
         raisedBy: { select: { id: true, name: true, type: true } },
-        jobRequest: { select: { id: true, title: true, status: true, agreedAmount: true, agreedCurrency: true, customerId: true, assignedWorkerId: true } },
-        project: { select: { id: true, title: true, status: true, paymentMode: true, currency: true, customerId: true, awardedWorkerId: true, milestones: { orderBy: { position: 'asc' }, select: { id: true, title: true, amount: true, status: true, submittedNote: true, evidenceKeys: true } } } },
+        jobRequest: { select: { id: true, title: true, status: true, agreedAmount: true, agreedCurrency: true, customerId: true, assignedWorkerId: true, events: { orderBy: { createdAt: 'asc' }, select: { id: true, type: true, fromStatus: true, toStatus: true, createdAt: true } } } },
+        project: { select: { id: true, title: true, status: true, paymentMode: true, currency: true, customerId: true, awardedWorkerId: true, awardedWorker: { select: { user: { select: { id: true } } } }, publishedAt: true, awardedAt: true, completedAt: true, milestones: { orderBy: { position: 'asc' }, select: { id: true, title: true, amount: true, status: true, submittedNote: true, evidenceKeys: true, fundedAt: true, startedAt: true, submittedAt: true, approvedAt: true, releasedAt: true } } } },
       },
     });
     if (!d) throw new NotFoundException('Dispute not found');
-    const { evidenceKeys: raisedEvidence, project, ...rest } = d;
+    const { evidenceKeys: raisedEvidence, project, jobRequest, ...rest } = d;
+    const { events, ...job } = jobRequest ?? { events: undefined };
+    const chat = await this.prisma.conversation.findFirst({ where: this.disputeChat(d), select: { id: true } });
     const disputed = project?.milestones.find((m) => m.id === d.milestoneId);
     // For a stage, the photos of the work are the evidence staff need.
     const evidenceKeys = [...raisedEvidence, ...(disputed?.evidenceKeys ?? [])];
     const payment = d.paymentId ? await this.prisma.payment.findUnique({ where: { id: d.paymentId } }) : null;
     return {
       ...rest,
+      jobRequest: jobRequest ? job : jobRequest,
+      timeline: project ? projectTimeline(project) : (events ?? []).map((e) => ({ id: e.id, at: e.createdAt, what: e.type, detail: e.fromStatus ? `${e.fromStatus} → ${e.toStatus}` : null })),
+      conversationId: chat?.id ?? null,
       payment,
       project: project ? {
         id: project.id, title: project.title, status: project.status, paymentMode: project.paymentMode, currency: project.currency,

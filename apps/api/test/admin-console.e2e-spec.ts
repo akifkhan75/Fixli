@@ -189,6 +189,48 @@ describe('Admin console (doc 27 F6, e2e)', () => {
     expect(p.body.items.length).toBeGreaterThan(0);
   });
 
+  it('finance: whom Fixli owes, and project stage payments', async () => {
+    await prisma.worker.update({ where: { id: ids.pro2 }, data: { ledgerBalance: -50_000 } });
+    const owed = await http().get('/api/admin/v1/finance/balances?direction=owed').set(as('finance')).expect(200);
+    expect(owed.body.find((w: any) => w.id === ids.pro2)).toMatchObject({ ledgerBalance: -50_000 });
+    const owes = await http().get('/api/admin/v1/finance/balances').set(as('finance')).expect(200);
+    expect(owes.body.map((w: any) => w.id)).not.toContain(ids.pro2);
+    await prisma.worker.update({ where: { id: ids.pro2 }, data: { ledgerBalance: 0 } });
+    await http().get('/api/admin/v1/finance/balances?direction=nope').set(as('finance')).expect(400);
+    const project = await prisma.project.create({
+      data: {
+        customerId: ids.cust, categoryId: plumbing, title: `${tag} bathroom`, description: 'New pipes', workType: 'RENOVATION', currency: 'PKR', status: 'IN_PROGRESS', paymentMode: 'ESCROW', awardedWorkerId: ids.pro,
+        milestones: { create: [{ position: 0, title: 'Pipes', amount: 400_000, status: 'FUNDED', payments: { create: [{ method: 'CARD', amount: 400_000, currency: 'PKR', status: 'HELD' }] } }] },
+      },
+    });
+    const held = await http().get('/api/admin/v1/finance/project-payments?status=HELD').set(as('finance')).expect(200);
+    const row = held.body.items.find((p: any) => p.milestone.project.id === project.id);
+    expect(row).toMatchObject({ amount: 400_000, status: 'HELD', workerName: 'pro Person', milestone: { title: 'Pipes', project: { title: `${tag} bathroom`, customer: { name: 'cust Person' } } } });
+    await prisma.project.delete({ where: { id: project.id } });
+    await http().get('/api/admin/v1/finance/project-payments').set(as('support')).expect(403);
+  });
+
+  it('safety and disputes: the reporter can be reached, and the dispute has its timeline and chat', async () => {
+    const i = await prisma.incident.create({ data: { reporterId: ids.cust, type: 'SOS', severity: 'LIFE_THREATENING', latitude: HOME.lat, longitude: HOME.lng } });
+    const seen = await http().get(`/api/admin/v1/safety/incidents/${i.id}`).set(as('safety')).expect(200);
+    expect(seen.body).toMatchObject({ latitude: HOME.lat, longitude: HOME.lng });
+    expect(seen.body.reporter.phone).toMatch(/^\+92\d+$/);
+    expect(await audited('user.contact_viewed', ids.cust)).toBeGreaterThan(0);
+
+    const j = await booked('IN_PROGRESS');
+    await prisma.jobEvent.create({ data: { jobRequestId: j.id, actorId: ids.pro, type: 'STARTED', fromStatus: 'ARRIVED', toStatus: 'IN_PROGRESS' } });
+    await prisma.conversation.create({ data: { jobRequestId: j.id, participants: { connect: [{ id: ids.cust }, { id: ids.pro }] }, messages: { create: [{ senderId: ids.pro, text: 'On it' }] } } });
+    const d = await prisma.dispute.create({ data: { jobRequestId: j.id, raisedById: ids.cust, category: 'OTHER', reason: 'Not fixed' } });
+    const detail = await http().get(`/api/admin/v1/disputes/${d.id}`).set(as('finance')).expect(200);
+    expect(detail.body.conversationId).toBeTruthy();
+    expect(detail.body.timeline.map((e: any) => e.what)).toContain('STARTED');
+    const chat = await http().get(`/api/admin/v1/disputes/${d.id}/transcript`).set(as('finance')).expect(200);
+    expect(chat.body.messages[0]).toMatchObject({ text: 'On it' });
+    expect(await audited('chat.transcript_viewed', d.id)).toBe(1);
+    await http().get(`/api/admin/v1/disputes/${d.id}/transcript`).set(as('content')).expect(403);
+    await prisma.dispute.delete({ where: { id: d.id } });
+  });
+
   it('reviews: reported or flagged ones are queued; hiding recomputes the rating; restoring brings it back', async () => {
     const j1 = await booked('COMPLETED');
     const j2 = await booked('COMPLETED');

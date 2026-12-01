@@ -1,10 +1,37 @@
 import { useEffect, useState } from 'react';
 import { useStaff } from '../staff';
-import { ApiError, decideCase, getCase, listCases, type CaseDetail } from '../api';
+import { ApiError, decideCase, getCase, listCases, revealReference, type CaseDetail } from '../api';
 import { useLoad } from '../hooks';
 import './Pages.css';
 
 const TYPE_LABEL: Record<string, string> = { ID: 'ID card', SELFIE: 'Selfie', TRADE_LICENSE: 'Trade licence', INSURANCE: 'Insurance' };
+
+const REVEAL_MS = 60_000;
+
+/** The full ID number, on request only: recorded in the audit log and hidden again after a minute. */
+function IdNumber({ caseId, masked }: { caseId: string; masked: string }) {
+  const { can } = useStaff();
+  const [full, setFull] = useState<string | null>(null);
+  const [error, setError] = useState<string | undefined>();
+  useEffect(() => {
+    if (!full) return undefined;
+    const t = setTimeout(() => setFull(null), REVEAL_MS);
+    return () => clearTimeout(t);
+  }, [full]);
+  return (
+    <p>
+      ID number <code>{full ?? masked}</code>{' '}
+      {can('verification.reveal') ? (
+        <button className="btn btn-sm btn-ghost" onClick={async () => {
+          if (full) { setFull(null); return; }
+          setError(undefined);
+          try { setFull((await revealReference(caseId)).reference); } catch (e) { setError(e instanceof ApiError ? e.message : 'Could not reach the server.'); }
+        }}>{full ? 'Hide' : 'Reveal ID number (recorded in the audit log)'}</button>
+      ) : null}
+      {error ? <span className="form-error" role="alert"> {error}</span> : null}
+    </p>
+  );
+}
 
 export default function Verifications() {
   const { clearBadge, resync } = useStaff();
@@ -46,8 +73,9 @@ export default function Verifications() {
           {detail ? (
             <>
               <p className="text-muted">
-                Phone {detail.worker.user.phone ?? '—'}{detail.referenceMasked ? ` · ID number ${detail.referenceMasked}` : ''} · submitted {new Date(detail.createdAt).toLocaleString()}
+                Phone {detail.worker.user.phone ?? '—'} · submitted {new Date(detail.createdAt).toLocaleString()}
               </p>
+              {detail.referenceMasked ? <IdNumber key={detail.id} caseId={detail.id} masked={detail.referenceMasked} /> : null}
               <p className="text-muted">Other documents: {detail.worker.verifications.map((v) => `${TYPE_LABEL[v.type] ?? v.type} (${v.status.toLowerCase().replace('_', ' ')})`).join(', ')}</p>
               <div className="detail-grid" style={{ margin: '1rem 0' }}>
                 {detail.documents.map((d, i) => <img key={d.url} className="doc-img" src={d.url} alt={`Document ${i + 1}`} />)}

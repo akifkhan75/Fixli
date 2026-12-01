@@ -161,3 +161,22 @@
 - Run the load test against staging at the real infrastructure size.
 - Store screenshots (English and Urdu), listings, and the data-safety forms from `docs/store/data-safety.md`.
 - Dev builds must be rebuilt (the new connectivity library is native).
+
+## 5. Web and admin audit (2026-12-01)
+
+An audit of the website and staff portal against the docs found that doc 12 is only partly built and that four things described in docs 27 and 30 were not in the code. The plan to close all of it has phases A (these corrections) to H.
+
+**Phase A, done 2026-12-01**
+
+| Finding | Now |
+|---|---|
+| "Reveal ID number" button described in doc 27 R4 did not exist | On the verification case (permission `verification.reveal`); hidden again after a minute |
+| Safety page had no reporter phone or location | Both shown; full phone needs `pii.view` and the view is audited; map address from `VITE_MAP_URL` |
+| Dispute view had no timeline or chat | Job events or project stage dates, chat (`chat.read`, audited), link to the job |
+| Finance could not see whom Fixli owes, or project payments | "What Fixli owes" and "Project payments" tabs |
+| Privacy Policy and Terms said cash only, nothing held | Rewritten for projects (English and Urdu, delete-account page, data-safety answers). **Counsel must review the new money wording** |
+| An admin build without `VITE_API_URL` succeeded but contained no app | The build now stops with a message |
+
+Checked: 714 API unit tests (78 % lines), 248 API e2e on a real Postgres and Redis, 6 website tests, the 3 admin browser tests, and a browser walk of the new screens.
+
+**Still open:** phases B to H (console completion, finance, flag targeting, marketplace controls, AI operations, website, visual pass).

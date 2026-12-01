@@ -154,3 +154,6 @@
 
 .recovery-codes { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; line-height: 1.8; padding: 12px 16px; border-radius: 8px; background: rgba(127, 127, 127, 0.12); user-select: all; }
 .mono code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; }
+
+/* Links inside a page must look like links (phone numbers, map locations, "Open the job"). */
+.page-container a { color: var(--accent-primary-hover); text-decoration: underline; }

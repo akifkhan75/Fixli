@@ -39,7 +39,7 @@ stripe listen --forward-to localhost:3002/api/payments/stripe/webhook
 | Limit | Detail |
 |-------|--------|
 | No card payments for quick jobs | Cards cover project stages only. Quick jobs remain cash. |
-| No automatic payouts | Money owed to a professional is paid by Finance (any local rail) and recorded as a ledger adjustment. Stripe Connect was not built: it is unavailable in Pakistan and holding funds needs the L5 answer. The ledger screen has no dedicated "payout" action. |
+| No automatic payouts | Money owed to a professional is paid by Finance (any local rail) and recorded as a ledger adjustment. Stripe Connect was not built: it is unavailable in Pakistan and holding funds needs the L5 answer. Finance sees who is owed under "What Fixli owes" and every stage payment under "Project payments"; there is no dedicated "payout" action yet. |
 | Project size | One project totals at most 2,000,000,000 minor units (PKR 20,000,000): money columns are 32-bit. Raising it means moving money columns to `BIGINT`. |
 | Changing scope | An awarded project's stages cannot be edited or added. Agree changes in chat, then cancel remaining stages (dispute/support) or post a new project. |
 | One trade per project | A whole house needs one project per trade. |
@@ -66,7 +66,7 @@ Nothing below can be done from the code.
 ### Business and legal
 - [ ] Confirm commission and cash-limit numbers (O8): current values are placeholders.
 - [ ] Price bands per city (O1); launch city; category list (including the new building trades).
-- [ ] Legal review (L1–L12), in particular **holding customer money** for card escrow (L5), tax, data residency, terms covering projects, stages, auto-approval and refunds. Update the privacy page for projects.
+- [ ] Legal review (L1–L12), in particular **holding customer money** for card escrow (L5), tax, data residency, and the wording on projects, stages, auto-approval and refunds (drafted in `docs/legal/` on 2026-12-01, bracketed points open).
 - [ ] Support process and response times for stage disputes.
 - [ ] Native Urdu and Arabic review (O13).
 
@@ -79,7 +79,7 @@ Nothing below can be done from the code.
 - [ ] Usability test with at least 5 customers and 5 workers in Urdu, including people who read with difficulty.
 - [ ] External penetration test (include the payment webhook and code sign-in).
 - [ ] Revisit the accepted dependency risks below and remove each ignore once an upgrade is possible.
-- [ ] Store listings, screenshots (the new design), data-safety forms (`docs/store/data-safety.md` needs SMS, card provider and any ID reading added).
+- [ ] Store listings, screenshots (the new design), data-safety forms (name the SMS and card providers in `docs/store/data-safety.md`).
 
 ### Accepted dependency risks
 

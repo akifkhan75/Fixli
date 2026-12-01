@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { adjustLedger, decideSettlement, listBalances, listPaymentsFiltered, listSettlements, money, parseMajor, workerLedger, type BalanceRow } from '../api';
+import { adjustLedger, decideSettlement, listBalances, listPaymentsFiltered, listProjectPayments, type ProjectPaymentRow, listSettlements, money, parseMajor, workerLedger, type BalanceRow } from '../api';
 import { useLoad } from '../hooks';
 import { useStaff } from '../staff';
 import { Badge, errText, Failed, Loading, ReasonButton, Section, when } from '../ui';
 import './Pages.css';
 
-type Tab = 'settlements' | 'balances' | 'payments';
+const TABS = { settlements: 'Payments to Fixli', balances: 'What workers owe', owed: 'What Fixli owes', payments: 'Job payments', projects: 'Project payments' } as const;
+type Tab = keyof typeof TABS;
 
 function Settlements() {
   const { can, resync } = useStaff();
@@ -78,21 +79,23 @@ function WorkerLedger({ worker, onChanged }: { worker: BalanceRow; onChanged: ()
   );
 }
 
-function Balances() {
-  const { data, loading, error, reload } = useLoad(listBalances);
+function Balances({ direction }: { direction: 'owes' | 'owed' }) {
+  const owed = direction === 'owed';
+  const { data, loading, error, reload } = useLoad(() => listBalances(direction), [direction]);
   const [open, setOpen] = useState<BalanceRow | null>(null);
   if (loading && !data) return <Loading />;
   if (error && !data) return <Failed message={error} retry={reload} />;
   return (
     <>
       {open ? <Section title={`${open.user.name}: ledger`} actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}><WorkerLedger worker={open} onChanged={reload} /></Section> : null}
+      {owed ? <p className="text-muted">Money Fixli holds for these professionals (released project stages, less fees). Pay it, then record it as a correction on their ledger.</p> : null}
       <table className="data-table">
-        <thead><tr><th>Worker</th><th>Owes Fixli</th><th>Owed since</th><th>Status</th></tr></thead>
+        <thead><tr><th>Worker</th><th>{owed ? 'Fixli owes' : 'Owes Fixli'}</th>{owed ? null : <><th>Owed since</th><th>Status</th></>}</tr></thead>
         <tbody>
-          {!data?.length ? <tr><td colSpan={4} style={{ textAlign: 'center', padding: 32 }}>No one owes anything.</td></tr> : data.map((b) => (
+          {!data?.length ? <tr><td colSpan={owed ? 2 : 4} style={{ textAlign: 'center', padding: 32 }}>{owed ? 'Fixli owes no one.' : 'No one owes anything.'}</td></tr> : data.map((b) => (
             <tr key={b.id} className="clickable" onClick={() => setOpen(b)}>
-              <td>{b.user.name}</td><td>{money(b.ledgerBalance, b.currency)}</td><td>{when(b.owedSince)}</td>
-              <td>{b.balanceBlocked ? <Badge value="BLOCKED" /> : <span className="text-muted">can take jobs</span>}</td>
+              <td>{b.user.name}</td><td>{money(Math.abs(b.ledgerBalance), b.currency)}</td>
+              {owed ? null : <><td>{when(b.owedSince)}</td><td>{b.balanceBlocked ? <Badge value="BLOCKED" /> : <span className="text-muted">can take jobs</span>}</td></>}
             </tr>
           ))}
         </tbody>
@@ -129,6 +132,35 @@ function Payments() {
   );
 }
 
+function ProjectPayments() {
+  const [status, setStatus] = useState('');
+  const [rows, setRows] = useState<ProjectPaymentRow[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const { data, loading, error, reload } = useLoad(() => listProjectPayments({ status: status || undefined }), [status]);
+  useEffect(() => { if (data) { setRows(data.items); setCursor(data.nextCursor); } }, [data]);
+  if (loading && !data) return <Loading />;
+  if (error && !data) return <Failed message={error} retry={reload} />;
+  return (
+    <>
+      <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status" style={{ marginBottom: 12 }}>
+        <option value="">All project payments</option>{['PENDING', 'HELD', 'RELEASED', 'REFUND_PENDING', 'REFUNDED', 'FAILED', 'EXPIRED'].map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ').toLowerCase()}</option>)}
+      </select>
+      <table className="data-table">
+        <thead><tr><th>Project · stage</th><th>Customer → professional</th><th>Amount</th><th>Fee</th><th>Method</th><th>Status</th><th>When</th></tr></thead>
+        <tbody>{!rows.length ? <tr><td colSpan={7} style={{ textAlign: 'center', padding: 32 }}>No payments.</td></tr> : rows.map((p) => (
+          <tr key={p.id}>
+            <td>{p.milestone.project.title}<div className="text-muted">{p.milestone.title}</div></td>
+            <td>{p.milestone.project.customer.name} → {p.workerName ?? '–'}</td>
+            <td>{money(p.amount, p.currency)}</td><td>{p.commission != null ? money(p.commission, p.currency) : '–'}</td>
+            <td>{p.method}</td><td><Badge value={p.status} /></td><td>{when(p.createdAt)}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      {cursor ? <button className="btn btn-ghost" onClick={async () => { const p = await listProjectPayments({ status: status || undefined, cursor }); setRows((r) => [...r, ...p.items]); setCursor(p.nextCursor); }}>Load more</button> : null}
+    </>
+  );
+}
+
 export default function Finance() {
   const { clearBadge } = useStaff();
   const [tab, setTab] = useState<Tab>('settlements');
@@ -138,10 +170,10 @@ export default function Finance() {
       <div className="page-header">
         <h1 className="page-title">Finance</h1>
         <div className="row-actions">
-          {(['settlements', 'balances', 'payments'] as Tab[]).map((t) => <button key={t} className={`btn btn-sm ${t === tab ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setTab(t)}>{t === 'settlements' ? 'Payments to Fixli' : t === 'balances' ? 'What workers owe' : 'Job payments'}</button>)}
+          {(Object.keys(TABS) as Tab[]).map((t) => <button key={t} className={`btn btn-sm ${t === tab ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setTab(t)}>{TABS[t]}</button>)}
         </div>
       </div>
-      <div className="card glass-panel">{tab === 'settlements' ? <Settlements /> : tab === 'balances' ? <Balances /> : <Payments />}</div>
+      <div className="card glass-panel">{tab === 'settlements' ? <Settlements /> : tab === 'balances' || tab === 'owed' ? <Balances key={tab} direction={tab === 'owed' ? 'owed' : 'owes'} /> : tab === 'projects' ? <ProjectPayments /> : <Payments />}</div>
     </div>
   );
 }

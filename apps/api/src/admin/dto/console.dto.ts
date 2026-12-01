@@ -40,6 +40,15 @@ export class PaymentQuery extends CursorQuery {
   @IsOptional() @IsIn(['MARKED_BY_WORKER', 'CONFIRMED', 'DISPUTED', 'VOIDED']) status?: string;
 }
 
+export class BalanceQuery {
+  /** owes: workers who owe Fixli (default). owed: workers Fixli owes. */
+  @IsOptional() @IsIn(['owes', 'owed']) direction?: 'owes' | 'owed';
+}
+
+export class ProjectPaymentQuery extends CursorQuery {
+  @IsOptional() @IsIn(['PENDING', 'HELD', 'RELEASED', 'REFUND_PENDING', 'REFUNDED', 'FAILED', 'EXPIRED']) status?: string;
+}
+
 export class AdjustmentDto {
   /** Change in what the worker owes, minor units (+ more, − less). */
   @IsInt() @Min(-100_000_000) @Max(100_000_000) amount: number;

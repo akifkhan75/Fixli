@@ -55,7 +55,7 @@ function App() {
               <div className="feature-card">
                 <div className="feature-icon"><Banknote size={24} /></div>
                 <h3 className="feature-title">3. Pay when the work is done</h3>
-                <p className="feature-text">Pay the agreed price to the professional and confirm it in the app. Larger projects are paid stage by stage, after you approve each one.</p>
+                <p className="feature-text">For a repair, pay the agreed price to the professional in cash and confirm it in the app. Larger projects are paid stage by stage: directly after you approve each stage, or, where card payments are on, by card before the stage starts, released to the professional when you approve it.</p>
               </div>
             </div>
           </div>
