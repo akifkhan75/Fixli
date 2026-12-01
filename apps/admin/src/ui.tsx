@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ApiError, type Transcript } from './api';
+import { useDialog } from './dialog';
 
 export const errText = (e: unknown) => (e instanceof ApiError ? e.message : 'Could not reach the server.');
 
@@ -23,14 +24,24 @@ export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toL
 /** A button that asks for a reason (required for every staff action that changes something). */
 export function ReasonButton({ label, ask, onConfirm, danger, disabled }: { label: string; ask: string; onConfirm: (reason: string) => Promise<unknown>; danger?: boolean; disabled?: boolean }) {
   const [busy, setBusy] = useState(false);
+  const dialog = useDialog();
   return (
     <button className={`btn btn-sm ${danger ? 'btn-danger' : 'btn-ghost'}`} disabled={busy || disabled}
       onClick={async () => {
-        const reason = window.prompt(ask)?.trim();
-        if (!reason || reason.length < 3) return;
+        const reason = await dialog.reason({ title: label, label: ask, confirmLabel: label, danger });
+        if (!reason) return;
         setBusy(true);
-        try { await onConfirm(reason); } catch (e) { window.alert(errText(e)); } finally { setBusy(false); }
+        try { await onConfirm(reason); } catch (e) { await dialog.notice({ title: 'That did not work', body: errText(e) }); } finally { setBusy(false); }
       }}>{busy ? '…' : label}</button>
+  );
+}
+
+export function LoadMore({ list }: { list: { hasMore: boolean; more: () => void; loadingMore: boolean; moreError?: string } }) {
+  return (
+    <>
+      {list.hasMore ? <button className="btn btn-ghost" disabled={list.loadingMore} onClick={list.more}>{list.loadingMore ? 'Loading…' : 'Load more'}</button> : null}
+      {list.moreError ? <p className="form-error" role="alert">{list.moreError}</p> : null}
+    </>
   );
 }
 

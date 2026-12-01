@@ -13,6 +13,7 @@ import { NotificationService } from '../src/notifications/notifications.service'
 import { seedCatalog } from '../prisma/seed-catalog';
 import { PERMISSION_KEY } from '../src/common/auth/permissions';
 import { ROLES_KEY } from '../src/common/decorators/roles.decorator';
+import { VerificationExpirySweeper } from '../src/admin/verification-expiry.sweeper';
 
 const HOME = { lat: 24.92, lng: 67.09 };
 
@@ -231,6 +232,114 @@ describe('Admin console (doc 27 F6, e2e)', () => {
     await prisma.dispute.delete({ where: { id: d.id } });
   });
 
+  it('jobs: search, paging, the delayed list, and a no-show counted against the professional', async () => {
+    const j = await booked('ACCEPTED', 'pro2');
+    await prisma.jobRequest.update({ where: { id: j.id }, data: { bookedAt: new Date(Date.now() - 3 * 3600_000) } });
+    const found = await http().get(`/api/admin/v1/jobs?q=${j.id.slice(-8)}`).set(as('support')).expect(200);
+    expect(found.body.items.map((x: any) => x.id)).toEqual([j.id]);
+    const late = await http().get('/api/admin/v1/jobs?delayed=true').set(as('ops')).expect(200);
+    expect(late.body.items.find((x: any) => x.id === j.id)).toMatchObject({ delay: 'NOT_ON_THE_WAY' });
+    await http().post(`/api/admin/v1/jobs/${j.id}/no-show`).set(as('analyst')).send({ reason: 'Never came' }).expect(403);
+    await http().post(`/api/admin/v1/jobs/${j.id}/no-show`).set(as('ops')).send({ reason: 'Never came' }).expect(200);
+    expect((await prisma.worker.findUniqueOrThrow({ where: { id: ids.pro2 } })).noShowCount).toBe(1);
+    expect(await prisma.jobEvent.count({ where: { jobRequestId: j.id, type: 'NO_SHOW' } })).toBe(1);
+    expect(await audited('job.no_show', j.id)).toBe(1);
+    await http().post(`/api/admin/v1/jobs/${j.id}/no-show`).set(as('ops')).send({ reason: 'Again' }).expect(409);
+  });
+
+  it('users: a paged list and an overview that never shows a full number', async () => {
+    const list = await http().get('/api/admin/v1/users?type=worker').set(as('ops')).expect(200);
+    expect(list.body).toHaveProperty('nextCursor');
+    expect(list.body.items.every((u: any) => u.type === 'worker')).toBe(true);
+    const o = await http().get(`/api/admin/v1/users/${ids.pro2}/overview`).set(as('support')).expect(200);
+    expect(o.body.phone).toContain('•');
+    expect(o.body.worker).toMatchObject({ noShowCount: 1, money: null });
+    const f = await http().get(`/api/admin/v1/users/${ids.pro2}/overview`).set(as('super')).expect(200);
+    expect(f.body.worker.money).toHaveProperty('ledgerBalance');
+  });
+
+  it('documents: a licence needs its date; expiry removes it and tells the professional', async () => {
+    const c = await prisma.verificationCase.create({ data: { workerId: ids.pro2, type: 'TRADE_LICENSE', documentKeys: [] } });
+    const decide = (body: object) => http().post(`/api/admin/v1/verification-cases/${c.id}/decision`).set(as('super')).send(body);
+    expect((await decide({ decision: 'APPROVE' }).expect(400)).body.error.code).toBe('EXPIRY_REQUIRED');
+    expect((await decide({ decision: 'APPROVE', expiresAt: '2020-01-01' }).expect(400)).body.error.code).toBe('ALREADY_EXPIRED');
+    const soon = new Date(Date.now() + 10 * 86_400_000).toISOString();
+    await decide({ decision: 'APPROVE', expiresAt: soon }).expect(201);
+    const expiring = await http().get('/api/admin/v1/verification-cases?expiring=true').set(as('super')).expect(200);
+    expect(expiring.body.items.map((x: any) => x.id)).toContain(c.id);
+    const sweeper = app.get(VerificationExpirySweeper);
+    await sweeper.sweep();
+    expect(await types('pro2')).toContain('verification.expiring');
+    await sweeper.sweep(new Date(Date.now() + 11 * 86_400_000));
+    expect((await prisma.verificationCase.findUniqueOrThrow({ where: { id: c.id } })).status).toBe('EXPIRED');
+    expect(await types('pro2')).toContain('verification.expired');
+    await http().get('/api/admin/v1/verification-cases?status=EXPIRED&type=TRADE_LICENSE').set(as('super')).expect(200);
+  });
+
+  it('documents: an expired ID removes the badge, and approving the new one gives it back', async () => {
+    const approve = async (type: 'ID' | 'SELFIE', expiresAt?: string) => {
+      const c = await prisma.verificationCase.create({ data: { workerId: ids.pro2, type, documentKeys: [] } });
+      await http().post(`/api/admin/v1/verification-cases/${c.id}/decision`).set(as('super')).send({ decision: 'APPROVE', expiresAt }).expect(201);
+    };
+    const verified = async () => (await prisma.worker.findUniqueOrThrow({ where: { id: ids.pro2 } })).isVerified;
+    await approve('SELFIE');
+    await approve('ID', new Date(Date.now() + 86_400_000).toISOString());
+    expect(await verified()).toBe(true);
+    await app.get(VerificationExpirySweeper).sweep(new Date(Date.now() + 2 * 86_400_000));
+    expect(await verified()).toBe(false);
+    await approve('ID');
+    expect(await verified()).toBe(true);
+  });
+
+  it('disputes: filtered queue; an appeal is decided by a different person', async () => {
+    const j = await booked('COMPLETED');
+    const d = await prisma.dispute.create({ data: { jobRequestId: j.id, raisedById: ids.cust, category: 'QUALITY', reason: 'Still leaking' } });
+    const q = await http().get('/api/admin/v1/disputes?status=OPEN_ALL&kind=job&category=QUALITY').set(as('finance')).expect(200);
+    expect(q.body.items.map((x: any) => x.id)).toContain(d.id);
+    await http().post(`/api/disputes/${d.id}/appeal`).set(as('cust')).send({ reason: 'Not decided yet, so refused' }).expect(409);
+    await http().patch(`/api/admin/v1/disputes/${d.id}/resolve`).set(as('finance')).send({ status: 'RESOLVED', resolution: 'No change' }).expect(200);
+    const mine = await http().get('/api/disputes/my-disputes').set(as('cust')).expect(200);
+    expect(mine.body.find((x: any) => x.id === d.id)).toMatchObject({ canAppeal: true });
+    await user('stranger', 'customer');
+    await http().post(`/api/disputes/${d.id}/appeal`).set(as('stranger')).send({ reason: 'I am not part of this job' }).expect(404);
+    await http().post(`/api/disputes/${d.id}/appeal`).set(as('cust')).send({ reason: 'It started leaking again' }).expect(201);
+    expect(await audited('dispute.appealed', d.id)).toBe(1);
+    const same = await http().patch(`/api/admin/v1/disputes/${d.id}/resolve`).set(as('finance')).send({ status: 'RESOLVED', resolution: 'Same answer' }).expect(403);
+    expect(same.body.error.code).toBe('APPEAL_NEEDS_SOMEONE_ELSE');
+    await http().patch(`/api/admin/v1/disputes/${d.id}/resolve`).set(as('super')).send({ status: 'RESOLVED', resolution: 'Fee returned', ledgerAdjustment: { amount: -1_000, note: 'Appeal upheld' } }).expect(200);
+    await http().post(`/api/disputes/${d.id}/appeal`).set(as('cust')).send({ reason: 'Appealing a second time' }).expect(409);
+    await prisma.dispute.delete({ where: { id: d.id } });
+  });
+
+  it('safety: escalating raises severity once per step and shows on the timeline', async () => {
+    const i = await prisma.incident.create({ data: { reporterId: ids.cust, type: 'REPORT_PROBLEM', severity: 'MODERATE' } });
+    await http().post(`/api/admin/v1/safety/incidents/${i.id}/escalate`).set(as('finance')).send({ reason: 'Called twice' }).expect(403);
+    const r = await http().post(`/api/admin/v1/safety/incidents/${i.id}/escalate`).set(as('safety')).send({ reason: 'Called twice' }).expect(200);
+    expect(r.body.severity).toBe('PROPERTY_DAMAGE');
+    expect(r.body.timeline.map((x: any) => x.what)).toEqual(['REPORTED', 'NOTE', 'ESCALATED']);
+    expect(await audited('incident.escalated', i.id)).toBe(1);
+  });
+
+  it('projects: staff list and open them, hide one from professionals, and cancel it', async () => {
+    const p = await prisma.project.create({ data: { customerId: ids.cust, categoryId: plumbing, title: `${tag} kitchen`, description: 'New sink', workType: 'RENOVATION', currency: 'PKR', status: 'OPEN', publishedAt: new Date(), invites: { create: [{ workerId: ids.pro }] } } });
+    const list = await http().get(`/api/admin/v1/projects?status=OPEN&q=${tag}`).set(as('support')).expect(200);
+    expect(list.body.items.map((x: any) => x.id)).toContain(p.id);
+    await http().get(`/api/admin/v1/projects/${p.id}`).set(as('support')).expect(200);
+    await http().get('/api/admin/v1/projects').set(as('finance')).expect(403);
+    await http().post(`/api/admin/v1/projects/${p.id}/hide`).set(as('support')).send({ reason: 'Looks like spam' }).expect(403);
+    await http().get(`/api/projects/${p.id}`).set(as('pro')).expect(200);
+    await http().post(`/api/admin/v1/projects/${p.id}/hide`).set(as('ops')).send({ reason: 'Looks like spam' }).expect(200);
+    await http().get(`/api/projects/${p.id}`).set(as('pro')).expect(404);
+    expect((await http().get(`/api/projects/${p.id}`).set(as('cust')).expect(200)).body.hidden).toMatchObject({ reason: 'Looks like spam' });
+    expect(await types('cust')).toContain('project.hidden');
+    await http().post(`/api/admin/v1/projects/${p.id}/unhide`).set(as('ops')).send({ reason: 'Checked, fine' }).expect(200);
+    await http().get(`/api/projects/${p.id}`).set(as('pro')).expect(200);
+    await http().post(`/api/admin/v1/projects/${p.id}/cancel`).set(as('ops')).send({ reason: 'Duplicate posting' }).expect(200);
+    await http().post(`/api/admin/v1/projects/${p.id}/cancel`).set(as('ops')).send({ reason: 'Duplicate posting' }).expect(409);
+    for (const a of ['project.hidden', 'project.unhidden', 'project.cancelled_by_staff']) expect(await audited(a, p.id)).toBe(1);
+    await prisma.project.delete({ where: { id: p.id } });
+  });
+
   it('reviews: reported or flagged ones are queued; hiding recomputes the rating; restoring brings it back', async () => {
     const j1 = await booked('COMPLETED');
     const j2 = await booked('COMPLETED');
@@ -339,17 +448,17 @@ describe('Admin console (doc 27 F6, e2e)', () => {
 
     const j = await booked('AWAITING_CONFIRMATION', 'pro3');
     const d = await prisma.dispute.create({ data: { jobRequestId: j.id, raisedById: ids.cust, reason: 'Left a mess', evidenceKeys: [] } });
-    await http().patch(`/api/disputes/${d.id}/resolve`).set(as('ops')).send({ status: 'RESOLVED', resolution: 'Worker came back to clean up' }).expect(200);
+    await http().patch(`/api/admin/v1/disputes/${d.id}/resolve`).set(as('ops')).send({ status: 'RESOLVED', resolution: 'Worker came back to clean up' }).expect(200);
 
     const [s1, s2] = await Promise.all([1, 2].map((k) => prisma.settlement.create({ data: { workerId: ids.pro3, amount: 10_000 * k, currency: 'PKR', rail: 'JAZZCASH', reference: `REF-${tag}-${k}`, status: 'PENDING' } })));
     await http().post(`/api/admin/v1/settlements/${s1.id}/confirm`).set(as('finance')).send({}).expect(200);
     await http().post(`/api/admin/v1/settlements/${s2.id}/reject`).set(as('finance')).send({ note: 'No such reference' }).expect(200);
 
-    const cat = (await http().post('/api/service-catalog/categories').set(as('content')).send({ name: `${tag}-CAT` }).expect(201)).body;
-    await http().patch(`/api/service-catalog/categories/${cat.id}`).set(as('content')).send({ description: 'Test' }).expect(200);
-    await http().patch('/api/service-catalog/categories/nope').set(as('content')).send({ description: 'Test' }).expect(404);
-    const sv = (await http().post(`/api/service-catalog/categories/${cat.id}/services`).set(as('content')).send({ name: 'Thing' }).expect(201)).body;
-    await http().patch(`/api/service-catalog/services/${sv.id}`).set(as('content')).send({ isActive: false }).expect(200);
+    const cat = (await http().post('/api/admin/v1/catalog/categories').set(as('content')).send({ name: `${tag}-CAT` }).expect(201)).body;
+    await http().patch(`/api/admin/v1/catalog/categories/${cat.id}/details`).set(as('content')).send({ description: 'Test' }).expect(200);
+    await http().patch('/api/admin/v1/catalog/categories/nope/details').set(as('content')).send({ description: 'Test' }).expect(404);
+    const sv = (await http().post(`/api/admin/v1/catalog/categories/${cat.id}/services`).set(as('content')).send({ name: 'Thing' }).expect(201)).body;
+    await http().patch(`/api/admin/v1/catalog/services/${sv.id}`).set(as('content')).send({ isActive: false }).expect(200);
     expect(await audited('catalog.service_updated', sv.id)).toBe(1);
     // Hidden items still show to staff, so they can be turned back on.
     const all = (await http().get('/api/admin/v1/catalog/categories').set(as('content')).expect(200)).body;

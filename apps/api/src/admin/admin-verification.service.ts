@@ -1,4 +1,5 @@
 import { routes } from '@fixli/shared';
+import type { VerificationType } from '@prisma/client';
 import { NotificationService } from '../notifications/notifications.service';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
@@ -7,6 +8,8 @@ import { AuditService } from '../common/audit/audit.service';
 import { latestCases } from '../workers/onboarding';
 import { decryptField, maskIdNumber } from '../common/crypto/field-crypto';
 import { VerificationDecisionDto, VerificationQueryDto } from './dto/admin.dto';
+import { EXPIRY_WARNING_DAYS, NEEDS_EXPIRY } from './verification-expiry';
+import { OPEN_DISPUTE_STATUSES } from '../disputes/dispute-status';
 
 @Injectable()
 export class AdminVerificationService {
@@ -19,13 +22,18 @@ export class AdminVerificationService {
 
   async list(q: VerificationQueryDto) {
     const limit = q.limit ?? 20;
+    const soon = new Date(Date.now() + EXPIRY_WARNING_DAYS * 86_400_000);
     const rows = await this.prisma.verificationCase.findMany({
-      where: { status: q.status ?? 'SUBMITTED' },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], // oldest first: fair queue
+      where: {
+        ...(q.expiring ? { status: 'APPROVED' as const, expiresAt: { not: null, lte: soon } } : { status: q.status ?? 'SUBMITTED' }),
+        ...(q.type ? { type: q.type } : {}),
+      },
+      // Oldest first: fair queue. Expiring documents: the next to run out first.
+      orderBy: q.expiring ? [{ expiresAt: 'asc' as const }, { id: 'asc' as const }] : [{ createdAt: 'asc' as const }, { id: 'asc' as const }],
       take: limit + 1,
       ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
       select: {
-        id: true, type: true, status: true, createdAt: true, reference: true,
+        id: true, type: true, status: true, createdAt: true, expiresAt: true, reference: true,
         worker: { select: { id: true, activationStatus: true, user: { select: { name: true, phone: true } } } },
       },
     });
@@ -72,18 +80,26 @@ export class AdminVerificationService {
     }
     const status = dto.decision === 'APPROVE' ? 'APPROVED' : dto.decision === 'REJECT' ? 'REJECTED' : 'NEEDS_INFO';
 
+    const expiresAt = status === 'APPROVED' && dto.expiresAt ? new Date(dto.expiresAt) : null;
+    if (expiresAt && expiresAt.getTime() <= Date.now()) throw new BadRequestException({ code: 'ALREADY_EXPIRED', message: 'That date has passed. Ask for a current document.' });
+    // A licence or insurance can only be approved with its date.
+    const undatable = status === 'APPROVED' && !expiresAt;
+
     // Only an open case can be decided, once.
     const claimed = await this.prisma.verificationCase.updateMany({
-      where: { id, status: 'SUBMITTED' },
-      data: { status, reviewerId: adminId, reviewedAt: new Date(), reason: dto.reason?.trim() || null },
+      where: { id, status: 'SUBMITTED', ...(undatable ? { type: { notIn: NEEDS_EXPIRY as VerificationType[] } } : {}) },
+      data: { status, reviewerId: adminId, reviewedAt: new Date(), reason: dto.reason?.trim() || null, expiresAt },
     });
     if (claimed.count === 0) {
-      const exists = await this.prisma.verificationCase.findUnique({ where: { id }, select: { id: true } });
+      const exists = await this.prisma.verificationCase.findUnique({ where: { id }, select: { type: true, status: true } });
       if (!exists) throw new NotFoundException('Case not found');
+      if (undatable && exists.status === 'SUBMITTED' && NEEDS_EXPIRY.includes(exists.type)) {
+        throw new BadRequestException({ code: 'EXPIRY_REQUIRED', message: 'Enter the date this document runs out.' });
+      }
       throw new ConflictException({ code: 'ALREADY_DECIDED', message: 'Someone already reviewed this case.' });
     }
     const c = await this.prisma.verificationCase.findUniqueOrThrow({ where: { id }, select: { workerId: true, type: true } });
-    await this.audit.record({ actorId: adminId, action: `verification.${status.toLowerCase()}`, entityType: 'VerificationCase', entityId: id, after: { workerId: c.workerId, type: c.type, reason: dto.reason } });
+    await this.audit.record({ actorId: adminId, action: `verification.${status.toLowerCase()}`, entityType: 'VerificationCase', entityId: id, after: { workerId: c.workerId, type: c.type, reason: dto.reason, expiresAt } });
 
     await this.notifications.notify({
       type: status === 'APPROVED' ? 'verification.approved' : 'verification.needs_fix',
@@ -92,7 +108,18 @@ export class AdminVerificationService {
       data: { url: routes.workerDocuments() },
     });
     await this.syncWorkerStatus(c.workerId);
+    if (status === 'APPROVED' && (c.type === 'ID' || c.type === 'SELFIE')) await this.restoreBadge(c.workerId);
     return { id, status };
+  }
+
+  /**
+   * A professional who was already approved and lost the badge (an expired ID or selfie) gets it
+   * back once the latest copy of both is approved.
+   */
+  private async restoreBadge(workerId: string) {
+    const cases = latestCases(await this.prisma.verificationCase.findMany({ where: { workerId }, orderBy: { createdAt: 'desc' }, select: { type: true, status: true } }));
+    if (!['ID', 'SELFIE'].every((t) => cases.find((c) => c.type === t)?.status === 'APPROVED')) return;
+    await this.prisma.worker.updateMany({ where: { id: workerId, isVerified: false, activationStatus: { in: ['ACTIVE', 'SUSPENDED'] } }, data: { isVerified: true } });
   }
 
   /**
@@ -120,7 +147,7 @@ export class AdminVerificationService {
       this.prisma.user.groupBy({ by: ['type'], _count: true }),
       this.prisma.worker.groupBy({ by: ['activationStatus'], _count: true }),
       this.prisma.jobRequest.groupBy({ by: ['status'], _count: true }),
-      this.prisma.dispute.count({ where: { status: { in: ['OPEN', 'IN_REVIEW'] } } }),
+      this.prisma.dispute.count({ where: { status: { in: OPEN_DISPUTE_STATUSES } } }),
       this.prisma.verificationCase.count({ where: { status: 'SUBMITTED' } }),
     ]);
     const toMap = <T extends string>(rows: { _count: number }[] , key: string) =>

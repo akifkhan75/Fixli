@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getIncident, listIncidents, updateIncident, type IncidentRow } from '../api';
-import { useLoad } from '../hooks';
+import { escalateIncident, getIncident, listIncidents, updateIncident, type IncidentRow } from '../api';
+import { useLoad, usePaged } from '../hooks';
 import { useStaff } from '../staff';
-import { Badge, errText, Failed, Loading, Section, when } from '../ui';
+import { Badge, errText, Failed, Loading, LoadMore, ReasonButton, Section, when } from '../ui';
 import './Pages.css';
 
 const STATUSES = ['OPEN', 'INVESTIGATING', 'RESOLVED'];
@@ -27,7 +27,10 @@ function Incident({ id, onChanged }: { id: string; onChanged: () => void }) {
     <div>
       <div className="page-header">
         <h2 style={{ margin: 0 }}>{(i.kind ?? i.type).replace(/_/g, ' ').toLowerCase()}</h2>
-        <div className="row-actions"><Badge value={i.severity} /><Badge value={i.status} /></div>
+        <div className="row-actions">
+          <Badge value={i.severity} /><Badge value={i.status} />
+          {can('safety.manage') && i.status !== 'RESOLVED' ? <ReasonButton danger label="Escalate" ask="Why? The severity goes up one step and the safety team is alerted." onConfirm={async (r) => { await escalateIncident(i.id, r); await reload(); onChanged(); }} /> : null}
+        </div>
       </div>
       <div className="detail-grid">
         <div><p className="text-muted">Reported by</p><p>{i.reporter.name} ({i.reporter.type})</p></div>
@@ -39,8 +42,10 @@ function Incident({ id, onChanged }: { id: string; onChanged: () => void }) {
         <div><p className="text-muted">Reported</p><p>{when(i.createdAt)}</p></div>
       </div>
       {i.description ? <p style={{ whiteSpace: 'pre-wrap' }}>{i.description}</p> : null}
-      <h3 style={{ fontSize: '1rem' }}>Notes</h3>
-      {!i.notes.length ? <p className="text-muted">No notes yet.</p> : i.notes.map((n) => <p key={n.id}><span className="text-muted">{when(n.createdAt)}:</span> {n.text}</p>)}
+      <h3 style={{ fontSize: '1rem' }}>Timeline</h3>
+      <table className="data-table"><tbody>{i.timeline.map((e) => (
+        <tr key={e.id}><td style={{ whiteSpace: 'nowrap' }}>{when(e.at)}</td><td>{e.what.toLowerCase()}</td><td style={{ whiteSpace: 'pre-wrap' }}>{e.what === 'NOTE' ? e.detail : e.detail?.replace(/_/g, ' ').toLowerCase() ?? ''}</td></tr>
+      ))}</tbody></table>
       {can('safety.manage') ? (
         <div className="row-actions" style={{ marginTop: 12 }}>
           <input className="reason-input" style={{ flex: 1, minWidth: 240 }} placeholder="Add a note (what you did, who you called)" value={note} onChange={(e) => setNote(e.target.value)} />
@@ -59,12 +64,9 @@ export default function Safety() {
   const { clearBadge, resync } = useStaff();
   const [status, setStatus] = useState('OPEN');
   const [open, setOpen] = useState<string | null>(null);
-  const [rows, setRows] = useState<IncidentRow[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const { data, loading, error, reload } = useLoad(() => listIncidents({ status: status || undefined }), [status, resync]);
+  const list = usePaged((cursor) => listIncidents({ status: status || undefined, cursor }), [status, resync]);
+  const { data, loading, error, reload, items: rows } = list;
   useEffect(() => { clearBadge('incident'); }, [clearBadge]);
-  useEffect(() => { if (data) { setRows(data.items); setCursor(data.nextCursor); } }, [data]);
-  const more = async () => { if (!cursor) return; const p = await listIncidents({ status: status || undefined, cursor }); setRows((r) => [...r, ...p.items]); setCursor(p.nextCursor); };
 
   return (
     <div className="page-container">
@@ -83,7 +85,7 @@ export default function Safety() {
           <table className="data-table">
             <thead><tr><th>What</th><th>Severity</th><th>Status</th><th>Reported by</th><th>When</th></tr></thead>
             <tbody>
-              {!rows.length ? <tr><td colSpan={5} style={{ textAlign: 'center', padding: 32 }}>Nothing here.</td></tr> : rows.map((i) => (
+              {!rows.length ? <tr><td colSpan={5} style={{ textAlign: 'center', padding: 32 }}>Nothing here.</td></tr> : rows.map((i: IncidentRow) => (
                 <tr key={i.id} className="clickable" onClick={() => setOpen(i.id)}>
                   <td>{(i.kind ?? i.type).replace(/_/g, ' ').toLowerCase()}{i.jobRequest ? <div className="text-muted">{i.jobRequest.title ?? 'Job'}</div> : null}</td>
                   <td><Badge value={i.severity} /></td><td><Badge value={i.status} /></td>
@@ -92,7 +94,7 @@ export default function Safety() {
               ))}
             </tbody>
           </table>
-          {cursor ? <button className="btn btn-ghost" onClick={more}>Load more</button> : null}
+          <LoadMore list={list} />
         </div>
       )}
     </div>

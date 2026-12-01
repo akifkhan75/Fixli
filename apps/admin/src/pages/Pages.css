@@ -157,3 +157,16 @@
 
 /* Links inside a page must look like links (phone numbers, map locations, "Open the job"). */
 .page-container a { color: var(--accent-primary-hover); text-decoration: underline; }
+
+/* Staff dialogs */
+.dialog { margin: auto; width: min(480px, calc(100% - 32px)); border: 1px solid var(--border-color, rgba(127,127,127,.3)); border-radius: 16px; padding: 24px; background: var(--bg-card); color: var(--text-primary); }
+.dialog::backdrop { background: rgba(0, 0, 0, .55); }
+.dialog form { display: flex; flex-direction: column; gap: 14px; }
+.dialog h2 { margin: 0; font-size: 1.15rem; }
+.dialog-body { white-space: pre-wrap; }
+.dialog label { display: flex; flex-direction: column; gap: 6px; color: var(--text-muted); font-size: .9rem; }
+.dialog-buttons { justify-content: flex-end; }
+
+.drawer-list { margin: 0; padding: 0; list-style: none; }
+.drawer-list li { padding: 4px 0; }
+.link-button { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: start; }

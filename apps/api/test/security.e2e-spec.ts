@@ -223,7 +223,7 @@ describe('Security (doc 27 F1, e2e)', () => {
     });
 
     it('an admin with no roles gets nothing; the Auditor reads the audit log and nothing else', async () => {
-      for (const p of ['/api/admin/v1/stats', '/api/admin/v1/users?q=ab', '/api/admin/v1/jobs', '/api/users', '/api/disputes/all', `/api/job-requests/${jobId}`]) {
+      for (const p of ['/api/admin/v1/stats', '/api/admin/v1/users?q=ab', '/api/admin/v1/jobs', '/api/users', '/api/admin/v1/disputes', `/api/job-requests/${jobId}`]) {
         await http().get(p).set(as('noroles')).expect(403);
       }
       await http().get('/api/admin/v1/audit-logs').set(as('auditor')).expect(200);
@@ -232,11 +232,11 @@ describe('Security (doc 27 F1, e2e)', () => {
 
     it('phone numbers are masked for staff without pii.view; the full number view is audited', async () => {
       const masked = await http().get('/api/admin/v1/jobs').set(as('analyst')).expect(200);
-      const row = masked.body.find((j: any) => j.id === jobId);
+      const row = masked.body.items.find((j: any) => j.id === jobId);
       expect(row.customer.phone).toMatch(/•/);
       expect(row.location).toBeNull();
       const full = await http().get('/api/admin/v1/jobs').set(as('support')).expect(200);
-      expect(full.body.find((j: any) => j.id === jobId).customer.phone).not.toMatch(/•/);
+      expect(full.body.items.find((j: any) => j.id === jobId).customer.phone).not.toMatch(/•/);
       await http().get(`/api/admin/v1/users/${ids.cust}`).set(as('analyst')).expect(403);
       await http().get(`/api/admin/v1/users/${ids.cust}`).set(as('support')).expect(200);
       expect(await prisma.auditLog.count({ where: { actorId: ids.support, action: 'user.contact_viewed', entityId: ids.cust } })).toBe(1);

@@ -1,4 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { delayReason } from './job-delays';
 import { PrismaService } from '../database/prisma.service';
 import { AuditService } from '../common/audit/audit.service';
 import { SessionService } from '../auth/session.service';
@@ -22,24 +24,71 @@ export class AdminService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly sessions: SessionService,
+    private readonly config: ConfigService,
   ) {}
 
   // Users
-  async searchUsers(query: string, fullPii: boolean) {
-    if (query.length < 2) return [];
-    const digits = query.replace(/\D/g, '');
+  /** Newest first, paged; contact details masked without pii.view. */
+  async searchUsers(f: { q?: string; type?: string; status?: string; cursor?: string }, fullPii: boolean) {
+    const take = 50;
+    const q = f.q?.trim() ?? '';
+    const digits = q.replace(/\D/g, '');
     const rows = await this.prisma.user.findMany({
       where: {
-        OR: [
-          { name: { contains: query, mode: 'insensitive' } },
-          ...(digits.length >= 4 ? [{ phone: { contains: digits.slice(-10) } }] : []),
-          { email: { contains: query, mode: 'insensitive' } },
-        ],
+        ...(f.type ? { type: f.type as any } : {}),
+        ...(f.status ? { status: f.status as any } : {}),
+        ...(q ? {
+          OR: [
+            { id: q },
+            { name: { contains: q, mode: 'insensitive' as const } },
+            ...(digits.length >= 4 ? [{ phone: { contains: digits.slice(-10) } }] : []),
+            { email: { contains: q, mode: 'insensitive' as const } },
+          ],
+        } : {}),
       },
       select: { id: true, name: true, phone: true, email: true, type: true, status: true, createdAt: true, worker: { select: { activationStatus: true } } },
-      take: 50,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: take + 1,
+      ...(f.cursor ? { cursor: { id: f.cursor }, skip: 1 } : {}),
     });
-    return fullPii ? rows : rows.map((u) => ({ ...u, phone: maskPhone(u.phone), email: maskEmail(u.email) }));
+    const items = rows.slice(0, take);
+    return {
+      items: fullPii ? items : items.map((u) => ({ ...u, phone: maskPhone(u.phone), email: maskEmail(u.email) })),
+      nextCursor: rows.length > take ? rows[take - 1].id : null,
+    };
+  }
+
+  /** One person for staff: no full contact details here (that is the audited userDetail). */
+  async userOverview(id: string, can: { finance: boolean }) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true, name: true, phone: true, email: true, type: true, status: true, countryCode: true, locale: true, createdAt: true, lastLoginAt: true,
+        worker: {
+          select: {
+            activationStatus: true, isVerified: true, rating: true, noShowCount: true, ledgerBalance: true, currency: true, balanceBlocked: true,
+            verifications: { orderBy: { createdAt: 'desc' }, select: { id: true, type: true, status: true, createdAt: true, expiresAt: true } },
+          },
+        },
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    const mine = { OR: [{ customerId: id }, { assignedWorkerId: id }] };
+    const [jobs, jobCount, disputes, incidents, history] = await Promise.all([
+      this.prisma.jobRequest.findMany({ where: mine, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, title: true, status: true, createdAt: true } }),
+      this.prisma.jobRequest.count({ where: mine }),
+      this.prisma.dispute.findMany({ where: { OR: [{ raisedById: id }, { jobRequest: mine }] }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, reason: true, status: true, createdAt: true } }),
+      this.prisma.incident.findMany({ where: { OR: [{ reporterId: id }, { targetId: id }] }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, type: true, kind: true, severity: true, status: true, createdAt: true, reporterId: true } }),
+      this.prisma.auditLog.findMany({ where: { entityId: id, action: { in: ['user.suspended', 'user.reactivated'] } }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, action: true, actorId: true, after: true, createdAt: true } }),
+    ]);
+    const { worker, phone, email, ...rest } = user;
+    const money = worker && can.finance ? { ledgerBalance: worker.ledgerBalance, currency: worker.currency, balanceBlocked: worker.balanceBlocked } : null;
+    return {
+      ...rest,
+      phone: maskPhone(phone), email: maskEmail(email),
+      worker: worker ? { activationStatus: worker.activationStatus, isVerified: worker.isVerified, rating: worker.rating, noShowCount: worker.noShowCount, verifications: worker.verifications, money } : null,
+      jobs, jobCount, disputes, incidents: incidents.map(({ reporterId, ...i }) => ({ ...i, reportedByThem: reporterId === id })), history,
+    };
   }
 
   async userDetail(id: string, adminId: string) {
@@ -72,25 +121,59 @@ export class AdminService {
   }
 
   // Jobs
-  async getJobsList(status: string | undefined, skip = 0, take = 50, fullPii = false) {
-    const rows = await this.prisma.jobRequest.findMany({
-      where: status ? { status: status as any } : {},
-      include: {
-        customer: { select: { name: true, phone: true } },
-        assignedWorker: { select: { user: { select: { name: true, phone: true } } } },
-        category: { select: { name: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      skip,
-      take,
-    });
-    if (fullPii) return rows;
-    return rows.map((j) => ({
+  /** Newest first, paged. With `delayed`, only live jobs that are late, longest waiting first. */
+  async getJobsList(f: { status?: string; q?: string; delayed?: boolean; cursor?: string }, fullPii: boolean, now = new Date()) {
+    const take = 50;
+    const q = f.q?.trim();
+    const search = q ? {
+      OR: [
+        { id: { endsWith: q } },
+        { customer: { name: { contains: q, mode: 'insensitive' as const } } },
+        { assignedWorker: { user: { name: { contains: q, mode: 'insensitive' as const } } } },
+      ],
+    } : {};
+    const include = {
+      customer: { select: { id: true, name: true, phone: true } },
+      assignedWorker: { select: { id: true, user: { select: { name: true, phone: true } } } },
+      category: { select: { name: true } },
+    };
+    const mask = <J extends { customer: { id: string; name: string; phone: string | null } | null; assignedWorker: { id: string; user: { name: string; phone: string | null } } | null }>(j: J) => (fullPii ? j : {
       ...j,
       location: null, latitude: null, longitude: null,
       customer: j.customer ? { ...j.customer, phone: maskPhone(j.customer.phone) } : null,
-      assignedWorker: j.assignedWorker ? { user: { ...j.assignedWorker.user, phone: maskPhone(j.assignedWorker.user.phone) } } : null,
-    }));
+      assignedWorker: j.assignedWorker ? { id: j.assignedWorker.id, user: { ...j.assignedWorker.user, phone: maskPhone(j.assignedWorker.user.phone) } } : null,
+    });
+
+    if (f.delayed) {
+      const rows = await this.prisma.jobRequest.findMany({
+        where: { ...search, status: { in: ['ACCEPTED', 'EN_ROUTE', 'AWAITING_CONFIRMATION'] } },
+        include: {
+          ...include,
+          offers: { where: { status: 'ACCEPTED' }, select: { etaMinutes: true } },
+          events: { where: { toStatus: { in: ['EN_ROUTE', 'AWAITING_CONFIRMATION'] } }, orderBy: { createdAt: 'desc' }, select: { toStatus: true, createdAt: true } },
+        },
+        orderBy: { createdAt: 'asc' },
+        take: 500,
+      });
+      const limits = { notStartedMinutes: Number(this.config.get('DELAY_NOT_STARTED_MINUTES') ?? 30), confirmHours: Number(this.config.get('DELAY_CONFIRM_HOURS') ?? 24) };
+      const items = rows.flatMap(({ offers, events, ...j }) => {
+        const delay = delayReason({
+          status: j.status, scheduledFrom: j.scheduledFrom, bookedAt: j.bookedAt, etaMinutes: offers[0]?.etaMinutes ?? null,
+          since: events.find((e) => e.toStatus === j.status)?.createdAt ?? null,
+        }, limits, now);
+        return delay ? [{ ...mask(j), delay }] : [];
+      });
+      return { items, nextCursor: null };
+    }
+
+    const rows = await this.prisma.jobRequest.findMany({
+      where: { ...search, ...(f.status ? { status: f.status as any } : {}) },
+      include,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: take + 1,
+      ...(f.cursor ? { cursor: { id: f.cursor }, skip: 1 } : {}),
+    });
+    return { items: rows.slice(0, take).map(mask), nextCursor: rows.length > take ? rows[take - 1].id : null };
   }
 
 

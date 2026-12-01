@@ -47,6 +47,12 @@ export class AdminConsoleController {
   @ApiOperation({ summary: "Take a booked job back from a worker who can't come, and find someone else" })
   reassign(@Param('id') id: string, @CurrentUser('id') staffId: string, @Body() dto: ReasonDto) { return this.c.reassignJob(id, staffId, dto.reason); }
 
+  @Post('jobs/:id/no-show')
+  @HttpCode(200)
+  @RequirePermission('jobs.manage')
+  @ApiOperation({ summary: "The professional didn't come: record it and find someone else" })
+  noShow(@Param('id') id: string, @CurrentUser('id') staffId: string, @Body() dto: ReasonDto) { return this.c.noShow(id, staffId, dto.reason); }
+
   // users & staff
   @Post('users/:id/reactivate')
   @HttpCode(200)
@@ -75,6 +81,12 @@ export class AdminConsoleController {
   @Patch('safety/incidents/:id')
   @RequirePermission('safety.manage')
   updateIncident(@Param('id') id: string, @CurrentUser('id') staffId: string, @Body() dto: IncidentUpdateDto) { return this.c.updateIncident(id, staffId, dto); }
+
+  @Post('safety/incidents/:id/escalate')
+  @HttpCode(200)
+  @RequirePermission('safety.manage')
+  @ApiOperation({ summary: 'Raise an incident one severity step and alert the safety team' })
+  escalate(@Param('id') id: string, @CurrentUser('id') staffId: string, @Body() dto: ReasonDto) { return this.c.escalateIncident(id, staffId, dto.reason); }
 
   // finance
   @Get('finance/payments')

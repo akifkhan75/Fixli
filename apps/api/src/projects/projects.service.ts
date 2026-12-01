@@ -1,3 +1,4 @@
+import type { ProjectStatus } from '@prisma/client';
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { COUNTRIES, isCountryCode, routes } from '@fixli/shared';
@@ -150,7 +151,7 @@ export class ProjectsService {
   /** Open projects this professional was told about, newest first, with their own bid if any. */
   async feed(workerId: string) {
     const rows = await this.prisma.projectInvite.findMany({
-      where: { workerId, declinedAt: null, project: { status: 'OPEN' } },
+      where: { workerId, declinedAt: null, project: { status: 'OPEN', hiddenAt: null } },
       orderBy: { createdAt: 'desc' },
       take: 50,
       select: {
@@ -185,16 +186,18 @@ export class ProjectsService {
     });
     const isCustomer = !!p && p.customerId === user.id;
     const isHired = !!p && p.awardedWorkerId === user.id;
-    const isCandidate = !!p && user.type === 'worker' && (p.invites.length > 0 || p.bids.length > 0) && p.status !== 'DRAFT';
+    const isCandidate = !!p && user.type === 'worker' && (p.invites.length > 0 || p.bids.length > 0) && p.status !== 'DRAFT' && !p.hiddenAt;
     if (!p || !(isCustomer || isHired || isCandidate)) throw new NotFoundException('Project not found');
     const inside = isCustomer || isHired;
     // A professional who wasn't chosen keeps only what they needed to price it.
     if (!inside && await this.blocks.between(user.id, p.customerId)) throw new NotFoundException('Project not found');
 
     const sign = (k: string) => this.storage.signedUrlForKey(k, 600);
-    const { photoKeys, audioKey, idempotencyKey, cancelledById, customer, awardedWorker, milestones, materials, visits, reviews, invites, bids, latitude, longitude, location, addressId, ...rest } = p;
+    const { photoKeys, audioKey, idempotencyKey, cancelledById, hiddenAt, hiddenReason, customer, awardedWorker, milestones, materials, visits, reviews, invites, bids, latitude, longitude, location, addressId, ...rest } = p;
     return {
       ...rest,
+      // The customer learns why professionals can't see it.
+      hidden: isCustomer && hiddenAt ? { at: hiddenAt, reason: hiddenReason } : null,
       // Who was hired, at what price and who the customer is stay between those two.
       ...(inside ? {} : { customerId: undefined, awardedWorkerId: undefined, awardedBidId: undefined, agreedAmount: null, awardedAt: undefined, completedAt: undefined, cancelReason: null }),
       viewer: isCustomer ? 'customer' as const : isHired ? 'hired' as const : 'candidate' as const,
@@ -228,13 +231,13 @@ export class ProjectsService {
   private async requireOpenInvite(workerId: string, projectId: string) {
     const [worker, invite] = await Promise.all([
       this.prisma.worker.findUnique({ where: { id: workerId }, select: { activationStatus: true, currency: true, balanceBlocked: true, user: { select: { name: true } } } }),
-      this.prisma.projectInvite.findUnique({ where: { projectId_workerId: { projectId, workerId } }, include: { project: { select: { id: true, status: true, customerId: true, currency: true, title: true } } } }),
+      this.prisma.projectInvite.findUnique({ where: { projectId_workerId: { projectId, workerId } }, include: { project: { select: { id: true, status: true, hiddenAt: true, customerId: true, currency: true, title: true } } } }),
     ]);
     if (!invite) throw new NotFoundException('Project not found');
     if (worker?.activationStatus !== 'ACTIVE') throw new ForbiddenException({ code: 'WORKER_NOT_ACTIVE', message: 'Your account must be approved to send prices.' });
     if (await this.blocks.between(workerId, invite.project.customerId)) throw new NotFoundException('Project not found');
     if (worker.balanceBlocked) throw new ForbiddenException({ code: 'COMMISSION_LIMIT', message: 'Settle what you owe Fixli to send new prices.' });
-    if (invite.project.status !== 'OPEN') throw new ConflictException({ code: 'PROJECT_CLOSED', message: 'This project is no longer open.' });
+    if (invite.project.status !== 'OPEN' || invite.project.hiddenAt) throw new ConflictException({ code: 'PROJECT_CLOSED', message: 'This project is no longer open.' });
     return { project: invite.project, name: worker.user.name };
   }
 
@@ -322,6 +325,7 @@ export class ProjectsService {
     const bid = await this.prisma.projectBid.findFirst({ where: { id: dto.bidId, projectId } });
     if (!bid) throw new NotFoundException('Price not found');
     if (project.awardedBidId === bid.id) return this.view({ id: customerId, type: 'customer' }, projectId);
+    if (project.hiddenAt) throw new ConflictException({ code: 'PROJECT_HIDDEN', message: 'Support has hidden this project. Please contact support.' });
     if (await this.blocks.between(customerId, bid.workerId)) throw new ConflictException({ code: 'BLOCKED', message: 'You blocked this professional.' });
     if (dto.paymentMode === 'ESCROW' && !this.cards.configured) {
       throw new BadRequestException({ code: 'CARD_UNAVAILABLE', message: 'Card payments are not available yet. Choose to pay the professional directly.' });
@@ -374,24 +378,42 @@ export class ProjectsService {
     }
     const mid = () => new ConflictException({ code: 'STAGE_IN_PROGRESS', message: 'A stage is being worked on or paid. Finish it or report a problem first.' });
     if (p.milestones.some((m) => BLOCKS_CANCEL.includes(m.status))) throw mid();
+    await this.stop(p, user.id, reason);
+    return { success: true };
+  }
 
+  /** Staff cancelling: the same money rules; both sides are told. */
+  async cancelByStaff(staffId: string, projectId: string, reason: string) {
+    const p = await this.prisma.project.findUnique({ where: { id: projectId }, include: { milestones: { select: { id: true, status: true } } } });
+    if (!p) throw new NotFoundException('Project not found');
+    if (p.status === 'CANCELLED') throw new ConflictException({ code: 'PROJECT_CANCELLED', message: 'This project is already cancelled.' });
+    if (p.status === 'COMPLETED') throw new ConflictException({ code: 'PROJECT_DONE', message: 'This project is already finished.' });
+    if (p.milestones.some((m) => BLOCKS_CANCEL.includes(m.status))) {
+      throw new ConflictException({ code: 'STAGE_IN_PROGRESS', message: 'A stage is being worked on, waiting for payment or disputed. Resolve it first.' });
+    }
+    await this.stop(p, staffId, reason);
+    return { id: projectId, status: 'CANCELLED' as const, was: p.status };
+  }
+
+  private async stop(p: { id: string; title: string; status: ProjectStatus; customerId: string; awardedWorkerId: string | null }, byId: string, reason?: string) {
+    const projectId = p.id;
+    const mid = () => new ConflictException({ code: 'STAGE_IN_PROGRESS', message: 'A stage is being worked on or paid. Finish it or report a problem first.' });
     await this.prisma.$transaction(async (tx) => {
       const r = await tx.project.updateMany({
         where: { id: projectId, status: p.status, milestones: { none: { status: { in: BLOCKS_CANCEL } } } },
-        data: { status: 'CANCELLED', cancelReason: reason?.trim() || null, cancelledById: user.id },
+        data: { status: 'CANCELLED', cancelReason: reason?.trim() || null, cancelledById: byId },
       });
       if (!r.count) throw mid();
       await tx.projectMilestone.updateMany({ where: { projectId, status: { in: ['PENDING', 'FUNDED'] } }, data: { status: 'CANCELLED' } });
       await tx.projectPayment.updateMany({ where: { milestone: { projectId }, status: 'HELD' }, data: { status: 'REFUND_PENDING' } });
       await tx.projectBid.updateMany({ where: { projectId, status: 'PENDING' }, data: { status: 'REJECTED' } });
     });
-    const others = [p.customerId, p.awardedWorkerId].filter((x): x is string => !!x && x !== user.id);
+    const others = [p.customerId, p.awardedWorkerId].filter((x): x is string => !!x && x !== byId);
     await Promise.all(others.map((o) => this.notifications.notify({
       type: 'project.cancelled', userIds: [o], eventKey: `project.cancelled:${projectId}`,
       params: { title: p.title }, data: { url: o === p.customerId ? routes.customerProject(projectId) : routes.workerProject(projectId), projectId },
     })));
     this.realtime.emitToUsers([p.customerId, p.awardedWorkerId ?? ''], 'project.updated', { projectId });
-    return { success: true };
   }
 
   // ── Materials and visits ───────────────────────────────────

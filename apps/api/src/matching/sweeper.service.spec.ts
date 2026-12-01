@@ -55,7 +55,7 @@ describe('SweeperService', () => {
     prisma.conversation.updateMany.mockResolvedValue({ count: 3 });
     const out = await make().sweep();
     expect(out?.readOnly).toBe(3);
-    expect(prisma.conversation.updateMany.mock.calls[0][0].where.jobRequest.disputes).toEqual({ none: { status: { in: ['OPEN', 'IN_REVIEW'] } } });
+    expect(prisma.conversation.updateMany.mock.calls[0][0].where.jobRequest.disputes).toEqual({ none: { status: { in: ['OPEN', 'IN_REVIEW', 'APPEALED'] } } });
   });
 
   it('does nothing when another instance holds the lease', async () => {

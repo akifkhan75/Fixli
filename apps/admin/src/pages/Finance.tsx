@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { adjustLedger, decideSettlement, listBalances, listPaymentsFiltered, listProjectPayments, type ProjectPaymentRow, listSettlements, money, parseMajor, workerLedger, type BalanceRow } from '../api';
-import { useLoad } from '../hooks';
+import { adjustLedger, decideSettlement, listBalances, listPaymentsFiltered, listProjectPayments, listSettlements, money, parseMajor, workerLedger, type BalanceRow } from '../api';
+import { useLoad, usePaged } from '../hooks';
 import { useStaff } from '../staff';
-import { Badge, errText, Failed, Loading, ReasonButton, Section, when } from '../ui';
+import { useDialog } from '../dialog';
+import { Badge, errText, Failed, Loading, LoadMore, ReasonButton, Section, when } from '../ui';
 import './Pages.css';
 
 const TABS = { settlements: 'Payments to Fixli', balances: 'What workers owe', owed: 'What Fixli owes', payments: 'Job payments', projects: 'Project payments' } as const;
@@ -10,6 +11,7 @@ type Tab = keyof typeof TABS;
 
 function Settlements() {
   const { can, resync } = useStaff();
+  const dialog = useDialog();
   const [status, setStatus] = useState('PENDING');
   const { data, loading, error, reload } = useLoad(() => listSettlements(status), [status, resync]);
   if (loading && !data) return <Loading />;
@@ -28,7 +30,7 @@ function Settlements() {
               <td>{money(s.worker.ledgerBalance, s.currency)}</td><td>{when(s.createdAt)}</td>
               <td>{s.status === 'PENDING' && can('finance.settle') ? (
                 <div className="row-actions">
-                  <button className="btn btn-sm btn-primary" onClick={async () => { if (!window.confirm(`Confirm ${money(s.amount, s.currency)} arrived (ref ${s.reference})?`)) return; try { await decideSettlement(s.id, true); await reload(); } catch (e) { window.alert(errText(e)); } }}>Money arrived</button>
+                  <button className="btn btn-sm btn-primary" onClick={async () => { if (!(await dialog.confirm({ title: `Confirm ${money(s.amount, s.currency)} arrived?`, body: `Reference ${s.reference}`, confirmLabel: 'Money arrived' }))) return; try { await decideSettlement(s.id, true); await reload(); } catch (e) { await dialog.notice({ title: 'That did not work', body: errText(e) }); } }}>Money arrived</button>
                   <ReasonButton danger label="Not received" ask="Why is this payment being rejected? (the worker sees this)" onConfirm={async (r) => { await decideSettlement(s.id, false, r); await reload(); }} />
                 </div>
               ) : <Badge value={s.status} />}</td>
@@ -42,6 +44,7 @@ function Settlements() {
 
 function WorkerLedger({ worker, onChanged }: { worker: BalanceRow; onChanged: () => void }) {
   const { can } = useStaff();
+  const dialog = useDialog();
   const { data, loading, error, reload } = useLoad(() => workerLedger(worker.id), [worker.id]);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -52,7 +55,7 @@ function WorkerLedger({ worker, onChanged }: { worker: BalanceRow; onChanged: ()
     const minor = parseMajor(amount);
     if (minor == null || minor === 0) return setErr('Enter an amount: positive adds to what they owe, minus takes it off.');
     if (note.trim().length < 3) return setErr('Say why.');
-    if (!window.confirm(`${minor > 0 ? 'Add' : 'Take off'} ${money(Math.abs(minor), worker.currency)} ${minor > 0 ? 'to' : 'from'} what ${worker.user.name} owes?`)) return;
+    if (!(await dialog.confirm({ title: `${minor > 0 ? 'Add' : 'Take off'} ${money(Math.abs(minor), worker.currency)} ${minor > 0 ? 'to' : 'from'} what ${worker.user.name} owes?` }))) return;
     setBusy(true); setErr(undefined);
     try { await adjustLedger(worker.id, minor, note.trim(), key); setAmount(''); setNote(''); setKey(crypto.randomUUID()); await reload(); onChanged(); }
     catch (e) { setErr(errText(e)); } finally { setBusy(false); }
@@ -106,10 +109,8 @@ function Balances({ direction }: { direction: 'owes' | 'owed' }) {
 
 function Payments() {
   const [status, setStatus] = useState('');
-  const [rows, setRows] = useState<any[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const { data, loading, error, reload } = useLoad(() => listPaymentsFiltered({ status: status || undefined }), [status]);
-  useEffect(() => { if (data) { setRows(data.items); setCursor(data.nextCursor); } }, [data]);
+  const list = usePaged((cursor) => listPaymentsFiltered({ status: status || undefined, cursor }), [status]);
+  const { data, loading, error, reload, items: rows } = list;
   if (loading && !data) return <Loading />;
   if (error && !data) return <Failed message={error} retry={reload} />;
   return (
@@ -127,17 +128,15 @@ function Payments() {
           </tr>
         ))}</tbody>
       </table>
-      {cursor ? <button className="btn btn-ghost" onClick={async () => { const p = await listPaymentsFiltered({ status: status || undefined, cursor }); setRows((r) => [...r, ...p.items]); setCursor(p.nextCursor); }}>Load more</button> : null}
+      <LoadMore list={list} />
     </>
   );
 }
 
 function ProjectPayments() {
   const [status, setStatus] = useState('');
-  const [rows, setRows] = useState<ProjectPaymentRow[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const { data, loading, error, reload } = useLoad(() => listProjectPayments({ status: status || undefined }), [status]);
-  useEffect(() => { if (data) { setRows(data.items); setCursor(data.nextCursor); } }, [data]);
+  const list = usePaged((cursor) => listProjectPayments({ status: status || undefined, cursor }), [status]);
+  const { data, loading, error, reload, items: rows } = list;
   if (loading && !data) return <Loading />;
   if (error && !data) return <Failed message={error} retry={reload} />;
   return (
@@ -156,7 +155,7 @@ function ProjectPayments() {
           </tr>
         ))}</tbody>
       </table>
-      {cursor ? <button className="btn btn-ghost" onClick={async () => { const p = await listProjectPayments({ status: status || undefined, cursor }); setRows((r) => [...r, ...p.items]); setCursor(p.nextCursor); }}>Load more</button> : null}
+      <LoadMore list={list} />
     </>
   );
 }

@@ -7,10 +7,12 @@ import { AuditService } from '../common/audit/audit.service';
 import { StorageService } from '../storage/storage.service';
 import { JobsService } from '../jobs/jobs.service';
 import { AdminService, maskPhone } from './admin.service';
+import { DomainEvents } from '../common/events/domain-events';
 import { LedgerService } from '../money/ledger.service';
 import { CountryConfigService } from '../money/country-config.service';
 import { FeatureFlagsService, FlagKey, FLAGS } from '../common/flags/feature-flags.service';
 import { permissionsFor } from '../common/auth/permissions';
+import { OPEN_DISPUTE_STATUSES } from '../disputes/dispute-status';
 import {
   AdjustmentDto, AuditQuery, CountryConfigDto, CreateStaffDto, IncidentListQuery, IncidentUpdateDto, IssueDto,
   ModerateReviewDto, PaymentQuery, PriceBandDto, ProjectPaymentQuery, UpdateCategoryContentDto,
@@ -45,6 +47,23 @@ export function projectTimeline(p: ProjectDates) {
   return rows.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
+/** Lowest first. */
+const SEVERITIES = ['MODERATE', 'PROPERTY_DAMAGE', 'LIFE_THREATENING'];
+
+type AuditChange = { id: string; actorId: string | null; action: string; before: unknown; after: unknown; createdAt: Date };
+/** What happened to an incident, in order: reported, staff changes (from the audit log) and notes. */
+export function incidentTimeline(reportedAt: Date, notes: { id: string; text: string; createdAt: Date }[], changes: AuditChange[]) {
+  const rows = [{ id: 'reported', at: reportedAt, what: 'REPORTED', detail: null as string | null }];
+  for (const c of changes) {
+    const before = (c.before ?? {}) as { status?: string; severity?: string };
+    const after = (c.after ?? {}) as { status?: string; severity?: string };
+    if (c.action === 'incident.escalated') rows.push({ id: c.id, at: c.createdAt, what: 'ESCALATED', detail: `${before.severity} → ${after.severity}` });
+    else if (after.status && before.status !== after.status) rows.push({ id: c.id, at: c.createdAt, what: 'STATUS', detail: `${before.status} → ${after.status}` });
+  }
+  for (const n of notes) rows.push({ id: n.id, at: n.createdAt, what: 'NOTE', detail: n.text });
+  return rows.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
 /**
  * The staff portal's back end (doc 24 Phase 11, doc 27 F6). Every read and write is on real data;
  * every change is audited; every route has one permission (admin-console.controller.ts).
@@ -60,6 +79,7 @@ export class AdminConsoleService {
     private readonly countries: CountryConfigService,
     private readonly flags: FeatureFlagsService,
     private readonly users: AdminService,
+    private readonly events: DomainEvents,
   ) {}
 
   async me(adminId: string) {
@@ -72,6 +92,13 @@ export class AdminConsoleService {
     const to = toIso ? new Date(toIso) : new Date();
     const from = fromIso ? new Date(fromIso) : new Date(to.getTime() - 7 * 86_400_000);
     const inRange = { gte: from, lt: to };
+    const [revenue, failedCards, rejectedSettlements, disputedCash] = await Promise.all([
+      // Fixli's own income: the fees booked in the period.
+      this.prisma.ledgerEntry.aggregate({ where: { type: 'COMMISSION_OWED', createdAt: inRange }, _sum: { amount: true } }),
+      this.prisma.projectPayment.count({ where: { status: { in: ['FAILED', 'EXPIRED'] }, updatedAt: inRange } }),
+      this.prisma.settlement.count({ where: { status: 'FAILED', createdAt: inRange } }),
+      this.prisma.payment.count({ where: { status: 'DISPUTED' } }),
+    ]);
     const [usersByType, onlineWorkers, jobsByStatus, created, booked, cancels, openDisputes, openIncidents, gmv, owed, settled, firstOffers] = await Promise.all([
       this.prisma.user.groupBy({ by: ['type'], where: { status: 'ACTIVE' }, _count: true }),
       this.prisma.worker.count({ where: { isOnline: true, activationStatus: 'ACTIVE' } }),
@@ -79,7 +106,7 @@ export class AdminConsoleService {
       this.prisma.jobRequest.count({ where: { createdAt: inRange } }),
       this.prisma.jobRequest.count({ where: { createdAt: inRange, bookedAt: { not: null } } }),
       this.prisma.jobRequest.groupBy({ by: ['cancelReason'], where: { status: 'CANCELLED', updatedAt: inRange }, _count: true }),
-      this.prisma.dispute.count({ where: { status: { in: ['OPEN', 'IN_REVIEW'] } } }),
+      this.prisma.dispute.count({ where: { status: { in: OPEN_DISPUTE_STATUSES } } }),
       this.prisma.incident.count({ where: { status: { in: ['OPEN', 'INVESTIGATING'] } } }),
       this.prisma.payment.groupBy({ by: ['currency'], where: { status: 'CONFIRMED', confirmedAt: inRange }, _sum: { amount: true }, _count: true }),
       this.prisma.worker.aggregate({ where: { ledgerBalance: { gt: 0 } }, _sum: { ledgerBalance: true }, _count: true }),
@@ -92,6 +119,8 @@ export class AdminConsoleService {
     ]);
     return {
       range: { from: from.toISOString(), to: to.toISOString() },
+      platformRevenue: revenue._sum.amount ?? 0,
+      paymentFailures: { cardPayments: failedCards, rejectedSettlements, disputedCash },
       users: Object.fromEntries(usersByType.map((r) => [r.type, r._count])),
       workersOnline: onlineWorkers,
       jobsNow: Object.fromEntries(jobsByStatus.map((r) => [r.status, r._count])),
@@ -143,6 +172,12 @@ export class AdminConsoleService {
     return this.readChat(this.disputeChat(d), 'No chat for this dispute', { actorId: staffId, action: 'chat.transcript_viewed', entityType: 'Dispute', entityId: id });
   }
 
+  async projectTranscript(projectId: string, staffId: string) {
+    const p = await this.prisma.project.findUnique({ where: { id: projectId }, select: { id: true, customerId: true, awardedWorker: { select: { user: { select: { id: true } } } } } });
+    if (!p) throw new NotFoundException('Project not found');
+    return this.readChat(this.disputeChat({ project: p }), 'No chat for this project', { actorId: staffId, action: 'chat.transcript_viewed', entityType: 'Project', entityId: projectId });
+  }
+
   private disputeChat(d: { jobRequestId?: string | null; project?: { id: string; customerId: string; awardedWorker?: { user: { id: string } } | null } | null }): Prisma.ConversationWhereInput {
     if (!d.project) return { jobRequestId: d.jobRequestId ?? '' };
     const parties = [d.project.customerId, d.project.awardedWorker?.user.id].filter((x): x is string => !!x);
@@ -174,6 +209,22 @@ export class AdminConsoleService {
     if (!before) throw new NotFoundException('Job not found');
     const out = await this.jobs.reassign(id, admin(staffId), reason);
     await this.audit.record({ actorId: staffId, action: 'job.reassigned', entityType: 'JobRequest', entityId: id, before, after: { reason } });
+    return out;
+  }
+
+  /** The professional didn't come: counted against them, then the job goes to someone else. */
+  async noShow(id: string, staffId: string, reason: string) {
+    const before = await this.prisma.jobRequest.findUnique({ where: { id }, select: { assignedWorkerId: true, status: true } });
+    if (!before) throw new NotFoundException('Job not found');
+    if (!before.assignedWorkerId || !['ACCEPTED', 'EN_ROUTE'].includes(before.status)) {
+      throw new ConflictException({ code: 'NOT_A_NO_SHOW', message: 'Only a booked job whose professional has not arrived can be marked as a no-show.' });
+    }
+    const out = await this.jobs.reassign(id, admin(staffId), `No-show: ${reason}`);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.jobEvent.create({ data: { jobRequestId: id, actorId: staffId, type: 'NO_SHOW', payload: { workerId: before.assignedWorkerId, reason } } });
+      await tx.worker.update({ where: { id: before.assignedWorkerId! }, data: { noShowCount: { increment: 1 } } });
+    });
+    await this.audit.record({ actorId: staffId, action: 'job.no_show', entityType: 'JobRequest', entityId: id, before, after: { reason } });
     return out;
   }
 
@@ -242,8 +293,10 @@ export class AdminConsoleService {
     if (!i) throw new NotFoundException('Incident not found');
     const target = i.targetId ? await this.prisma.user.findUnique({ where: { id: i.targetId }, select: { id: true, name: true, type: true, status: true } }) : null;
     const { idempotencyKey, reporter, ...rest } = i;
+    const changes = await this.prisma.auditLog.findMany({ where: { entityType: 'Incident', entityId: id }, orderBy: { createdAt: 'asc' }, select: { id: true, actorId: true, action: true, before: true, after: true, createdAt: true } });
+    const timeline = incidentTimeline(i.createdAt, i.notes ?? [], changes);
     if (viewer.fullPii && reporter?.phone) await this.audit.record({ actorId: viewer.id, action: 'user.contact_viewed', entityType: 'User', entityId: reporter.id, after: { incidentId: id } });
-    return { ...rest, reporter: reporter && { ...reporter, phone: viewer.fullPii ? reporter.phone : maskPhone(reporter.phone) }, target };
+    return { ...rest, reporter: reporter && { ...reporter, phone: viewer.fullPii ? reporter.phone : maskPhone(reporter.phone) }, target, timeline };
   }
 
   async updateIncident(id: string, staffId: string, dto: IncidentUpdateDto) {
@@ -256,6 +309,21 @@ export class AdminConsoleService {
     });
     await this.audit.record({ actorId: staffId, action: 'incident.updated', entityType: 'Incident', entityId: id, before, after: { status: dto.status ?? before.status, note: !!dto.note } });
     // Masked here: the page reloads the detail, which is where a full number is shown (and audited once).
+    return this.incident(id, { id: staffId, fullPii: false });
+  }
+
+  /** Raise the severity one step and tell everyone who handles safety now. */
+  async escalateIncident(id: string, staffId: string, reason: string) {
+    const i = await this.prisma.incident.findUnique({ where: { id }, select: { severity: true, status: true, type: true } });
+    if (!i) throw new NotFoundException('Incident not found');
+    const next = SEVERITIES[SEVERITIES.indexOf(i.severity) + 1] ?? i.severity;
+    if (i.status === 'RESOLVED') throw new ConflictException({ code: 'INCIDENT_RESOLVED', message: 'Reopen the incident before escalating it.' });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.incident.update({ where: { id }, data: { severity: next } });
+      await tx.incidentNote.create({ data: { incidentId: id, authorId: staffId, text: `Escalated: ${reason.trim()}` } });
+    });
+    await this.audit.record({ actorId: staffId, action: 'incident.escalated', entityType: 'Incident', entityId: id, before: { severity: i.severity }, after: { severity: next, reason } });
+    this.events.emit('admin.incident_escalated', { incidentId: id, type: i.type });
     return this.incident(id, { id: staffId, fullPii: false });
   }
 

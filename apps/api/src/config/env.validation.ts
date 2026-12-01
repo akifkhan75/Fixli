@@ -44,6 +44,12 @@ export interface AppEnv {
   AUTO_CONFIRM_HOURS: number;
   /** Cash the worker marked and the customer didn't answer is confirmed after this (D-F2). */
   CASH_AUTO_CONFIRM_HOURS: number;
+  /** Either side may appeal a decided dispute for this many days. */
+  DISPUTE_APPEAL_DAYS: number;
+  /** Staff "delayed jobs": booked but not on the way this long after the start time. */
+  DELAY_NOT_STARTED_MINUTES: number;
+  /** Staff "delayed jobs": finished but unconfirmed this long. */
+  DELAY_CONFIRM_HOURS: number;
   /** Worker location points are deleted after this many days (D-F3). */
   LOCATION_RETENTION_DAYS: number;
   /** SOS: how long the nearest worker has to accept before the next one is asked. */
@@ -155,6 +161,9 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
   const rematchFactor = intIn('REMATCH_RADIUS_FACTOR', 1.5, 1, 5);
   const autoConfirmHours = intIn('AUTO_CONFIRM_HOURS', 24, 1, 24 * 14);
   const cashAutoConfirmHours = intIn('CASH_AUTO_CONFIRM_HOURS', 48, 1, 24 * 14);
+  const disputeAppealDays = intIn('DISPUTE_APPEAL_DAYS', 7, 1, 60);
+  const delayNotStarted = intIn('DELAY_NOT_STARTED_MINUTES', 30, 5, 24 * 60);
+  const delayConfirm = intIn('DELAY_CONFIRM_HOURS', 24, 1, 24 * 14);
   const locationRetentionDays = intIn('LOCATION_RETENTION_DAYS', 30, 1, 365);
   const travelSpeed = intIn('AVG_TRAVEL_SPEED_KMH', 20, 5, 120);
   const sosAccept = intIn('SOS_ACCEPT_SECONDS', 180, 30, 900);
@@ -223,6 +232,9 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
     REQUIRE_JOB_PHOTOS: (str('REQUIRE_JOB_PHOTOS') || 'true') === 'true',
     AUTO_CONFIRM_HOURS: autoConfirmHours,
     CASH_AUTO_CONFIRM_HOURS: cashAutoConfirmHours,
+    DISPUTE_APPEAL_DAYS: disputeAppealDays,
+    DELAY_NOT_STARTED_MINUTES: delayNotStarted,
+    DELAY_CONFIRM_HOURS: delayConfirm,
     LOCATION_RETENTION_DAYS: locationRetentionDays,
     AVG_TRAVEL_SPEED_KMH: travelSpeed,
     SOS_ACCEPT_SECONDS: sosAccept,

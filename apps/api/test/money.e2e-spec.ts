@@ -176,16 +176,16 @@ describe('Money: cash, ledger, limits, settlements, disputes (doc 27 F3, e2e)', 
       await http().post(`/api/payments/${p1.body.id}/confirm`).set(as('cust')).expect(409);
       expect(await types('pro')).toContain('payment.disputed');
       const before = await balance();
-      await http().patch(`/api/disputes/${d1.body.disputeId}/resolve`).set(as('finance')).send({ status: 'RESOLVED', resolution: 'No payment was made', paymentOutcome: 'VOID' }).expect(200);
+      await http().patch(`/api/admin/v1/disputes/${d1.body.disputeId}/resolve`).set(as('finance')).send({ status: 'RESOLVED', resolution: 'No payment was made', paymentOutcome: 'VOID' }).expect(200);
       expect(await balance()).toBe(before);
       expect((await prisma.payment.findUniqueOrThrow({ where: { id: p1.body.id } })).status).toBe('VOIDED');
 
       const okJob = await job('pro', 100_000);
       const p2 = await http().post(`/api/job-requests/${okJob}/payments/cash`).set(as('pro')).expect(201);
       const d2 = await http().post(`/api/payments/${p2.body.id}/dispute`).set(as('cust')).send({ reason: 'Amount was less' }).expect(200);
-      await http().patch(`/api/disputes/${d2.body.disputeId}/resolve`).set(as('finance')).send({ status: 'RESOLVED', paymentOutcome: 'CONFIRM' }).expect(200);
+      await http().patch(`/api/admin/v1/disputes/${d2.body.disputeId}/resolve`).set(as('finance')).send({ status: 'RESOLVED', paymentOutcome: 'CONFIRM' }).expect(200);
       expect(await balance()).toBe(before + 12_000);
-      await http().patch(`/api/disputes/${d2.body.disputeId}/resolve`).set(as('finance')).send({ status: 'CLOSED' }).expect(409); // closed stays closed
+      await http().patch(`/api/admin/v1/disputes/${d2.body.disputeId}/resolve`).set(as('finance')).send({ status: 'CLOSED' }).expect(409); // closed stays closed
     });
 
     it('one open dispute per job; amount ≤ price; fixed categories; the other side is told', async () => {
@@ -201,9 +201,9 @@ describe('Money: cash, ledger, limits, settlements, disputes (doc 27 F3, e2e)', 
       const j = await job('pro2', 100_000);
       const d = await http().post('/api/disputes').set(as('cust')).send({ jobRequestId: j, reason: 'Overcharged', category: 'PRICE' }).expect(201);
       await user('ops', 'admin', ['Operations']);
-      await http().patch(`/api/disputes/${d.body.id}/resolve`).set(as('ops')).send({ status: 'RESOLVED', ledgerAdjustment: { amount: -5000, note: 'Goodwill' } }).expect(403);
+      await http().patch(`/api/admin/v1/disputes/${d.body.id}/resolve`).set(as('ops')).send({ status: 'RESOLVED', ledgerAdjustment: { amount: -5000, note: 'Goodwill' } }).expect(403);
       const before = await balance('pro2');
-      await http().patch(`/api/disputes/${d.body.id}/resolve`).set(as('finance')).send({ status: 'RESOLVED', ledgerAdjustment: { amount: -5000, note: 'Goodwill credit' } }).expect(200);
+      await http().patch(`/api/admin/v1/disputes/${d.body.id}/resolve`).set(as('finance')).send({ status: 'RESOLVED', ledgerAdjustment: { amount: -5000, note: 'Goodwill credit' } }).expect(200);
       expect(await balance('pro2')).toBe(before - 5000);
     });
   });

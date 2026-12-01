@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { moderateReview, reviewQueue } from '../api';
 import { useLoad } from '../hooks';
+import { useDialog } from '../dialog';
 import { Badge, errText, Failed, Loading, ReasonButton, when } from '../ui';
 import './Pages.css';
 
 export default function Reviews() {
   const [hidden, setHidden] = useState(false);
+  const dialog = useDialog();
   const { data, loading, error, reload } = useLoad(() => reviewQueue(hidden), [hidden]);
-  const dismiss = async (id: string) => { try { await moderateReview(id, 'DISMISS'); await reload(); } catch (e) { window.alert(errText(e)); } };
+  const dismiss = async (id: string) => { try { await moderateReview(id, 'DISMISS'); await reload(); } catch (e) { await dialog.notice({ title: 'That did not work', body: errText(e) }); } };
   return (
     <div className="page-container">
       <div className="page-header">

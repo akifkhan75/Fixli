@@ -18,6 +18,7 @@ export type RealtimeEvent =
   | 'staff.verification_submitted'
   | 'staff.dispute_opened'
   | 'staff.incident_reported'
+  | 'staff.incident_escalated'
   | 'staff.settlement_reported';
 
 export interface Envelope<T = unknown> {

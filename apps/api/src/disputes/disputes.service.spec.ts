@@ -5,7 +5,7 @@ describe('DisputesService', () => {
   const tx: any = { dispute: { create: jest.fn(), updateMany: jest.fn(), findUniqueOrThrow: jest.fn() }, jobRequest: { findUniqueOrThrow: jest.fn() } };
   const prisma: any = {
     jobRequest: { findUniqueOrThrow: jest.fn() },
-    dispute: { count: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), findUnique: jest.fn() },
+    dispute: { count: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
     conversation: { updateMany: jest.fn() },
     $transaction: jest.fn((fn: any) => fn(tx)),
   };
@@ -19,7 +19,8 @@ describe('DisputesService', () => {
   const ledger = { post: jest.fn() };
   const payments = { settleDisputed: jest.fn() };
   const milestones = { resolveDispute: jest.fn() };
-  const svc = new DisputesService(prisma, access as any, audit as any, events as any, staff as any, storage as any, notifications as any, realtime as any, ledger as any, payments as any, milestones as any);
+  const config = { get: jest.fn() };
+  const svc = new DisputesService(prisma, access as any, audit as any, events as any, staff as any, storage as any, notifications as any, realtime as any, ledger as any, payments as any, milestones as any, config as any);
   const cust = { id: 'c1', type: 'customer' };
   const job = { id: 'j1', customerId: 'c1', assignedWorkerId: 'w1' };
 
@@ -85,10 +86,49 @@ describe('DisputesService', () => {
       expect(prisma.dispute.findFirst.mock.calls[0][0].where.OR).toBeUndefined();
     });
 
-    it('lists never carry storage keys', async () => {
-      prisma.dispute.findMany.mockResolvedValue([{ id: 'd1', evidenceKeys: ['a'] }]);
-      expect(await svc.getUserDisputes('c1')).toEqual([{ id: 'd1', evidenceCount: 1 }]);
-      expect(await svc.getAllDisputes()).toEqual([{ id: 'd1', evidenceCount: 1 }]);
+    it('lists never carry storage keys or who decided', async () => {
+      prisma.dispute.findMany.mockResolvedValue([{ id: 'd1', evidenceKeys: ['a'], status: 'OPEN', resolvedById: 's', firstResolvedById: null, appealedById: null }]);
+      expect(await svc.getUserDisputes('c1')).toEqual([{ id: 'd1', evidenceCount: 1, status: 'OPEN', canAppeal: false }]);
+      expect((await svc.listForStaff({})).items[0]).toMatchObject({ id: 'd1', evidenceCount: 1 });
+    });
+
+    it('the staff queue filters by open, category and kind, and pages', async () => {
+      prisma.dispute.findMany.mockResolvedValue(Array.from({ length: 51 }, (_, i) => ({ id: `d${i}`, evidenceKeys: [] })));
+      const out = await svc.listForStaff({ status: 'OPEN_ALL', category: 'PAYMENT', kind: 'project', cursor: 'c' });
+      expect(out.nextCursor).toBe('d49');
+      expect(prisma.dispute.findMany.mock.calls[0][0]).toMatchObject({ where: { status: { in: ['OPEN', 'IN_REVIEW', 'APPEALED'] }, category: 'PAYMENT', projectId: { not: null } }, cursor: { id: 'c' } });
+      await svc.listForStaff({ kind: 'job' });
+      expect(prisma.dispute.findMany.mock.calls[1][0].where).toEqual({ projectId: null });
+    });
+  });
+
+  describe('appeal', () => {
+    const decided = { id: 'd1', status: 'RESOLVED', appealedAt: null, resolvedAt: new Date(), resolvedById: 's1', jobRequestId: 'j1', jobRequest: { id: 'j1', title: 'Tap', customerId: 'c1', assignedWorkerId: 'w1' }, project: null };
+
+    it('either side may appeal a recent decision once; the first decider is remembered and the other side told', async () => {
+      prisma.dispute.findFirst.mockResolvedValue(decided);
+      prisma.dispute.updateMany.mockResolvedValue({ count: 1 });
+      expect(await svc.appeal('d1', cust, { reason: 'The photos show otherwise' })).toEqual({ id: 'd1', status: 'APPEALED' });
+      expect(prisma.dispute.updateMany.mock.calls[0][0].data).toMatchObject({ status: 'APPEALED', firstResolvedById: 's1', appealedById: 'c1' });
+      expect(notifications.notify.mock.calls[0][0].userIds).toEqual(['w1']);
+      expect(events.emit).toHaveBeenCalledWith('admin.dispute_opened', { disputeId: 'd1', jobId: 'j1' });
+    });
+
+    it('refused for strangers, when already appealed, still open, or too late', async () => {
+      prisma.dispute.findFirst.mockResolvedValueOnce(null);
+      await expect(svc.appeal('d1', cust, { reason: 'x'.repeat(10) })).rejects.toBeInstanceOf(NotFoundException);
+      for (const over of [{ appealedAt: new Date() }, { status: 'OPEN' }, { resolvedAt: new Date(Date.now() - 8 * 86_400_000) }]) {
+        prisma.dispute.findFirst.mockResolvedValueOnce({ ...decided, ...over });
+        await expect(svc.appeal('d1', cust, { reason: 'x'.repeat(10) })).rejects.toBeInstanceOf(ConflictException);
+      }
+      expect(prisma.dispute.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('someone else decides the appeal, without moving the first money again', async () => {
+      prisma.dispute.findUnique.mockResolvedValue({ ...decided, status: 'APPEALED', firstResolvedById: 's1', paymentId: 'p1' });
+      await expect(svc.updateDisputeStatus('d1', { status: 'RESOLVED' } as any, 's1')).rejects.toMatchObject({ response: { code: 'APPEAL_NEEDS_SOMEONE_ELSE' } });
+      await expect(svc.updateDisputeStatus('d1', { status: 'IN_REVIEW' } as any, 's2')).rejects.toMatchObject({ response: { code: 'DECIDE_THE_APPEAL' } });
+      await expect(svc.updateDisputeStatus('d1', { status: 'RESOLVED', paymentOutcome: 'VOID' } as any, 's2')).rejects.toMatchObject({ response: { code: 'MONEY_ALREADY_MOVED' } });
     });
   });
 

@@ -27,9 +27,9 @@ export class ProjectMatchingService {
   async invite(projectId: string): Promise<number> {
     const p = await this.prisma.project.findUnique({
       where: { id: projectId },
-      select: { id: true, status: true, customerId: true, categoryId: true, latitude: true, longitude: true, city: true, area: true, title: true, currency: true, _count: { select: { invites: true } } },
+      select: { id: true, status: true, hiddenAt: true, customerId: true, categoryId: true, latitude: true, longitude: true, city: true, area: true, title: true, currency: true, _count: { select: { invites: true } } },
     });
-    if (!p || p.status !== 'OPEN') return 0;
+    if (!p || p.status !== 'OPEN' || p.hiddenAt) return 0;
     const room = PROJECT_INVITE_LIMIT - p._count.invites;
     if (room <= 0) return 0;
 

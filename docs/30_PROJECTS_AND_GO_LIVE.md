@@ -45,7 +45,7 @@ stripe listen --forward-to localhost:3002/api/payments/stripe/webhook
 | One trade per project | A whole house needs one project per trade. |
 | One company, one login | A company has a name and team size on one professional account; no separate staff logins. |
 | Evidence retention | Stage photos uploaded by a professional are kept after account deletion with the payment record; set a retention period (L-items). |
-| No staff view of projects | The admin console resolves stage disputes but cannot list, moderate or cancel projects. |
+| Staff and projects | The admin console lists, opens, hides and cancels projects (2026-12-01). Staff cannot edit a project or its stages. |
 | Project screens have no call or SOS button | Chat only. Project chats also never become read-only on their own. |
 | Android Expo Go | The app fails to start there because `expo-notifications` no longer works in Expo Go. Use a development build. |
 | Translations | Urdu and Arabic strings added in this round are drafts: native review (O13) required. |

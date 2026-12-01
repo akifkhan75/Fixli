@@ -40,6 +40,12 @@ export class PaymentQuery extends CursorQuery {
   @IsOptional() @IsIn(['MARKED_BY_WORKER', 'CONFIRMED', 'DISPUTED', 'VOIDED']) status?: string;
 }
 
+export class ProjectListQuery extends CursorQuery {
+  @IsOptional() @IsIn(['DRAFT', 'OPEN', 'AWARDED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']) status?: string;
+  @IsOptional() @IsIn(['true']) hidden?: string;
+  @IsOptional() @IsString() @MaxLength(100) q?: string;
+}
+
 export class BalanceQuery {
   /** owes: workers who owe Fixli (default). owed: workers Fixli owes. */
   @IsOptional() @IsIn(['owes', 'owed']) direction?: 'owes' | 'owed';

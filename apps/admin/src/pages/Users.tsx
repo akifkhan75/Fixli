@@ -1,138 +1,123 @@
 import { useState } from 'react';
-import { reactivateUser, type SearchUserRow, searchUsers, suspendUser } from '../api';
+import { Link } from 'react-router-dom';
+import { getUserOverview, money, reactivateUser, searchUsers, suspendUser, type SearchUserRow } from '../api';
+import { RevealPhone } from '../contact';
+import { useDialog } from '../dialog';
+import { useLoad, usePaged } from '../hooks';
 import { useStaff } from '../staff';
+import { Badge, errText, Failed, Loading, LoadMore, Section, when } from '../ui';
 import './Pages.css';
 
-export default function Users() {
-  const [query, setQuery] = useState('');
-  const [users, setUsers] = useState<SearchUserRow[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+const label = (v: string) => v.replace(/_/g, ' ').toLowerCase();
 
-  const handleSearch = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!query.trim()) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await searchUsers(query);
-      setUsers(data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to search users');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+function Person({ id, onChanged }: { id: string; onChanged: () => void }) {
   const { can } = useStaff();
-
-  const toggle = async (id: string, currentStatus: string) => {
-    const suspend = currentStatus !== 'SUSPENDED';
-    const reason = prompt(suspend ? 'Why is this account being suspended? (they are signed out everywhere)' : 'Why is this account being turned back on?')?.trim();
-    if (!reason || reason.length < 3) return;
-    setBusyId(id);
+  const dialog = useDialog();
+  const { data: u, loading, error, reload } = useLoad(() => getUserOverview(id), [id]);
+  const [busy, setBusy] = useState(false);
+  if (loading && !u) return <Loading />;
+  if (error && !u) return <Failed message={error} retry={reload} />;
+  if (!u) return null;
+  const suspended = u.status === 'SUSPENDED';
+  const toggle = async () => {
+    const reason = await dialog.reason({
+      title: suspended ? `Turn ${u.name}'s account back on` : `Suspend ${u.name}`,
+      label: suspended ? 'Why is this account being turned back on?' : 'Why? They are signed out everywhere.',
+      confirmLabel: suspended ? 'Reactivate' : 'Suspend', danger: !suspended,
+    });
+    if (!reason) return;
+    setBusy(true);
     try {
-      if (suspend) {
-        const r = await suspendUser(id, reason);
-        const lines = [`Suspended and signed out.`];
+      if (suspended) await reactivateUser(u.id, reason);
+      else {
+        const r = await suspendUser(u.id, reason);
+        const lines = ['Suspended and signed out.'];
         if (r.cancelled.length) lines.push(`${r.cancelled.length} open request(s) cancelled.`);
         if (r.offersWithdrawn) lines.push(`${r.offersWithdrawn} price offer(s) withdrawn.`);
-        if (r.activeBookings.length) lines.push(`${r.activeBookings.length} live booking(s) were NOT cancelled; call both sides (Jobs page):`, ...r.activeBookings.map((j) => `• ${j.title ?? 'Job'} (${j.status.toLowerCase()}) ${j.id}`));
-        alert(lines.join('\n'));
-      } else {
-        await reactivateUser(id, reason);
+        if (r.activeBookings.length) lines.push(`${r.activeBookings.length} live booking(s) were NOT cancelled; call both sides:`, ...r.activeBookings.map((j) => `• ${j.title ?? 'Job'} (${label(j.status)}) ${j.id}`));
+        await dialog.notice({ title: 'Account suspended', body: lines.join('\n') });
       }
-      setUsers(prev => prev?.map(u => u.id === id ? { ...u, status: suspend ? 'SUSPENDED' : 'ACTIVE' } : u) ?? null);
-    } catch (err: any) {
-      alert(err.message || 'Could not change the account');
-    } finally {
-      setBusyId(null);
-    }
+      await reload(); onChanged();
+    } catch (e) { await dialog.notice({ title: 'Could not change the account', body: errText(e) }); } finally { setBusy(false); }
   };
+  const w = u.worker;
+  return (
+    <div>
+      <div className="page-header">
+        <div><h2 style={{ margin: 0 }}>{u.name}</h2><p className="text-muted mono" style={{ margin: 0 }}>{u.id}</p></div>
+        <div className="row-actions">
+          <Badge value={u.status} />
+          {can('users.suspend') && u.type !== 'admin' && u.status !== 'DELETED' ? <button className={`btn btn-sm ${suspended ? 'btn-ghost' : 'btn-danger'}`} disabled={busy} onClick={toggle}>{busy ? '…' : suspended ? 'Reactivate' : 'Suspend'}</button> : null}
+        </div>
+      </div>
+      <div className="detail-grid">
+        <div><p className="text-muted">Type</p><p>{u.type}</p></div>
+        <div><p className="text-muted">Phone</p><p>{u.phone ?? '–'}</p>{u.phone ? <RevealPhone userId={u.id} /> : null}</div>
+        <div><p className="text-muted">Email</p><p>{u.email ?? '–'}</p></div>
+        <div><p className="text-muted">Joined</p><p>{when(u.createdAt)}</p></div>
+        <div><p className="text-muted">Last sign-in</p><p>{when(u.lastLoginAt)}</p></div>
+        {w ? <div><p className="text-muted">Professional</p><p>{label(w.activationStatus)}{w.isVerified ? ' · verified' : ''}{w.rating ? ` · ★ ${w.rating.toFixed(1)}` : ''} · {w.noShowCount} no-show(s)</p></div> : null}
+        {w?.money ? <div><p className="text-muted">Money</p><p>{w.money.ledgerBalance < 0 ? `Fixli owes ${money(-w.money.ledgerBalance, w.money.currency)}` : `Owes ${money(w.money.ledgerBalance, w.money.currency)}`}{w.money.balanceBlocked ? ' · paused' : ''}</p><Link to="/finance">Open Finance</Link></div> : null}
+      </div>
+      {w ? (
+        <Section title="Documents">
+          {!w.verifications.length ? <p className="text-muted">None sent.</p> : <ul className="drawer-list">{w.verifications.map((v) => <li key={v.id}>{label(v.type)} <Badge value={v.status} /> <span className="text-muted">sent {when(v.createdAt)}{v.expiresAt ? ` · runs out ${when(v.expiresAt)}` : ''}</span></li>)}</ul>}
+        </Section>
+      ) : null}
+      <Section title={`Jobs (${u.jobCount})`}>
+        {!u.jobs.length ? <p className="text-muted">None.</p> : <ul className="drawer-list">{u.jobs.map((j) => <li key={j.id}>{can('jobs.read') ? <Link to={`/jobs?open=${j.id}`}>{j.title ?? 'Job'}</Link> : j.title ?? 'Job'} <Badge value={j.status} /> <span className="text-muted">{when(j.createdAt)}</span></li>)}</ul>}
+      </Section>
+      <Section title="Disputes">
+        {!u.disputes.length ? <p className="text-muted">None.</p> : <ul className="drawer-list">{u.disputes.map((d) => <li key={d.id}>{d.reason} <Badge value={d.status} /> <span className="text-muted">{when(d.createdAt)}</span></li>)}</ul>}
+      </Section>
+      <Section title="Safety">
+        {!u.incidents.length ? <p className="text-muted">None.</p> : <ul className="drawer-list">{u.incidents.map((i) => <li key={i.id}>{label(i.kind ?? i.type)} · {i.reportedByThem ? 'reported by them' : 'about them'} <Badge value={i.severity} /> <Badge value={i.status} /> <span className="text-muted">{when(i.createdAt)}</span></li>)}</ul>}
+      </Section>
+      {u.history.length ? (
+        <Section title="Suspension history">
+          <ul className="drawer-list">{u.history.map((h) => <li key={h.id}><span className="text-muted">{when(h.createdAt)}:</span> {h.action === 'user.suspended' ? 'Suspended' : 'Reactivated'}{h.after?.reason ? `: ${h.after.reason}` : ''}</li>)}</ul>
+        </Section>
+      ) : null}
+    </div>
+  );
+}
+
+export default function Users() {
+  const [text, setText] = useState('');
+  const [q, setQ] = useState('');
+  const [type, setType] = useState('');
+  const [status, setStatus] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const list = usePaged((cursor) => searchUsers({ q: q || undefined, type: type || undefined, status: status || undefined, cursor }), [q, type, status]);
+  const { data, loading, error, reload, items } = list;
 
   return (
     <div className="page-container">
-      <div className="page-header">
-        <h1 className="page-title">Users</h1>
-      </div>
-
-      <div className="card glass-panel" style={{ padding: '24px', marginBottom: '24px' }}>
-        <form onSubmit={handleSearch} style={{ display: 'flex', gap: '12px' }}>
-          <input 
-            type="text" 
-            placeholder="Search by name, email, or phone..." 
-            value={query} 
-            onChange={(e) => setQuery(e.target.value)} 
-            style={{ flex: 1, padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--surface)' }}
-          />
-          <button type="submit" className="btn btn-primary" disabled={loading}>
-            {loading ? 'Searching...' : 'Search'}
-          </button>
-        </form>
-      </div>
-
-      {error && <div className="state-box" style={{ color: 'var(--error)' }}>{error}</div>}
-
-      {users && (
+      <div className="page-header"><h1 className="page-title">Users</h1></div>
+      <form className="row-actions" onSubmit={(e) => { e.preventDefault(); setQ(text.trim()); }}>
+        <input className="reason-input" style={{ flex: 1, minWidth: 220 }} placeholder="Search by name, email, or phone..." aria-label="Search users" value={text} onChange={(e) => setText(e.target.value)} />
+        <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Type"><option value="">Everyone</option><option value="customer">Customers</option><option value="worker">Professionals</option><option value="admin">Staff</option></select>
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Account status"><option value="">Any status</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="DELETED">Deleted</option></select>
+        <button className="btn btn-primary">Search</button>
+      </form>
+      {open ? <Section title="Account" actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}><Person key={open} id={open} onChanged={reload} /></Section> : null}
+      {loading && !data ? <Loading /> : error && !data ? <Failed message={error} retry={reload} /> : (
         <div className="card glass-panel">
           <table className="data-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Contact</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th>Joined</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Name</th><th>Contact</th><th>Type</th><th>Status</th><th>Joined</th></tr></thead>
             <tbody>
-              {users.length === 0 ? (
-                <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px' }}>No users found.</td></tr>
-              ) : (
-                users.map(u => (
-                  <tr key={u.id}>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{u.name}</div>
-                      <div className="text-muted" style={{ fontSize: '0.85rem' }}>{u.id}</div>
-                    </td>
-                    <td>
-                      <div>{u.email || '-'}</div>
-                      <div className="text-muted">{u.phone || '-'}</div>
-                    </td>
-                    <td>
-                      <span className="badge" style={{ backgroundColor: u.type === 'worker' ? 'var(--info)' : 'var(--border)' }}>
-                        {u.type.toUpperCase()}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="badge" style={{ backgroundColor: u.status === 'ACTIVE' ? 'var(--success)' : 'var(--error)' }}>
-                        {u.status}
-                      </span>
-                      {u.worker && (
-                        <div style={{ fontSize: '0.75rem', marginTop: 4 }} className="text-muted">
-                          Worker: {u.worker.activationStatus}
-                        </div>
-                      )}
-                    </td>
-                    <td>{new Date(u.createdAt).toLocaleDateString()}</td>
-                    <td>
-                      {can('users.suspend') && u.type !== 'admin' ? (
-                        <button
-                          className={`btn btn-sm ${u.status === 'SUSPENDED' ? 'btn-ghost' : 'btn-danger'}`}
-                          disabled={busyId === u.id}
-                          onClick={() => toggle(u.id, u.status)}
-                        >
-                          {busyId === u.id ? '...' : u.status === 'SUSPENDED' ? 'Reactivate' : 'Suspend'}
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))
-              )}
+              {!items.length ? <tr><td colSpan={5} style={{ textAlign: 'center', padding: 32 }}>No users found.</td></tr> : items.map((u: SearchUserRow) => (
+                <tr key={u.id} className="clickable" onClick={() => setOpen(u.id)}>
+                  <td><button className="link-button" onClick={() => setOpen(u.id)}>{u.name}</button></td>
+                  <td><div>{u.email || '–'}</div><div className="text-muted">{u.phone || '–'}</div></td>
+                  <td>{u.type}</td>
+                  <td><Badge value={u.status} />{u.worker ? <div className="text-muted">{label(u.worker.activationStatus)}</div> : null}</td>
+                  <td>{when(u.createdAt)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
+          <LoadMore list={list} />
         </div>
       )}
     </div>

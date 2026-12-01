@@ -321,17 +321,23 @@ describe('Projects: bids, stages, escrow and direct payment (e2e)', () => {
       expect(cancel.body.error.code).toBe('STAGE_IN_PROGRESS');
       const detail = await http().get(`/api/admin/v1/disputes/${d.body.disputeId}`).set(as('finance')).expect(200);
       expect(detail.body.project).toMatchObject({ paymentMode: 'ESCROW', stage: { status: 'DISPUTED' } });
-      await http().get('/api/disputes/all').set(as('finance')).expect(200);
-      const noOutcome = await http().patch(`/api/disputes/${d.body.disputeId}/resolve`).set(as('finance')).send({ status: 'RESOLVED', resolution: 'x' }).expect(400);
+      await http().get('/api/admin/v1/disputes').set(as('finance')).expect(200);
+      const noOutcome = await http().patch(`/api/admin/v1/disputes/${d.body.disputeId}/resolve`).set(as('finance')).send({ status: 'RESOLVED', resolution: 'x' }).expect(400);
       expect(noOutcome.body.error.code).toBe('STAGE_OUTCOME_REQUIRED');
       const owedBefore = await balance();
-      await http().patch(`/api/disputes/${d.body.disputeId}/resolve`).set(as('finance')).send({ status: 'RESOLVED', resolution: 'Refunded', stageOutcome: 'REFUND' }).expect(200);
+      await http().patch(`/api/admin/v1/disputes/${d.body.disputeId}/resolve`).set(as('finance')).send({ status: 'RESOLVED', resolution: 'Refunded', stageOutcome: 'REFUND' }).expect(200);
       const s = await stage(p.stages[1].id);
       expect(s.status).toBe('CANCELLED');
       expect(s.payments.map((x) => x.status)).toEqual(['REFUNDED', 'REFUNDED']);
       expect(await balance()).toBe(owedBefore);
       // One stage was paid, the other cancelled: the project is complete.
       expect((await prisma.project.findUniqueOrThrow({ where: { id: p.id } })).status).toBe('COMPLETED');
+      // An appeal can't redo the stage; someone else corrects the money on the professional's ledger.
+      await http().post(`/api/disputes/${d.body.disputeId}/appeal`).set(as('cust')).send({ reason: 'The professional kept my materials' }).expect(201);
+      const before = await balance();
+      await user('finance2', 'admin', { roles: ['Finance'] });
+      await http().patch(`/api/admin/v1/disputes/${d.body.disputeId}/resolve`).set(as('finance2')).send({ status: 'RESOLVED', resolution: 'Charged for materials', ledgerAdjustment: { amount: 5_000, note: 'Appeal upheld' } }).expect(200);
+      expect(await balance()).toBe(before + 5_000);
     });
 
     it('cancelling before work starts refunds held money', async () => {

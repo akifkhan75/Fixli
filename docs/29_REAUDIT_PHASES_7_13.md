@@ -179,4 +179,22 @@ An audit of the website and staff portal against the docs found that doc 12 is o
 
 Checked: 714 API unit tests (78 % lines), 248 API e2e on a real Postgres and Redis, 6 website tests, the 3 admin browser tests, and a browser walk of the new screens.
 
-**Still open:** phases B to H (console completion, finance, flag targeting, marketplace controls, AI operations, website, visual pass).
+**Phase B, done 2026-12-01: the console for things that already existed**
+
+| Area | Now |
+|---|---|
+| Jobs | Paging, search, a "Delayed" view (`DELAY_NOT_STARTED_MINUTES`, 1.5 × promised arrival, `DELAY_CONFIRM_HOURS`), no-show (counted on the professional), audited phone reveal |
+| Users | Paged and filtered list; a person's documents, jobs, disputes, incidents, money (finance staff) and suspension history |
+| Verification | Filters; expiry dates (required for licence and insurance), warning 30 days before, automatic expiry (removes the badge for ID or selfie until a new copy is approved; **does not stop the professional taking jobs**: owner decision); the phone app asks for a new photo |
+| Disputes | Filtered, paged queue (the 200 cap is gone); one appeal per dispute, by either side, within `DISPUTE_APPEAL_DAYS`, decided by a different staff member (money is corrected with a ledger adjustment). **Known gap:** the app offers it in "My reports", which lists only your own reports, so the other side can appeal through the API only |
+| Safety | Escalate (one severity step, live alert) and a timeline |
+| Projects | New staff page: list, detail, chat, hide/show, cancel (same money rules). Permissions `projects.read`, `projects.manage` |
+| Catalogue, Settings | Create categories, add/edit/hide services; country picker |
+| Other | Recurring-jobs page, platform revenue, payment failures and system health on the dashboard, proper dialogs instead of browser pop-ups |
+| Routes | Staff dispute, catalogue and recurring-job routes moved under `/admin/v1` (old ones removed). `GET /users` still sits outside it |
+
+Not in Phase B: partial card refunds and payouts (Phase C); today a partial cash correction is the ledger adjustment on the dispute.
+
+Deploy: apply migration `20261201000000_console_completion`; new variables in `.env.example`; the API and the console must be released together (list responses are now paged).
+
+**Still open:** phases C to H (finance, flag targeting, marketplace controls, AI operations, website, visual pass).

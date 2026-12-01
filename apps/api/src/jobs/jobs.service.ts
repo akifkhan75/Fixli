@@ -30,6 +30,7 @@ import { assertTransition, BUSY_STATUSES, canTransition, CONTACT_STATUSES, JobAc
 import { computeWindow, ScheduleError } from './schedule';
 import { MatchingService } from '../matching/matching.service';
 import { Logger } from '@nestjs/common';
+import { OPEN_DISPUTE_STATUSES } from '../disputes/dispute-status';
 
 export interface AuthUser {
   id: string;
@@ -426,7 +427,7 @@ export class JobsService {
       where: {
         status: 'AWAITING_CONFIRMATION',
         finishedAt: { lte: new Date(now.getTime() - hours * 3600_000) },
-        disputes: { none: { status: { in: ['OPEN', 'IN_REVIEW'] } } },
+        disputes: { none: { status: { in: OPEN_DISPUTE_STATUSES } } },
       },
       select: { id: true, title: true, customerId: true, assignedWorkerId: true },
       take: 100,

@@ -19,9 +19,10 @@ import { formatCnic, isCompleteCnic } from '../../../src/utils/cnic';
 import * as api from '../../../src/services/api';
 import { t } from '../../../src/i18n';
 
-function statusText(status: 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'NEEDS_INFO') {
+function statusText(status: 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'NEEDS_INFO' | 'EXPIRED') {
   if (status === 'SUBMITTED') return t('workerSetupDocuments.beingChecked');
   if (status === 'APPROVED') return t('workerSetupDocuments.approved');
+  if (status === 'EXPIRED') return t('workerSetupDocuments.expired');
   return t('workerSetupDocuments.redo');
 }
 
@@ -50,7 +51,7 @@ export default function DocumentsScreen() {
   const idCase = me.verifications.find((v) => v.type === 'ID');
   const selfieCase = me.verifications.find((v) => v.type === 'SELFIE');
   const cnic = country === 'PK';
-  const redo = (c?: { status: string }) => !c || c.status === 'REJECTED' || c.status === 'NEEDS_INFO';
+  const redo = (c?: { status: string }) => !c || c.status === 'REJECTED' || c.status === 'NEEDS_INFO' || c.status === 'EXPIRED';
 
   const submit = async (type: 'ID' | 'SELFIE') => {
     setFormError(undefined);

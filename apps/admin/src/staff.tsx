@@ -22,6 +22,7 @@ const EVENTS: Record<string, { kind: FeedKind; text: string; to: string }> = {
   'staff.verification_submitted': { kind: 'verification', text: 'New document to check', to: '/verifications' },
   'staff.dispute_opened': { kind: 'dispute', text: 'A new dispute was opened', to: '/disputes' },
   'staff.incident_reported': { kind: 'incident', text: 'New safety incident', to: '/safety' },
+  'staff.incident_escalated': { kind: 'incident', text: 'A safety incident was escalated', to: '/safety' },
   'staff.settlement_reported': { kind: 'settlement', text: 'A worker reported a payment', to: '/finance' },
 };
 

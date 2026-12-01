@@ -468,7 +468,7 @@ export interface WorkerMe {
   workingHours: { weekday: number; startMinute: number; endMinute: number }[];
   portfolio: { id: string; title: string; description: string | null; photos: string[] }[];
   businessName?: string | null; teamSize?: number | null;
-  verifications: { id: string; type: VerificationType; status: 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'NEEDS_INFO'; reason: string | null }[];
+  verifications: { id: string; type: VerificationType; status: 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'NEEDS_INFO' | 'EXPIRED'; reason: string | null }[];
   onboarding: { steps: Record<OnboardingStep, boolean>; missing: OnboardingStep[]; complete: boolean; percent: number };
 }
 export type WorkerPatch = Partial<Pick<WorkerMe, 'bio' | 'experienceYears' | 'languages' | 'gender' | 'hidePhotoUntilBooked' | 'pricingModel' | 'minimumCallOutFee' | 'hourlyRate' | 'serviceLat' | 'serviceLng' | 'serviceAreaLabel' | 'serviceRadius' | 'isOnline' | 'teamSize' | 'equipment' | 'canTow'>> & { businessName?: string };
@@ -556,8 +556,12 @@ export const DISPUTE_CATEGORIES = [
 ] as const;
 export interface DisputeItem {
   id: string; jobRequestId: string; category: string; reason: string; description: string | null;
-  status: 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED'; resolution: string | null; createdAt: string;
+  status: 'OPEN' | 'IN_REVIEW' | 'APPEALED' | 'RESOLVED' | 'CLOSED'; resolution: string | null; createdAt: string;
+  /** Decided recently and not yet appealed. */
+  canAppeal?: boolean;
 }
+export const appealDispute = (id: string, reason: string) =>
+  request<{ id: string; status: 'APPEALED' }>(`/disputes/${id}/appeal`, { method: 'POST', body: JSON.stringify({ reason }) });
 export const createDispute = (data: { jobRequestId: string; category: DisputeCategory; reason: string; description?: string }) =>
   request<DisputeItem>('/disputes', { method: 'POST', body: JSON.stringify(data) });
 export const getMyDisputes = () => request<DisputeItem[]>('/disputes/my-disputes');
