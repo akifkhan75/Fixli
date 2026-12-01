@@ -466,6 +466,27 @@ describe('Admin console (doc 27 F6, e2e)', () => {
     await http().get('/api/admin/v1/catalog/categories').set(as('finance')).expect(403);
   });
 
+  it('finance changes are audited: payout and its failure, a refund, a chargeback and its decision', async () => {
+    const fin = (path: string) => http().post(`/api/admin/v1/finance/${path}`).set(as('super'));
+    await prisma.worker.update({ where: { id: ids.pro3 }, data: { ledgerBalance: -50_000 } });
+    const paid = await fin(`workers/${ids.pro3}/payouts`).send({ amount: 50_000, rail: 'BANK', reference: 'TRX-9', idempotencyKey: `${tag}-payout-1` }).expect(201);
+    await fin(`payouts/${paid.body.id}/fail`).send({ reason: 'Wrong account' }).expect(200);
+    const project = await prisma.project.create({
+      data: {
+        customerId: ids.cust, categoryId: plumbing, title: `${tag} roof`, description: 'x', workType: 'RENOVATION', currency: 'PKR', status: 'IN_PROGRESS', paymentMode: 'ESCROW', awardedWorkerId: ids.pro3,
+        milestones: { create: [{ position: 0, title: 'Tiles', amount: 100_000, status: 'FUNDED', payments: { create: [{ method: 'CARD', amount: 100_000, currency: 'PKR', status: 'HELD', providerPaymentId: 'pi_x' }] } }] },
+      },
+      include: { milestones: { include: { payments: true } } },
+    });
+    const pay = project.milestones[0].payments[0].id;
+    // No card provider in this suite: the refund is recorded and waits to be sent.
+    expect((await fin(`project-payments/${pay}/refunds`).send({ amount: 10_000, reason: 'Goodwill', idempotencyKey: `${tag}-refund-1` }).expect(201)).body.status).toBe('PENDING');
+    const c = await fin(`project-payments/${pay}/chargebacks`).send({ amount: 10_000, reason: 'Bank dispute' }).expect(201);
+    await fin(`chargebacks/${c.body.id}/decide`).send({ status: 'WON', note: 'Evidence accepted' }).expect(200);
+    await prisma.payout.deleteMany({ where: { workerId: ids.pro3 } });
+    await prisma.project.delete({ where: { id: project.id } });
+  });
+
   // Last: every staff-only change route was called above and wrote an audit row (a new route without one fails here).
   it('every admin change is audited', () => {
     const reflector = app.get(Reflector);

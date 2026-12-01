@@ -43,6 +43,8 @@ A professional's price for a project lists a total, how long it takes and the **
 ### Fixli's fee
 
 - The fee is charged **to the professional** on each repair job paid in cash and on each project stage that is paid: [12%] of the amount, with a minimum of [Rs 100] and a maximum of [Rs 1,500] (the current figures are always shown in the professional's Earnings screen and may change with notice). On cash and direct payments the fee builds up as an amount the professional owes Fixli, to be paid through the payment methods shown in the app and confirmed by us; on card stages it is taken from the held money. A professional who owes more than the limit shown in the app, or for too long, cannot receive new requests until it is paid.
+- **[Money taken back after it was credited.]** If card money for a project stage is refunded to the customer, or the customer's bank takes it back (a chargeback), after it was credited to the professional, Fixli may charge that amount to the professional, adding it to what they owe. [Counsel: when this is allowed, the notice given and the right to contest it.]
+- **[Tax.]** Any tax that applies to Fixli's fee is added to what the professional owes and shown separately in the Earnings screen. [None is charged today. Counsel to confirm the tax and its rate.]
 - If a customer says a payment was not made, or the amount is wrong, they can tell us in the app and Fixli will look into it (section 7).
 
 ## 5. How to behave

@@ -42,6 +42,7 @@ export class ProjectsSweeper implements OnModuleInit, OnModuleDestroy {
     return this.lease.runExclusive('projects', 5 * 60_000, async () => ({
       autoClosed: await this.milestones.autoApproveDue(now),
       refunded: await this.milestones.sendRefunds(),
+      partRefunds: await this.milestones.sendPartialRefunds(),
       invited: await this.reinvite(now),
     }));
   }

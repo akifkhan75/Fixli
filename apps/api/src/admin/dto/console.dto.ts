@@ -108,6 +108,10 @@ class RailDto {
   @IsString() @MinLength(2) @MaxLength(40) label: string;
   @IsOptional() @IsString() @MaxLength(80) account?: string | null;
 }
+class TaxDto {
+  @IsInt() @Min(0) @Max(5000) rateBps: number;
+  @IsString() @MinLength(2) @MaxLength(40) label: string;
+}
 class EmergencyNumberDto {
   @IsString() @MinLength(2) @MaxLength(40) label: string;
   @IsString() @Matches(/^\d{2,6}$/) number: string;
@@ -117,6 +121,8 @@ export class CountryConfigDto {
   @ValidateNested() @Type(() => CashLimitsDto) cashLimits: CashLimitsDto;
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => RailDto) settlementRails: RailDto[];
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => EmergencyNumberDto) emergencyNumbers: EmergencyNumberDto[];
+  /** Tax on Fixli's fee. Left out: unchanged. */
+  @IsOptional() @ValidateNested() @Type(() => TaxDto) tax?: TaxDto;
   /** The version you edited: refused if someone saved since (no silent overwrite). */
   @IsInt() @Min(0) baseVersion: number;
 }

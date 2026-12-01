@@ -197,4 +197,19 @@ Not in Phase B: partial card refunds and payouts (Phase C); today a partial cash
 
 Deploy: apply migration `20261201000000_console_completion`; new variables in `.env.example`; the API and the console must be released together (list responses are now paged).
 
-**Still open:** phases C to H (finance, flag targeting, marketplace controls, AI operations, website, visual pass).
+**Phase C, done 2026-12-02: finance, with no card provider chosen**
+
+| Area | Now |
+|---|---|
+| Ledger | New entry types `PAYOUT`, `PAYOUT_REVERSAL`, `REFUND`, `CHARGEBACK`, `TAX`. + still means the professional owes Fixli |
+| Payouts | Finance records money paid to a professional (never more than is owed); a failed transfer is reversed |
+| Refunds | Part or all of a card stage payment, outside a dispute. Held money: less is released, or the stage is cancelled. Released money: the professional owes it back. Retried until the provider accepts. **Fixli's fee is not changed by a refund after release** (correct it with a ledger adjustment) |
+| Chargebacks | Logged by hand; won, or lost with Finance saying whether the professional pays (released money) |
+| Reconciliation | Checks stages, cash fees, payouts, refunds, chargebacks, settlements and every balance against the ledger; CSV download; a run every 6 hours alerts Finance |
+| Tax | Per-country rate and name on Fixli's fee, **0 until legal decides**; its own ledger entry; shown in the app's earnings |
+
+Not built: provider webhooks for refunds and chargebacks (needs the provider choice), automatic payouts, cancelling a refund the provider keeps refusing (reconciliation flags it after 24 h), a row on the Refunds tab for a refund of **all** that is left of held money (it cancels the stage and shows under Project payments; a second click answers "not refundable"), disputes on **cash** refunds (Fixli holds no cash). The Stripe path is tested against a fake network only.
+
+Deploy: apply migration `20261202000000_finance`.
+
+**Still open:** phases D to H (flag targeting, marketplace controls, AI operations, website, visual pass).

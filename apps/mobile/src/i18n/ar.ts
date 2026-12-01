@@ -1034,6 +1034,12 @@ export const ar: Record<string, string> = {
   "chatList.unread.other": "{n} رسائل غير مقروءة",
   "cashConfirmCard.howMuchPaid": "كم دفعت؟ ({currency})",
   "ledger.escrowCredit": "مبلغ محفوظ لك",
+  "ledger.chargeback": "تم استرداد دفعة البطاقة",
+  "ledger.payout": "دفعت لك Fixli",
+  "ledger.payoutReversal": "فشلت الدفعة إليك",
+  "ledger.refund": "رُدّ المبلغ للعميل",
+  "ledger.tax": "ضريبة على رسوم Fixli",
   "workerEarnings.fixliOwesYou": "مستحق لك لدى Fixli",
   "workerEarnings.payoutNote": "سيدفع Fixli هذا المبلغ لك، وتُخصم الرسوم القادمة منه أولًا.",
+  "workerEarnings.taxLine": "{label} على الرسوم: {amount}",
 };

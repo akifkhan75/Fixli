@@ -344,7 +344,7 @@ export class AdminConsoleService {
   balances(direction: 'owes' | 'owed' = 'owes') {
     return this.prisma.worker.findMany({
       where: { ledgerBalance: direction === 'owed' ? { lt: 0 } : { gt: 0 } },
-      select: { id: true, ledgerBalance: true, owedSince: true, balanceBlocked: true, currency: true, user: { select: { name: true } } },
+      select: { id: true, ledgerBalance: true, owedSince: true, balanceBlocked: true, currency: true, user: { select: { name: true, countryCode: true } } },
       orderBy: { ledgerBalance: direction === 'owed' ? 'asc' : 'desc' },
       take: 200,
     });
@@ -356,7 +356,7 @@ export class AdminConsoleService {
     const rows = await this.prisma.projectPayment.findMany({
       where: q.status ? { status: q.status } : {},
       select: {
-        id: true, method: true, amount: true, currency: true, status: true, commission: true, provider: true,
+        id: true, method: true, amount: true, currency: true, status: true, commission: true, provider: true, refundedAmount: true,
         paidAt: true, releasedAt: true, refundedAt: true, createdAt: true,
         milestone: { select: { id: true, title: true, status: true, project: { select: { id: true, title: true, awardedWorkerId: true, customer: { select: { name: true } } } } } },
       },
@@ -503,7 +503,7 @@ export class AdminConsoleService {
     if (dto.commission.minMinor > dto.commission.maxMinor) throw new BadRequestException({ code: 'COMMISSION_MIN_ABOVE_MAX', message: 'The minimum fee must not be above the maximum.' });
     if (dto.cashLimits.softMinor > dto.cashLimits.hardMinor) throw new BadRequestException({ code: 'SOFT_ABOVE_HARD', message: 'The warning level must not be above the pause level.' });
     if (!dto.emergencyNumbers.length) throw new BadRequestException({ code: 'NO_EMERGENCY_NUMBERS', message: 'Keep at least one emergency number.' });
-    const data = { commission: dto.commission, cashLimits: dto.cashLimits, settlementRails: dto.settlementRails.map((r) => ({ ...r, account: r.account ?? null })), emergencyNumbers: dto.emergencyNumbers };
+    const data = { commission: dto.commission, cashLimits: dto.cashLimits, settlementRails: dto.settlementRails.map((r) => ({ ...r, account: r.account ?? null })), emergencyNumbers: dto.emergencyNumbers, ...(dto.tax ? { tax: { rateBps: dto.tax.rateBps, label: dto.tax.label.trim() } } : {}) };
     const saved = await this.prisma.$transaction(async (tx) => {
       const cur = await tx.countryConfig.findUnique({ where: { countryCode } });
       if (!cur) throw new NotFoundException('Country not configured');
@@ -517,10 +517,10 @@ export class AdminConsoleService {
       // The version before this one is kept too, so any change can be looked up or rolled back.
       await tx.countryConfigVersion.upsert({
         where: { countryCode_version: { countryCode, version: cur.version } },
-        create: { countryCode, version: cur.version, data: { commission: cur.commission, cashLimits: cur.cashLimits, settlementRails: cur.settlementRails, emergencyNumbers: cur.emergencyNumbers } as Prisma.InputJsonValue },
+        create: { countryCode, version: cur.version, data: { commission: cur.commission, cashLimits: cur.cashLimits, settlementRails: cur.settlementRails, emergencyNumbers: cur.emergencyNumbers, tax: cur.tax } as Prisma.InputJsonValue },
         update: {},
       });
-      await tx.countryConfigVersion.create({ data: { countryCode, version: next.version, data: data as unknown as Prisma.InputJsonValue, editedById: staffId } });
+      await tx.countryConfigVersion.create({ data: { countryCode, version: next.version, data: { ...data, tax: next.tax } as unknown as Prisma.InputJsonValue, editedById: staffId } });
       return { before: cur, after: next };
     });
     this.countries.invalidate();
