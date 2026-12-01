@@ -22,7 +22,7 @@ describe('OffersService', () => {
   const config = { get: jest.fn((k: string) => ({ OFFER_TTL_MINUTES: 10, MAX_OFFERS_SHOWN: 2 } as any)[k]) };
   const notifications = { notify: jest.fn() };
   const realtime = { emitToUsers: jest.fn() };
-  const svc = new OffersService(prisma, config as any, notifications as any, realtime as any, { between: jest.fn(async () => false), isBlocked: jest.fn(async () => false), blockedIds: jest.fn(async () => []) } as any);
+  const svc = new OffersService(prisma, config as any, notifications as any, realtime as any, { between: jest.fn(async () => false), isBlocked: jest.fn(async () => false), blockedIds: jest.fn(async () => []) } as any, { assertQualified: async () => undefined } as any);
 
   beforeEach(() => {
     jest.resetAllMocks();

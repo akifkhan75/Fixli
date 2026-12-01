@@ -12,12 +12,14 @@ import { ProjectsModule } from '../projects/projects.module';
 import { AdminProjectsController } from './admin-projects.controller';
 import { AdminProjectsService } from './admin-projects.service';
 import { AdminFinanceController } from './admin-finance.controller';
+import { AdminMarketplaceController } from './admin-marketplace.controller';
+import { AdminMarketplaceService } from './admin-marketplace.service';
 import { FinanceService } from './finance.service';
 import { ReconciliationService } from './reconciliation.service';
 
 @Module({
   imports: [AuthModule, JobsModule, ProjectsModule],
-  controllers: [AdminController, AdminConsoleController, AdminProjectsController, AdminFinanceController],
-  providers: [AdminVerificationService, AdminService, StaffFeedService, AdminConsoleService, VerificationExpirySweeper, AdminProjectsService, FinanceService, ReconciliationService],
+  controllers: [AdminController, AdminConsoleController, AdminProjectsController, AdminFinanceController, AdminMarketplaceController],
+  providers: [AdminVerificationService, AdminService, StaffFeedService, AdminConsoleService, VerificationExpirySweeper, AdminProjectsService, FinanceService, ReconciliationService, AdminMarketplaceService],
 })
 export class AdminModule {}

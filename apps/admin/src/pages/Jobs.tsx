@@ -38,6 +38,7 @@ function JobDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
         <div><p className="text-muted">Emergency</p><p>{j.isEmergency ? `Yes${j.sosDispatch ? ` · SOS ${j.sosDispatch.status.toLowerCase()} (try ${j.sosDispatch.attempt})` : ''}` : 'No'}</p></div>
         <div><p className="text-muted">Created</p><p>{when(j.createdAt)}</p></div>
       </div>
+      {j.answers?.length ? <Section title="Customer's answers"><table className="data-table"><tbody>{j.answers.map((a: { key: string; label: { en: string }; answer: string | { en: string } }) => <tr key={a.key}><td>{a.label.en}</td><td>{typeof a.answer === 'string' ? a.answer : a.answer.en}</td></tr>)}</tbody></table></Section> : null}
       <Section title="Timeline">
         <table className="data-table"><tbody>{j.events.map((e: any) => (
           <tr key={e.id}><td style={{ whiteSpace: 'nowrap' }}>{when(e.createdAt)}</td><td>{e.type.replace(/_/g, ' ').toLowerCase()}</td><td className="text-muted">{e.fromStatus ? `${e.fromStatus} → ${e.toStatus}` : ''}</td></tr>

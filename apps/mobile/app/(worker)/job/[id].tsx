@@ -32,6 +32,7 @@ import { submitJobAction, type JobActionName } from '../../../src/services/outbo
 import { analytics } from '../../../src/services/analytics';
 import { outbox } from '../../../src/services/outbox';
 import { t } from '../../../src/i18n';
+import { Answers } from '../../../src/components/ds/Intake';
 
 const PAYMENT_LABEL_WORKER: Record<string, string> = {
   MARKED_BY_WORKER: 'Cash marked. Waiting for the customer to confirm.',
@@ -175,6 +176,7 @@ export default function WorkerJobScreen() {
         <Text variant="bodySmall" weight="semibold" color={theme.colors.textSecondary}>{t('workerJob.whatNeedsFixing')}</Text>
         {job.title ? <Text variant="bodyLarge" weight="semibold" color={theme.colors.textPrimary} style={{ marginTop: 4 }}>{job.title}</Text> : null}
         <Text variant="body" color={theme.colors.textPrimary} style={{ marginTop: 4 }}>{job.description}</Text>
+        <Answers answers={job.answers} />
       </View>
       <JobMedia media={job.media ?? []} />
       

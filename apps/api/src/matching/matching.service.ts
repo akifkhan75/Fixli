@@ -1,4 +1,5 @@
 import { BlocksService } from '../blocks/blocks.service';
+import { MarketplaceService } from '../marketplace/marketplace.service';
 import { routes } from '@fixli/shared';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -124,6 +125,7 @@ export class MatchingService {
         AND u.status = 'ACTIVE'
         AND w.id <> ${job.customerId}
         AND ${BlocksService.notBlockedSql(job.customerId)}${towSql}
+        AND ${MarketplaceService.qualifiedSql(job.categoryId ?? '')}
         AND NOT EXISTS (SELECT 1 FROM "JobMatch" m WHERE m."jobRequestId" = ${job.id} AND m."workerId" = w.id)`;
 
     if (job.latitude != null && job.longitude != null) {

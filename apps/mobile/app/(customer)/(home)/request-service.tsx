@@ -28,6 +28,8 @@ import * as api from '../../../src/services/api';
 import { t, tn } from '../../../src/i18n';
 import { DirIcon } from '../../../src/components/ds/DirIcon';
 import { CategoryTile } from '../../../src/components/ds/CategoryTile';
+import { IntakeQuestions } from '../../../src/components/ds/Intake';
+import { answersComplete, answersToSend, questionsFor, words, type DraftAnswers } from '../../../src/utils/intake';
 import { Entrance } from '../../../src/components/motion/Entrance';
 import { ProgressBar } from '../../../src/components/motion/ProgressBar';
 
@@ -42,6 +44,7 @@ interface Draft {
   categoryId?: string;
   issueCodes: string[];
   description: string;
+  answers?: DraftAnswers;
   voice: VoiceValue;
   photos: Uploaded[];
   when: When;
@@ -167,25 +170,35 @@ export default function RequestServiceScreen() {
   const catName = (c: api.CatalogCategory) => localizedName({ name: c.translations?.en?.name ?? humanize(c.name), translations: c.translations }, locale);
   const issueText = category ? category.issues.filter((i) => d.issueCodes.includes(i.code)).map((i) => localizedName(i, locale)).join(', ') : '';
   const address = addresses.data?.find((a) => a.id === d.addressId);
+  // Urgent requests are never held up by extra questions.
+  const questions = emergency ? [] : questionsFor(category, d.issueCodes);
 
   const stepValid = [
-    !!category && (d.issueCodes.length > 0 || d.description.trim().length >= 3 || !!d.voice.audioUploadId),
+    !!category && (d.issueCodes.length > 0 || d.description.trim().length >= 3 || !!d.voice.audioUploadId) && answersComplete(questions, d.answers ?? {}),
     true,
     d.when !== 'SCHEDULED' || (!!d.date && !!d.slot),
     !!address || !!d.pin,
     true,
   ];
 
+  /** The chosen answers in words, so the AI sees them too. */
+  const answeredText = () => questions.flatMap((q) => {
+    const v = d.answers?.[q.key];
+    if (v === undefined || v === '' || (Array.isArray(v) && !v.length)) return [];
+    const label = (x: string) => words(q.options?.find((o) => o.value === x)?.label, 'en') || x;
+    return [`${words(q.label, 'en')}: ${Array.isArray(v) ? v.map(label).join(', ') : typeof v === 'boolean' ? (v ? 'yes' : 'no') : label(v)}`];
+  });
+
   // Ask the AI once per distinct input when reaching the review step. It only ever suggests.
   useEffect(() => {
     if (d.step !== 4 || !category) return;
-    const signature = JSON.stringify([d.categoryId, d.issueCodes, d.description, d.voice.transcript, d.photos.map((p) => p.id)]);
+    const signature = JSON.stringify([d.categoryId, d.issueCodes, d.description, d.voice.transcript, d.answers, d.photos.map((p) => p.id)]);
     if (analyzedFor.current === signature) return;
     analyzedFor.current = signature;
     setAnalyzing(true);
     api.analyzeRequest({
       categoryId: d.categoryId, issueCodes: d.issueCodes,
-      description: [d.description, d.voice.transcript].filter(Boolean).join('. ') || undefined,
+      description: [d.description, d.voice.transcript, ...answeredText()].filter(Boolean).join('. ').slice(0, 2000) || undefined,
       photoUploadIds: d.photos.map((p) => p.id),
     }).then(setAnalysis).catch(() => setAnalysis(null)).finally(() => setAnalyzing(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -225,6 +238,7 @@ export default function RequestServiceScreen() {
         date: d.when === 'SCHEDULED' ? d.date : undefined,
         timeSlot: d.when === 'SCHEDULED' || d.when === 'TOMORROW' ? d.slot : undefined,
         isEmergency: emergency || undefined,
+        answers: emergency ? undefined : answersToSend(questions, d.answers ?? {}),
         analysisId: analysis?.analysisId ?? undefined,
         idempotencyKey: d.idempotencyKey,
       }, localizedName(category, locale) ?? category.name, params.workerId);
@@ -247,6 +261,11 @@ export default function RequestServiceScreen() {
       if (params.workerId) await api.requestWorkerForJob(job.id, params.workerId).catch(() => undefined);
       router.replace(`/(customer)/(home)/job/${job.id}` as any);
     } catch (e) {
+      // A question became required since this screen loaded: fetch it and go back to ask it.
+      if (e instanceof ApiError && (e.code === 'QUESTION_REQUIRED' || e.code === 'INVALID_ANSWER')) {
+        catalog.reload();
+        set({ step: 0 });
+      }
       setError(e instanceof ApiError
         ? (e.code === 'OFFLINE' ? t('offline.emergency') : e.userMessage)
         : friendlyError(e));
@@ -308,7 +327,7 @@ export default function RequestServiceScreen() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                 {(catalog.data ?? []).map((c) => (
                   <CategoryTile key={c.id} code={c.name} name={catName(c)} icon={(c.iconName as any) ?? 'construct'} selected={c.id === d.categoryId}
-                    style={{ width: tileWidth }} onPress={() => set({ categoryId: c.id, issueCodes: [] })} />
+                    style={{ width: tileWidth }} onPress={() => set({ categoryId: c.id, issueCodes: [], answers: {} })} />
                 ))}
               </View>
             </>
@@ -319,6 +338,14 @@ export default function RequestServiceScreen() {
             <>
               <Text variant="bodySmall" weight="medium" color={theme.colors.textSecondary} style={{ marginTop: 20, marginBottom: 8 }}>{t('customerRequestService.whatIsTheProblem')}</Text>
               <ChipChoice multiSelect options={category.issues.map((i) => ({ id: i.code, label: localizedName(i, locale) }))} selectedIds={d.issueCodes} onChange={(ids) => set({ issueCodes: ids })} />
+              {category.riskLevel === 'HIGH' && words(category.safetyTips, locale) ? (
+                <View style={{ marginTop: 20, padding: 16, borderRadius: 16, backgroundColor: theme.colors.warning + '18' }} accessibilityRole="alert">
+                  <Text variant="bodySmall" weight="bold" color={theme.colors.warningText}>{t('intake.stayingSafe')}</Text>
+                  <Text variant="body" color={theme.colors.textPrimary} style={{ marginTop: 4 }}>{words(category.safetyTips, locale)}</Text>
+                </View>
+              ) : null}
+              <IntakeQuestions questions={questions} answers={d.answers ?? {}} onChange={(answers) => set({ answers })} />
+              {error ? <Text variant="bodySmall" color={theme.colors.errorText} accessibilityRole="alert" style={{ marginTop: 16 }}>{error}</Text> : null}
               <View style={{ marginTop: 24 }}>
                 <VoiceField value={d.voice} onChange={(voice) => set({ voice })} locale={locale} />
               </View>

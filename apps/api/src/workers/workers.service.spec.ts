@@ -20,6 +20,7 @@ describe('WorkersService', () => {
 
   beforeEach(() => {
     tx.verificationCase.create.mockResolvedValue({ id: 'case1' });
+    prisma.serviceCategory.findMany.mockResolvedValue([]);
     prisma.$transaction.mockImplementation(async (arg: any) => (typeof arg === 'function' ? arg(tx) : Promise.all(arg)));
   });
   afterEach(() => jest.clearAllMocks());
@@ -27,6 +28,14 @@ describe('WorkersService', () => {
   const ownProfile = (over: any = {}) => ({
     id: 'w1', activationStatus: 'ONBOARDING', services: [], workingHours: [], portfolio: [], verifications: [],
     serviceLat: null, serviceLng: null, serviceRadius: 10, pricingModel: null, minimumCallOutFee: null, hourlyRate: null, ...over,
+  });
+
+  describe('required documents', () => {
+    it('own profile says which skills are waiting for a document', async () => {
+      prisma.worker.findUnique.mockResolvedValue(ownProfile({ services: [{ category: { id: 'c' } }], verifications: [{ type: 'INSURANCE', status: 'APPROVED', expiresAt: new Date(Date.now() - 1000) }] }));
+      prisma.serviceCategory.findMany.mockResolvedValue([{ id: 'c', name: 'ELECTRICAL', translations: null, requiredCredentials: ['TRADE_LICENSE', 'INSURANCE'] }]);
+      expect((await svc.findOwn('w1')).credentialsNeeded).toEqual([{ categoryId: 'c', categoryName: 'ELECTRICAL', translations: null, types: ['TRADE_LICENSE', 'INSURANCE'] }]);
+    });
   });
 
   describe('public data', () => {

@@ -449,7 +449,7 @@ export class AdminConsoleService {
   /** Everything, hidden items included, so staff can turn them back on. */
   catalog() {
     const order = [{ sortOrder: 'asc' as const }, { name: 'asc' as const }];
-    return this.prisma.serviceCategory.findMany({ include: { services: { orderBy: order }, issues: { orderBy: order } }, orderBy: order });
+    return this.prisma.serviceCategory.findMany({ include: { services: { orderBy: order }, issues: { orderBy: order }, questions: { orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }] } }, orderBy: order });
   }
 
   async updateCategory(id: string, staffId: string, dto: UpdateCategoryContentDto) {

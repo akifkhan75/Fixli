@@ -224,4 +224,23 @@ Deploy: apply migration `20261202000000_finance`.
 
 Deploy: apply migration `20261202010000_flag_targeting`.
 
-**Still open:** phases E to H (marketplace controls, AI operations, website, visual pass).
+**Phase E, done 2026-12-02: marketplace controls (everything off until staff set it)**
+
+| Control | Staff set it in | Enforced |
+|---|---|---|
+| Risk level (per category) | Catalogue (Super Admin) | HIGH: only verified professionals with no unresolved safety report about them, photos before and after whatever the switch says (a stated reason is still accepted), safety tips shown on the request |
+| Required documents | Catalogue (Super Admin) | Matching, SOS, direct requests, prices, hiring, project invites, bids and awards; approved and in date. The app asks for the missing licence or insurance |
+| Service areas | Service areas (Super Admin) | New requests and projects, by distance (or city when there is no pin). A country with no active area is open everywhere. Emergencies are never refused |
+| Intake questions | Catalogue | Asked in the app after the problem; checked by the server; kept as asked; shown to professionals and staff; sent to the AI suggestion with the description. Not asked on urgent requests, and older app builds without answers are accepted |
+| Emergency routing | Settings (Super Admin) | Which service each SOS goes to and the time to accept; falls back to the built-in rule if unset or broken |
+
+Things to know before switching any on:
+- Requiring a document takes the work from everyone without it **at once**; the console says how many hold it. Collect documents first.
+- Anyone can report a professional, so on HIGH-risk work an open report removes them until staff resolve it.
+- Required documents also apply to SOS: it may find nobody sooner.
+- Safety **steps** shown during an SOS stay in code (legal wording); staff change routing and timing only.
+- Recurring jobs are not checked against service areas. Projects have no intake questions.
+
+Deploy: apply migration `20261203000000_marketplace_controls`; release a new app build for the questions and document upload.
+
+**Still open:** phases F to H (AI operations, website, visual pass).

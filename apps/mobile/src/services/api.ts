@@ -197,6 +197,7 @@ export interface JobView {
   /** Only for the customer and a booked worker; workers see area/city before that. */
   location?: string | null; latitude?: number | null; longitude?: number | null;
   area: string | null; city: string | null; issueCodes: string[];
+  answers?: JobAnswer[] | null;
   whenOption: 'NOW' | 'TODAY' | 'TOMORROW' | 'SCHEDULED' | null; scheduledFrom: string | null; scheduledTo: string | null;
   cancelReason: string | null; createdAt: string; assignedWorkerId: string | null;
   category?: { id: string; name: string; iconName: string | null; translations?: Record<string, { name?: string }> | null } | null;
@@ -247,6 +248,8 @@ export interface CreateJobInput {
   latitude?: number; longitude?: number; area?: string; city?: string; landmark?: string;
   when: 'NOW' | 'TODAY' | 'TOMORROW' | 'SCHEDULED'; date?: string; timeSlot?: 'MORNING' | 'AFTERNOON' | 'EVENING';
   isEmergency?: boolean; analysisId?: string; idempotencyKey: string;
+  /** Answers to the service's questions, by key. */
+  answers?: Record<string, unknown>;
 }
 export const createJob = (input: CreateJobInput) => request<JobView>('/job-requests', { method: 'POST', body: JSON.stringify(input) });
 
@@ -446,8 +449,16 @@ export const revokeSession = (id: string) => request<{ success: boolean }>(`/aut
 
 export interface CatalogIssue { id: string; code: string; name: string; translations?: Record<string, { name?: string }> | null }
 export interface CatalogService { id: string; name: string; translations?: Record<string, { name?: string }> | null }
+/** Words by language code; English is always there. */
+export type Words = Record<string, string>;
+export interface CatalogQuestion {
+  key: string; type: 'SINGLE' | 'MULTI' | 'YESNO' | 'NUMBER' | 'TEXT'; issueCode: string | null; required: boolean;
+  label: Words; options: { value: string; label: Words }[] | null;
+}
+export interface JobAnswer { key: string; label: Words; answer: Words | string }
 export interface CatalogCategory {
   id: string; name: string; description: string | null; iconName: string | null;
+  questions?: CatalogQuestion[]; riskLevel?: 'LOW' | 'MEDIUM' | 'HIGH'; safetyTips?: Words | null;
   translations?: Record<string, { name?: string }> | null;
   services: CatalogService[]; issues: CatalogIssue[];
 }
@@ -458,6 +469,8 @@ export const getCatalog = () => request<CatalogCategory[]>('/service-catalog/cat
 export type VerificationType = 'ID' | 'SELFIE' | 'TRADE_LICENSE' | 'INSURANCE';
 export type OnboardingStep = 'skills' | 'area' | 'hours' | 'pricing' | 'documents';
 export interface WorkerMe {
+  /** Skills waiting for a document before their work is offered. */
+  credentialsNeeded?: { categoryId: string; categoryName: string; translations?: Record<string, { name?: string }> | null; types: VerificationType[] }[];
   id: string; rating: number; isVerified: boolean; bio: string | null; experienceYears: number; languages: string[];
   gender: 'FEMALE' | 'MALE' | null; hidePhotoUntilBooked: boolean; isOnline: boolean;
   equipment: string[]; canTow: boolean;

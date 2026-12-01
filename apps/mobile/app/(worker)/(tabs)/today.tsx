@@ -13,6 +13,7 @@ import { Text } from '../../../src/components/ds/Text';
 import { Button } from '../../../src/components/ds/Button';
 import { Logo } from '../../../src/components/ds/Logo';
 import { useI18n } from '../../../src/hooks/useI18n';
+import { humanize } from '../../../src/utils/catalog';
 import { formatMoney } from '../../../src/utils/money';
 import { NotificationBell } from '../../../src/components/ds/NotificationBell';
 import { useLiveReload } from '../../../src/hooks/useRealtime';
@@ -146,6 +147,15 @@ export default function TodayScreen() {
         </View>
       )}
       {toggleError ? <Text variant="bodySmall" color={theme.colors.errorText} accessibilityRole="alert" style={{ marginTop: 8 }}>{toggleError}</Text> : null}
+
+      {status === 'ACTIVE' && w.credentialsNeeded?.length ? (
+        <View style={{ backgroundColor: theme.colors.warning + '18', borderRadius: theme.borderRadius.xl, padding: 16, marginTop: 12 }} accessibilityRole="alert">
+          <Text variant="body" color={theme.colors.textPrimary} style={{ marginBottom: 12 }}>
+            {t('workerToday.documentNeeded', { services: w.credentialsNeeded.map((c) => c.translations?.[locale]?.name ?? c.translations?.en?.name ?? humanize(c.categoryName)).join(', ') })}
+          </Text>
+          <Button title={t('workerToday.sendDocument')} size="md" variant="secondary" onPress={() => router.push('/setup/documents' as any)} />
+        </View>
+      ) : null}
 
       {status === 'ACTIVE' && earnings.data ? (
         <Card onPress={() => router.push('/(worker)/(tabs)/earnings' as any)} tint={earnings.data.limits.blocked ? theme.colors.errorSoft : undefined} style={{ marginTop: 16 }}>

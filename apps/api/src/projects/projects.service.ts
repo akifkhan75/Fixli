@@ -7,6 +7,7 @@ import { StorageService } from '../storage/storage.service';
 import { NotificationService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { BlocksService } from '../blocks/blocks.service';
+import { MarketplaceService } from '../marketplace/marketplace.service';
 import { CARD_GATEWAY, CardGateway } from '../payments/card.gateway';
 import { ProjectMatchingService } from './project-matching.service';
 import { BLOCKS_CANCEL, currentMilestone } from './project-state';
@@ -35,6 +36,7 @@ export class ProjectsService {
     private readonly blocks: BlocksService,
     private readonly matching: ProjectMatchingService,
     @Inject(CARD_GATEWAY) private readonly cards: CardGateway,
+    private readonly marketplace: MarketplaceService,
   ) {}
 
   private checkBudget(min?: number | null, max?: number | null) {
@@ -61,6 +63,7 @@ export class ProjectsService {
       throw new BadRequestException({ code: 'DESCRIBE_PROJECT', message: 'Tell us or show us what you need done.' });
     }
     const country = user.countryCode && isCountryCode(user.countryCode) ? user.countryCode : 'PK';
+    await this.marketplace.assertServiceArea(country, address, category.id);
 
     let id: string;
     try {
@@ -231,13 +234,14 @@ export class ProjectsService {
   private async requireOpenInvite(workerId: string, projectId: string) {
     const [worker, invite] = await Promise.all([
       this.prisma.worker.findUnique({ where: { id: workerId }, select: { activationStatus: true, currency: true, balanceBlocked: true, user: { select: { name: true } } } }),
-      this.prisma.projectInvite.findUnique({ where: { projectId_workerId: { projectId, workerId } }, include: { project: { select: { id: true, status: true, hiddenAt: true, customerId: true, currency: true, title: true } } } }),
+      this.prisma.projectInvite.findUnique({ where: { projectId_workerId: { projectId, workerId } }, include: { project: { select: { id: true, status: true, hiddenAt: true, customerId: true, currency: true, title: true, categoryId: true } } } }),
     ]);
     if (!invite) throw new NotFoundException('Project not found');
     if (worker?.activationStatus !== 'ACTIVE') throw new ForbiddenException({ code: 'WORKER_NOT_ACTIVE', message: 'Your account must be approved to send prices.' });
     if (await this.blocks.between(workerId, invite.project.customerId)) throw new NotFoundException('Project not found');
     if (worker.balanceBlocked) throw new ForbiddenException({ code: 'COMMISSION_LIMIT', message: 'Settle what you owe Fixli to send new prices.' });
     if (invite.project.status !== 'OPEN' || invite.project.hiddenAt) throw new ConflictException({ code: 'PROJECT_CLOSED', message: 'This project is no longer open.' });
+    await this.marketplace.assertQualified(workerId, invite.project.categoryId);
     return { project: invite.project, name: worker.user.name };
   }
 
@@ -326,6 +330,9 @@ export class ProjectsService {
     if (!bid) throw new NotFoundException('Price not found');
     if (project.awardedBidId === bid.id) return this.view({ id: customerId, type: 'customer' }, projectId);
     if (project.hiddenAt) throw new ConflictException({ code: 'PROJECT_HIDDEN', message: 'Support has hidden this project. Please contact support.' });
+    await this.marketplace.assertQualified(bid.workerId, project.categoryId).catch(() => {
+      throw new ConflictException({ code: 'BID_NOT_AVAILABLE', message: 'This professional cannot take this work at the moment.' });
+    });
     if (await this.blocks.between(customerId, bid.workerId)) throw new ConflictException({ code: 'BLOCKED', message: 'You blocked this professional.' });
     if (dto.paymentMode === 'ESCROW' && !this.cards.configured) {
       throw new BadRequestException({ code: 'CARD_UNAVAILABLE', message: 'Card payments are not available yet. Choose to pay the professional directly.' });

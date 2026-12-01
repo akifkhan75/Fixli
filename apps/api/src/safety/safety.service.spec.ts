@@ -18,11 +18,13 @@ describe('SafetyService', () => {
   const audit = { record: jest.fn() };
   const countries = { get: jest.fn(async () => ({ countryCode: 'PK', emergencyNumbers: [{ label: 'Rescue', number: '1122' }] })) };
   const sms = { name: 'fake', configured: true, send: jest.fn(async () => ({ ok: true })) };
-  const make = (s: any = sms) => new SafetyService(prisma, jobs as any, sos as any, events as any, audit as any, countries as any, s as any);
+  const marketplace = { emergency: jest.fn() };
+  const make = (s: any = sms) => new SafetyService(prisma, jobs as any, sos as any, events as any, audit as any, countries as any, s as any, marketplace as any);
   const customer = { id: 'c1', type: 'customer' };
 
   beforeEach(() => {
     jest.clearAllMocks();
+    marketplace.emergency.mockResolvedValue({ categoryId: 'cat-plumb', acceptSeconds: null });
     prisma.$transaction.mockImplementation((fn: any) => fn(tx));
     prisma.user.findUnique.mockResolvedValue({ countryCode: 'PK' });
     prisma.user.findUniqueOrThrow.mockResolvedValue({ name: 'Ayesha', locale: 'en', countryCode: 'PK', phone: '+923001112222' });
@@ -66,7 +68,8 @@ describe('SafetyService', () => {
     const r = await make().raiseSos(customer, { kind: 'WATER', idempotencyKey: 'k3' });
     expect(jobs.create.mock.calls[0][1]).toMatchObject({ categoryId: 'cat-plumb', addressId: 'a1', when: 'NOW', isEmergency: true });
     expect(jobs.create.mock.calls[0][2]).toEqual({ skipMatching: true });
-    expect(sos.start).toHaveBeenCalledWith('j1', 'i1');
+    expect(sos.start).toHaveBeenCalledWith('j1', 'i1', null);
+    expect(marketplace.emergency).toHaveBeenCalledWith(expect.any(String), expect.stringMatching(/PLUMBING|ELECTRICAL/));
     expect(r.jobRequestId).toBe('j1');
   });
 

@@ -176,17 +176,24 @@ model Address {
 }
 
 model ServiceCategory {
-  id           String   @id @default(cuid())
-  name         String   @unique
-  description  String?
-  iconName     String?
-  sortOrder    Int      @default(0)
+  id                  String             @id @default(cuid())
+  name                String             @unique
+  description         String?
+  iconName            String?
+  sortOrder           Int                @default(0)
   /// {"ur":{"name":"...","description":"..."},"ar":{...}}
-  translations Json?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  translations        Json?
+  isActive            Boolean            @default(true)
+  /// LOW, MEDIUM, HIGH. HIGH: photos always, only verified professionals with no open safety report.
+  riskLevel           String             @default("LOW")
+  /// Documents a professional must hold (approved, not expired) to get this work. Empty: none.
+  requiredCredentials VerificationType[] @default([])
+  /// {"en":"...","ur":"...","ar":"..."} shown with a HIGH risk request.
+  safetyTips          Json?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
+  questions     ServiceQuestion[]
   issues        ServiceIssue[]
   services      Service[]
   workers       WorkerService[]
@@ -358,6 +365,57 @@ model Upload {
   @@index([ownerId, status])
 }
 
+/// A question asked when someone requests this kind of work.
+model ServiceQuestion {
+  id         String          @id @default(cuid())
+  categoryId String
+  category   ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  /// Only when this problem is chosen; null: always.
+  issueCode  String?
+  /// Stable key, e.g. "floor_number"
+  key        String
+  /// SINGLE, MULTI, YESNO, NUMBER, TEXT
+  type       String
+  /// {"en":"...","ur":"...","ar":"..."}
+  label      Json
+  /// [{"value":"ground","label":{"en":"Ground floor"}}] for SINGLE and MULTI
+  options    Json?
+  required   Boolean         @default(false)
+  sortOrder  Int             @default(0)
+  isActive   Boolean         @default(true)
+
+  @@unique([categoryId, key])
+}
+
+/// Where Fixli works. A country with no active area is open everywhere.
+model ServiceArea {
+  id          String   @id @default(cuid())
+  countryCode String
+  name        String
+  city        String
+  latitude    Float
+  longitude   Float
+  radiusKm    Int
+  /// Category ids served here; empty: every service.
+  categoryIds String[] @default([])
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([countryCode, isActive])
+}
+
+/// Which trade an SOS goes to and how long the nearest professional has. No row: the built-in rule.
+model EmergencyClass {
+  /// WATER, ELECTRIC, GAS
+  kind          String   @id
+  /// Category names, first active one is used.
+  categoryNames String[]
+  acceptSeconds Int?
+  updatedById   String?
+  updatedAt     DateTime @updatedAt
+}
+
 model ServiceIssue {
   id           String          @id @default(cuid())
   categoryId   String
@@ -409,6 +467,8 @@ model JobRequest {
   issueCodes        String[]
   /// Short generated title, e.g. "Leaking tap"
   title             String?
+  /// Intake answers as asked at the time: [{key, label, answer}]
+  answers           Json?
   addressId         String?
   address           Address?         @relation(fields: [addressId], references: [id], onDelete: SetNull)
   /// Snapshot so a later edit to the saved address never changes a job in progress.
@@ -845,6 +905,8 @@ model Incident {
   createdAt           DateTime       @default(now())
   updatedAt           DateTime       @updatedAt
   notes               IncidentNote[]
+
+  @@index([targetId, status])
 }
 
 model TrustedContact {
@@ -1116,6 +1178,8 @@ model SosDispatch {
   currentWorkerId String?
   expiresAt       DateTime?
   triedWorkerIds  String[]
+  /// From the emergency class when it started; null: SOS_ACCEPT_SECONDS.
+  acceptSeconds   Int?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 

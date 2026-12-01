@@ -1,5 +1,5 @@
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsLatitude, IsLongitude, IsNotEmpty, IsOptional, IsString, Length, Matches, MaxLength,
+  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsLatitude, IsLongitude, IsNotEmpty, IsObject, IsOptional, IsString, Length, Matches, MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -67,6 +67,10 @@ export class CreateJobDto {
 
   @IsOptional() @IsBoolean()
   isEmergency?: boolean;
+
+  /** Answers to the category's intake questions, by question key. Older apps send none. */
+  @IsOptional() @IsObject()
+  answers?: Record<string, unknown>;
 
   /** The /ai/analyze result the customer saw, linked for later evaluation (doc 08). */
   @IsOptional() @IsString() @MaxLength(64)
