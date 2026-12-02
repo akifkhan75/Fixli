@@ -57,7 +57,9 @@ export type NotificationType =
   | 'project.disputed'
   | 'project.refunded'
   | 'project.visit'
-  | 'project.hidden';
+  | 'project.hidden'
+  | 'payout.sent'
+  | 'payout.failed';
 
 type Locale = 'en' | 'ur' | 'ar';
 export type Money = { minor: number; currency: string };
@@ -65,6 +67,8 @@ type P = Record<string, string | number | Money | undefined>;
 type T = (p: P) => { title: string; body: string };
 
 const en: Record<NotificationType, T> = {
+  'payout.sent': (p) => ({ title: 'Fixli paid you', body: `${p.price} was sent to you. See Earnings.` }),
+  'payout.failed': (p) => ({ title: 'A payment to you failed', body: `${p.price} did not reach you. We still owe it and will try again.` }),
   'project.hidden': (p) => ({ title: 'Your project was hidden', body: `"${p.title}" is not shown to professionals. ${p.reason ?? ''}`.trim() }),
   'project.new': (p) => ({ title: 'New project near you', body: `${p.title}${p.area ? ` · ${p.area}` : ''}${p.distance ? ` · ${p.distance} km` : ''}. Send your price.` }),
   'project.bid': (p) => ({ title: 'You got a project price', body: `${p.worker} can do "${p.title}" for ${p.price}.` }),
@@ -121,6 +125,8 @@ const en: Record<NotificationType, T> = {
 };
 
 const ur: Record<NotificationType, T> = {
+  'payout.sent': (p) => ({ title: 'Fixli نے آپ کو ادائیگی کی', body: `${p.price} آپ کو بھیج دیے گئے۔ کمائی دیکھیں۔` }),
+  'payout.failed': (p) => ({ title: 'آپ کو ادائیگی ناکام ہوئی', body: `${p.price} آپ تک نہیں پہنچے۔ یہ رقم ہم پر واجب ہے اور ہم دوبارہ کوشش کریں گے۔` }),
   'project.hidden': (p) => ({ title: 'آپ کا پروجیکٹ چھپا دیا گیا', body: `"${p.title}" ماہرین کو نہیں دکھایا جا رہا۔ ${p.reason ?? ''}`.trim() }),
   'project.new': (p) => ({ title: 'آپ کے قریب نیا پروجیکٹ', body: `${p.title}${p.area ? ` · ${p.area}` : ''}${p.distance ? ` · ${p.distance} کلومیٹر` : ''}۔ اپنی قیمت بھیجیں۔` }),
   'project.bid': (p) => ({ title: 'پروجیکٹ کی قیمت ملی', body: `${p.worker} "${p.title}" ${p.price} میں کر سکتے ہیں۔` }),
@@ -177,6 +183,8 @@ const ur: Record<NotificationType, T> = {
 };
 
 const ar: Record<NotificationType, T> = {
+  'payout.sent': (p) => ({ title: 'دفعت لك Fixli', body: `تم إرسال ${p.price} إليك. راجع الأرباح.` }),
+  'payout.failed': (p) => ({ title: 'فشلت دفعة لك', body: `لم يصلك مبلغ ${p.price}. ما زلنا مدينين به وسنحاول مجددًا.` }),
   'project.hidden': (p) => ({ title: 'تم إخفاء مشروعك', body: `"${p.title}" لا يظهر للمهنيين. ${p.reason ?? ''}`.trim() }),
   'project.new': (p) => ({ title: 'مشروع جديد بالقرب منك', body: `${p.title}${p.area ? ` · ${p.area}` : ''}${p.distance ? ` · ${p.distance} كم` : ''}. أرسل سعرك.` }),
   'project.bid': (p) => ({ title: 'وصلك سعر للمشروع', body: `يمكن لـ ${p.worker} تنفيذ "${p.title}" مقابل ${p.price}.` }),

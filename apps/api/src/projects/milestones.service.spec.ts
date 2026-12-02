@@ -6,7 +6,7 @@ describe('MilestonesService', () => {
   const storage = { consume: jest.fn(), signedUrlForKey: jest.fn() };
   const notifications = { notify: jest.fn() };
   const realtime = { emitToUsers: jest.fn() };
-  const ledger = { post: jest.fn(), notifyPaused: jest.fn() };
+  const ledger = { post: jest.fn(), postTax: jest.fn(), notifyPaused: jest.fn() };
   const countries = { forWorker: jest.fn() };
   const events = { emit: jest.fn() };
   const config = { get: jest.fn() };
@@ -29,6 +29,8 @@ describe('MilestonesService', () => {
     prisma = prismaMock();
     countries.forWorker.mockResolvedValue({ currency: 'PKR', commission: { rateBps: 1000, minMinor: 0, maxMinor: 1_000_000 } });
     ledger.post.mockResolvedValue({ becameBlocked: false });
+    ledger.postTax.mockResolvedValue({ amount: 0, becameBlocked: false });
+    prisma.projectPayment.findFirstOrThrow.mockResolvedValue({ id: 'pay1', refundedAmount: 0 });
     config.get.mockImplementation((k: string) => ({ PUBLIC_API_URL: 'https://api', PROJECT_AUTO_APPROVE_DAYS: 7 } as any)[k]);
     prisma.projectPayment.findMany.mockResolvedValue([]);
     prisma.projectPayment.updateMany.mockResolvedValue({ count: 1 });
@@ -183,6 +185,16 @@ describe('MilestonesService', () => {
       expect(notifications.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'project.completed' }));
     });
 
+    it('a part refund before approval means less is credited and the fee follows what is left', async () => {
+      load(stage({ status: 'SUBMITTED' }, { paymentMode: 'ESCROW' }));
+      prisma.projectMilestone.findMany.mockResolvedValue([{ status: 'RELEASED' }]);
+      prisma.projectPayment.findFirstOrThrow.mockResolvedValue({ id: 'pay1', refundedAmount: 40_000 });
+      await svc.approve('m1', 'c1');
+      expect(ledger.post.mock.calls.map((c) => [c[1].type, c[1].amount])).toEqual([['ESCROW_CREDIT', -60_000], ['COMMISSION_OWED', 6_000]]);
+      expect(prisma.projectPayment.update).toHaveBeenCalledWith({ where: { id: 'pay1' }, data: { commission: 6_000, releasedAmount: 60_000 } });
+      expect(ledger.postTax).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ amount: 6_000, feeKey: 'commission:stage:m1' }));
+    });
+
     it('refuses to release escrow that is not held', async () => {
       load(stage({ status: 'SUBMITTED' }, { paymentMode: 'ESCROW' }));
       prisma.projectPayment.updateMany.mockResolvedValue({ count: 0 });
@@ -245,5 +257,51 @@ describe('MilestonesService', () => {
     prisma.projectMilestone.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 1 }).mockResolvedValue({ count: 0 });
     await expect(svc.autoApproveDue(new Date('2027-01-20T00:00:00Z'))).resolves.toBe(2);
     expect(prisma.projectMilestone.findMany.mock.calls[0][0].where.OR[0].submittedAt.lte).toEqual(new Date('2027-01-13T00:00:00Z'));
+  });
+
+  describe('staff refunds', () => {
+    const pay = (over: any = {}) => ({ id: 'pay1', method: 'CARD', providerPaymentId: 'pi', status: 'HELD', amount: 100_000, refundedAmount: 0, currency: 'PKR', milestone: stage({ status: 'FUNDED' }, { paymentMode: 'ESCROW' }), ...over });
+    const dto = (amount: number) => ({ amount, reason: 'goodwill', idempotencyKey: 'k1234567' });
+    beforeEach(() => {
+      prisma.refund.findUnique.mockResolvedValue(null);
+      prisma.refund.create.mockResolvedValue({ id: 'r1' });
+      prisma.refund.updateMany.mockResolvedValue({ count: 1 });
+      prisma.projectMilestone.updateMany.mockResolvedValue({ count: 1 });
+      prisma.projectMilestone.findMany.mockResolvedValue([{ status: 'CANCELLED' }]);
+    });
+
+    it('refuses more than is left, non-card money and disputed stages', async () => {
+      prisma.projectPayment.findUnique.mockResolvedValueOnce(pay({ refundedAmount: 90_000 }));
+      await expect(svc.staffRefund('pay1', 's', dto(20_000))).rejects.toMatchObject({ response: { code: 'REFUND_TOO_HIGH' } });
+      prisma.projectPayment.findUnique.mockResolvedValueOnce(pay({ method: 'DIRECT' }));
+      await expect(svc.staffRefund('pay1', 's', dto(1))).rejects.toMatchObject({ response: { code: 'NOT_REFUNDABLE' } });
+      prisma.projectPayment.findUnique.mockResolvedValueOnce(pay({ milestone: stage({ status: 'DISPUTED' }) }));
+      await expect(svc.staffRefund('pay1', 's', dto(1))).rejects.toMatchObject({ response: { code: 'STAGE_IN_DISPUTE' } });
+      expect(cards.refund).not.toHaveBeenCalled();
+    });
+
+    it('reserves, sends, and charges the professional only for released money', async () => {
+      prisma.projectPayment.findUnique.mockResolvedValue(pay({ status: 'RELEASED' }));
+      prisma.refund.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'r1', status: 'PENDING', amount: 30_000, currency: 'PKR', afterRelease: true, reason: 'goodwill', createdById: 's', projectPayment: pay({ status: 'RELEASED' }) });
+      await expect(svc.staffRefund('pay1', 's', dto(30_000))).resolves.toEqual({ refundId: 'r1', status: 'SENT' });
+      expect(prisma.projectPayment.updateMany.mock.calls[0][0]).toEqual({ where: { id: 'pay1', status: 'RELEASED', refundedAmount: 0 }, data: { refundedAmount: { increment: 30_000 } } });
+      expect(cards.refund).toHaveBeenCalledWith({ providerPaymentId: 'pi', amountMinor: 30_000, idempotencyKey: 'refund:r1' });
+      expect(ledger.post.mock.calls[0][1]).toMatchObject({ type: 'REFUND', amount: 30_000, idempotencyKey: 'refund:r1' });
+    });
+
+    it('a provider outage leaves it pending, with the reason, and books nothing', async () => {
+      prisma.projectPayment.findUnique.mockResolvedValue(pay());
+      prisma.refund.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'r1', status: 'PENDING', amount: 1_000, afterRelease: false, projectPayment: pay() });
+      cards.refund.mockRejectedValue(new Error('down'));
+      await expect(svc.staffRefund('pay1', 's', dto(1_000))).resolves.toEqual({ refundId: 'r1', status: 'PENDING' });
+      expect(prisma.refund.update).toHaveBeenCalledWith({ where: { id: 'r1' }, data: { lastError: 'down' } });
+      expect(ledger.post).not.toHaveBeenCalled();
+    });
+
+    it('a repeated click answers with the first refund', async () => {
+      prisma.refund.findUnique.mockResolvedValue({ id: 'r1', status: 'SENT' });
+      await expect(svc.staffRefund('pay1', 's', dto(1))).resolves.toEqual({ refundId: 'r1', status: 'SENT', duplicate: true });
+      expect(cards.refund).not.toHaveBeenCalled();
+    });
   });
 });

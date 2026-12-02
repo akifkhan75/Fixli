@@ -310,7 +310,9 @@ export const decideChangeOrder = (id: string, status: 'APPROVED' | 'REJECTED') =
 /** Earned = cash customers confirmed; commission is Fixli's fee; owed is what you haven't paid Fixli yet. */
 export interface Earnings {
   currency: string; period: 'week' | 'month'; periodStart: string;
-  gross: number; commission: number; net: number; jobs: number;
+  gross: number; commission: number; tax?: number; net: number; jobs: number;
+  /** Tax on Fixli's fee; rate 0 = none. */
+  taxRule?: { rateBps: number; label: string };
   today: { gross: number; commission: number; net: number; jobs: number };
   owed: number; owedSince: string | null;
   limits: { softMinor: number; hardMinor: number; maxDaysOwed: number; overSoft: boolean; blocked: boolean };
@@ -319,7 +321,7 @@ export interface Earnings {
   pendingSettlement: { id: string; amount: number; createdAt: string } | null;
 }
 export const getWorkerEarnings = (period: 'week' | 'month' = 'week') => request<Earnings>(`/workers/me/earnings?period=${period}`);
-export interface LedgerItem { id: string; type: 'COMMISSION_OWED' | 'COMMISSION_SETTLED' | 'ADJUSTMENT' | 'ESCROW_CREDIT'; amount: number; currency: string; balanceAfter: number; jobRequestId: string | null; jobTitle: string | null; note: string | null; createdAt: string }
+export interface LedgerItem { id: string; type: 'COMMISSION_OWED' | 'COMMISSION_SETTLED' | 'ADJUSTMENT' | 'ESCROW_CREDIT' | 'TAX' | 'PAYOUT' | 'PAYOUT_REVERSAL' | 'REFUND' | 'CHARGEBACK'; amount: number; currency: string; balanceAfter: number; jobRequestId: string | null; jobTitle: string | null; note: string | null; createdAt: string }
 export const getLedger = (cursor?: string) => request<{ items: LedgerItem[]; nextCursor: string | null }>(`/workers/me/ledger${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
 export const reportSettlement = (amount: number, rail: string, reference: string) =>
   request<{ id: string; status: string }>('/workers/me/settlements', { method: 'POST', body: JSON.stringify({ amount, rail, reference }) });

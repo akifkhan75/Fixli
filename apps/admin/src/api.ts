@@ -218,10 +218,10 @@ export const escalateIncident = (id: string, reason: string) => request(`/admin/
 export const updateIncident = (id: string, body: { status?: string; note?: string }) => request(`/admin/v1/safety/incidents/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 
 export const listPaymentsFiltered = (f: { status?: string; cursor?: string }) => request<Paged<any>>(`/admin/v1/finance/payments?${qs(f)}`);
-export interface BalanceRow { id: string; ledgerBalance: number; owedSince: string | null; balanceBlocked: boolean; currency: string; user: { name: string } }
+export interface BalanceRow { id: string; ledgerBalance: number; owedSince: string | null; balanceBlocked: boolean; currency: string; user: { name: string; countryCode?: string | null } }
 export const listBalances = (direction: 'owes' | 'owed' = 'owes') => request<BalanceRow[]>(`/admin/v1/finance/balances?direction=${direction}`);
 export interface ProjectPaymentRow {
-  id: string; method: string; amount: number; currency: string; status: string; commission: number | null; createdAt: string; workerName: string | null;
+  id: string; method: string; amount: number; currency: string; status: string; commission: number | null; refundedAmount: number; createdAt: string; workerName: string | null;
   milestone: { id: string; title: string; status: string; project: { id: string; title: string; customer: { name: string } } };
 }
 export const listProjectPayments = (f: { status?: string; cursor?: string }) => request<Paged<ProjectPaymentRow>>(`/admin/v1/finance/project-payments?${qs(f)}`);
@@ -253,11 +253,12 @@ export interface CountryConfig {
   commission: { rateBps: number; minMinor: number; maxMinor: number };
   cashLimits: { softMinor: number; hardMinor: number; maxDaysOwed: number };
   settlementRails: { id: string; label: string; account: string | null }[];
+  tax: { rateBps: number; label: string };
   emergencyNumbers: { label: string; number: string }[];
   versions: { version: number; editedById: string | null; createdAt: string }[];
 }
 export const getCountryConfig = (code = 'PK') => request<CountryConfig>(`/admin/v1/config/countries/${code}`);
-export const saveCountryConfig = (code: string, c: Pick<CountryConfig, 'commission' | 'cashLimits' | 'settlementRails' | 'emergencyNumbers'> & { baseVersion: number }) =>
+export const saveCountryConfig = (code: string, c: Pick<CountryConfig, 'commission' | 'cashLimits' | 'settlementRails' | 'emergencyNumbers' | 'tax'> & { baseVersion: number }) =>
   request<CountryConfig>(`/admin/v1/config/countries/${code}`, { method: 'PUT', body: JSON.stringify(c) });
 export interface Flag { key: string; description: string; value: unknown; setByStaff: boolean }
 export const listFlags = () => request<Flag[]>('/admin/v1/config/flags');
@@ -303,3 +304,26 @@ export interface ProjectDetail extends Omit<ProjectRow, '_count' | 'awardedWorke
 export const getProject = (id: string) => request<ProjectDetail>(`/admin/v1/projects/${id}`);
 export const getProjectTranscript = (id: string) => request<Transcript>(`/admin/v1/projects/${id}/transcript`);
 export const projectAction = (id: string, action: 'cancel' | 'hide' | 'unhide', reason: string) => request(`/admin/v1/projects/${id}/${action}`, { method: 'POST', body: JSON.stringify({ reason }) });
+
+// ── Finance: money out and back (finance.settle / finance.adjust) ──
+const post_ = <T,>(path: string, body: object) => request<T>(path, { method: 'POST', body: JSON.stringify(body) });
+export interface PayoutRow { id: string; workerId: string; amount: number; currency: string; rail: string; reference: string; status: string; failReason: string | null; createdAt: string; worker: { user: { name: string } } }
+export const listPayouts = (f: { status?: string; cursor?: string }) => request<Paged<PayoutRow>>(`/admin/v1/finance/payouts?${qs(f)}`);
+export const recordPayout = (workerId: string, body: { amount: number; rail: string; reference: string; idempotencyKey: string }) => post_(`/admin/v1/finance/workers/${workerId}/payouts`, body);
+export const failPayout = (id: string, reason: string) => post_(`/admin/v1/finance/payouts/${id}/fail`, { reason });
+
+type PaymentContext = { id: string; amount: number; status: string; milestone: { title: string; project: { title: string; customer: { name: string } } } };
+export interface RefundRow { id: string; amount: number; currency: string; reason: string; status: string; afterRelease: boolean; lastError: string | null; createdAt: string; projectPayment: PaymentContext }
+export const listRefunds = (f: { status?: string; cursor?: string }) => request<Paged<RefundRow>>(`/admin/v1/finance/refunds?${qs(f)}`);
+export const refundPayment = (paymentId: string, body: { amount: number; reason: string; idempotencyKey: string }) => post_<{ status: string }>(`/admin/v1/finance/project-payments/${paymentId}/refunds`, body);
+
+export interface ChargebackRow { id: string; amount: number; currency: string; reason: string; evidence: string | null; status: string; chargedProfessional: boolean; decisionNote: string | null; createdAt: string; projectPayment: PaymentContext }
+export const listChargebacks = (f: { status?: string; cursor?: string }) => request<Paged<ChargebackRow>>(`/admin/v1/finance/chargebacks?${qs(f)}`);
+export const logChargeback = (paymentId: string, body: { amount: number; reason: string; evidence?: string }) => post_(`/admin/v1/finance/project-payments/${paymentId}/chargebacks`, body);
+export const decideChargeback = (id: string, body: { status: 'WON' | 'LOST'; chargeProfessional?: boolean; note: string }) => post_(`/admin/v1/finance/chargebacks/${id}/decide`, body);
+
+export interface Reconciliation {
+  range: { from: string; to: string }; totals: Record<string, number>; ledger: Record<string, number>; truncated: boolean;
+  mismatches: { kind: string; entity: string; id: string; expected: number | null; actual: number | null; message: string }[];
+}
+export const getReconciliation = (from: string, to: string) => request<Reconciliation>(`/admin/v1/finance/reconciliation?${qs({ from, to })}`);

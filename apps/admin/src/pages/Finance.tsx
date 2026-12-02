@@ -3,10 +3,11 @@ import { adjustLedger, decideSettlement, listBalances, listPaymentsFiltered, lis
 import { useLoad, usePaged } from '../hooks';
 import { useStaff } from '../staff';
 import { useDialog } from '../dialog';
+import { CardPaymentActions, Chargebacks, Payouts, PayoutForm, ReconciliationReport, Refunds } from './FinanceMoney';
 import { Badge, errText, Failed, Loading, LoadMore, ReasonButton, Section, when } from '../ui';
 import './Pages.css';
 
-const TABS = { settlements: 'Payments to Fixli', balances: 'What workers owe', owed: 'What Fixli owes', payments: 'Job payments', projects: 'Project payments' } as const;
+const TABS = { settlements: 'Payments to Fixli', balances: 'What workers owe', owed: 'What Fixli owes', payments: 'Job payments', projects: 'Project payments', payouts: 'Payouts', refunds: 'Refunds', chargebacks: 'Chargebacks', reconciliation: 'Reconciliation' } as const;
 type Tab = keyof typeof TABS;
 
 function Settlements() {
@@ -84,14 +85,18 @@ function WorkerLedger({ worker, onChanged }: { worker: BalanceRow; onChanged: ()
 
 function Balances({ direction }: { direction: 'owes' | 'owed' }) {
   const owed = direction === 'owed';
+  const { can } = useStaff();
   const { data, loading, error, reload } = useLoad(() => listBalances(direction), [direction]);
   const [open, setOpen] = useState<BalanceRow | null>(null);
   if (loading && !data) return <Loading />;
   if (error && !data) return <Failed message={error} retry={reload} />;
   return (
     <>
-      {open ? <Section title={`${open.user.name}: ledger`} actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}><WorkerLedger worker={open} onChanged={reload} /></Section> : null}
-      {owed ? <p className="text-muted">Money Fixli holds for these professionals (released project stages, less fees). Pay it, then record it as a correction on their ledger.</p> : null}
+      {open ? <Section title={`${open.user.name}: ledger`} actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}>
+        {owed && can('finance.settle') ? <PayoutForm key={open.id} worker={open} onDone={() => { setOpen(null); void reload(); }} /> : null}
+        <WorkerLedger worker={open} onChanged={reload} />
+      </Section> : null}
+      {owed ? <p className="text-muted">Money Fixli holds for these professionals (released project stages, less fees). Pay it, then open the professional and record the payout.</p> : null}
       <table className="data-table">
         <thead><tr><th>Worker</th><th>{owed ? 'Fixli owes' : 'Owes Fixli'}</th>{owed ? null : <><th>Owed since</th><th>Status</th></>}</tr></thead>
         <tbody>
@@ -145,13 +150,14 @@ function ProjectPayments() {
         <option value="">All project payments</option>{['PENDING', 'HELD', 'RELEASED', 'REFUND_PENDING', 'REFUNDED', 'FAILED', 'EXPIRED'].map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ').toLowerCase()}</option>)}
       </select>
       <table className="data-table">
-        <thead><tr><th>Project · stage</th><th>Customer → professional</th><th>Amount</th><th>Fee</th><th>Method</th><th>Status</th><th>When</th></tr></thead>
-        <tbody>{!rows.length ? <tr><td colSpan={7} style={{ textAlign: 'center', padding: 32 }}>No payments.</td></tr> : rows.map((p) => (
+        <thead><tr><th>Project · stage</th><th>Customer → professional</th><th>Amount</th><th>Fee</th><th>Method</th><th>Status</th><th>When</th><th /></tr></thead>
+        <tbody>{!rows.length ? <tr><td colSpan={8} style={{ textAlign: 'center', padding: 32 }}>No payments.</td></tr> : rows.map((p) => (
           <tr key={p.id}>
             <td>{p.milestone.project.title}<div className="text-muted">{p.milestone.title}</div></td>
             <td>{p.milestone.project.customer.name} → {p.workerName ?? '–'}</td>
-            <td>{money(p.amount, p.currency)}</td><td>{p.commission != null ? money(p.commission, p.currency) : '–'}</td>
+            <td>{money(p.amount, p.currency)}{p.refundedAmount ? <div className="text-muted">{money(p.refundedAmount, p.currency)} returned</div> : null}</td><td>{p.commission != null ? money(p.commission, p.currency) : '–'}</td>
             <td>{p.method}</td><td><Badge value={p.status} /></td><td>{when(p.createdAt)}</td>
+            <td><CardPaymentActions key={`${p.id}:${p.refundedAmount}:${p.status}`} payment={p} onDone={reload} /></td>
           </tr>
         ))}</tbody>
       </table>
@@ -172,7 +178,7 @@ export default function Finance() {
           {(Object.keys(TABS) as Tab[]).map((t) => <button key={t} className={`btn btn-sm ${t === tab ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setTab(t)}>{TABS[t]}</button>)}
         </div>
       </div>
-      <div className="card glass-panel">{tab === 'settlements' ? <Settlements /> : tab === 'balances' || tab === 'owed' ? <Balances key={tab} direction={tab === 'owed' ? 'owed' : 'owes'} /> : tab === 'projects' ? <ProjectPayments /> : <Payments />}</div>
+      <div className="card glass-panel">{tab === 'settlements' ? <Settlements /> : tab === 'balances' || tab === 'owed' ? <Balances key={tab} direction={tab === 'owed' ? 'owed' : 'owes'} /> : tab === 'projects' ? <ProjectPayments /> : tab === 'payouts' ? <Payouts /> : tab === 'refunds' ? <Refunds /> : tab === 'chargebacks' ? <Chargebacks /> : tab === 'reconciliation' ? <ReconciliationReport /> : <Payments />}</div>
     </div>
   );
 }

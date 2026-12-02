@@ -112,8 +112,9 @@ export class PaymentsService {
         idempotencyKey: `commission:${p.jobRequestId}`, jobRequestId: p.jobRequestId, createdById: actorId,
         note: `${(rule.rateBps / 100).toFixed(1)}% of ${p.amount}`,
       });
+      const tax = await this.ledger.postTax(tx, { workerId, amount: commission, currency: p.currency, feeKey: `commission:${p.jobRequestId}`, jobRequestId: p.jobRequestId, createdById: actorId });
       await tx.jobEvent.create({ data: { jobRequestId: p.jobRequestId, actorId, type: auto ? 'CASH_AUTO_CONFIRMED' : 'CASH_CONFIRMED', payload: { amount: p.amount, currency: p.currency, commission } } });
-      return { payment: p, fresh: true, commission, becameBlocked: booked.becameBlocked };
+      return { payment: p, fresh: true, commission, becameBlocked: booked.becameBlocked || tax.becameBlocked };
     });
 
     if (result.fresh) {

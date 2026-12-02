@@ -157,17 +157,114 @@ export class MilestonesService {
     let n = 0;
     for (const p of due) {
       try {
-        await this.cards.refund({ providerPaymentId: p.providerPaymentId!, amountMinor: p.amount, idempotencyKey: `refund:${p.id}` });
+        // Part may have gone back already (a staff refund): send only the rest.
+        const rest = p.amount - (p.refundedAmount ?? 0);
+        if (rest > 0) await this.cards.refund({ providerPaymentId: p.providerPaymentId!, amountMinor: rest, idempotencyKey: `refund:${p.id}` });
       } catch (e) {
         this.logger.error(`Refund ${p.id} not sent yet: ${(e as Error).message}`);
         continue;
       }
-      await this.prisma.projectPayment.updateMany({ where: { id: p.id, status: 'REFUND_PENDING' }, data: { status: 'REFUNDED', refundedAt: new Date() } });
+      await this.prisma.projectPayment.updateMany({ where: { id: p.id, status: 'REFUND_PENDING' }, data: { status: 'REFUNDED', refundedAt: new Date(), refundedAmount: p.amount } });
       await this.tell(p.milestone, 'customer', 'project.refunded', p.id);
       this.refresh(p.milestone);
       n++;
     }
     return n;
+  }
+
+  // ── Staff refunds ──────────────────────────────────────────
+
+  /**
+   * Finance sends part or all of a card payment back, outside a dispute. The amount is reserved on
+   * the payment first, so two people can never refund the same money, then sent to the provider
+   * (and retried until it accepts). Held money: refunding all that is left cancels the stage.
+   * Released money: once sent, the professional owes it back.
+   */
+  async staffRefund(paymentId: string, staffId: string, dto: { amount: number; reason: string; idempotencyKey: string }) {
+    const key = `staff-refund:${dto.idempotencyKey}`;
+    const seen = await this.prisma.refund.findUnique({ where: { idempotencyKey: key } });
+    if (seen) return { refundId: seen.id, status: seen.status, duplicate: true };
+    const p = await this.prisma.projectPayment.findUnique({ where: { id: paymentId }, include: { milestone: { include: WITH_PROJECT } } });
+    if (!p) throw new NotFoundException('Payment not found');
+    if (p.method !== 'CARD' || !p.providerPaymentId || (p.status !== 'HELD' && p.status !== 'RELEASED')) {
+      throw new ConflictException({ code: 'NOT_REFUNDABLE', message: 'Only a card payment that is held or released can be refunded.' });
+    }
+    if (p.milestone.status === 'DISPUTED') throw new ConflictException({ code: 'STAGE_IN_DISPUTE', message: 'Decide the dispute: it says what happens to the money.' });
+    const left = p.amount - p.refundedAmount;
+    if (dto.amount > left) throw new ConflictException({ code: 'REFUND_TOO_HIGH', message: 'That is more than is left of this payment.' });
+
+    if (p.status === 'HELD' && dto.amount === left) {
+      await this.prisma.$transaction(async (tx) => {
+        const claimed = await tx.projectPayment.updateMany({ where: { id: p.id, status: 'HELD', refundedAmount: p.refundedAmount }, data: { status: 'REFUND_PENDING' } });
+        if (!claimed.count) throw this.changed();
+        if (!(await this.move(tx, p.milestone, 'CANCELLED', 'admin'))) throw this.changed();
+        await this.closeIfFinished(tx, p.milestone.projectId);
+      });
+      await this.sendRefunds();
+      this.refresh(p.milestone);
+      const now = await this.prisma.projectPayment.findUniqueOrThrow({ where: { id: p.id }, select: { status: true } });
+      return { refundId: null, status: now.status === 'REFUNDED' ? 'SENT' : 'PENDING', stageCancelled: true };
+    }
+
+    const refund = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.projectPayment.updateMany({ where: { id: p.id, status: p.status, refundedAmount: p.refundedAmount }, data: { refundedAmount: { increment: dto.amount } } });
+      if (!claimed.count) throw this.changed();
+      return tx.refund.create({
+        data: { projectPaymentId: p.id, amount: dto.amount, currency: p.currency, reason: dto.reason.trim(), afterRelease: p.status === 'RELEASED', idempotencyKey: key, createdById: staffId },
+      });
+    });
+    const sent = await this.sendRefund(refund.id);
+    this.refresh(p.milestone);
+    return { refundId: refund.id, status: sent ? 'SENT' : 'PENDING' };
+  }
+
+  /** Partial refunds the provider has not accepted yet. */
+  async sendPartialRefunds(): Promise<number> {
+    const due = await this.prisma.refund.findMany({ where: { status: 'PENDING' }, orderBy: { createdAt: 'asc' }, take: 50, select: { id: true } });
+    let n = 0;
+    for (const r of due) if (await this.sendRefund(r.id)) n++;
+    return n;
+  }
+
+  private async sendRefund(refundId: string): Promise<boolean> {
+    const r = await this.prisma.refund.findUnique({ where: { id: refundId }, include: { projectPayment: { include: { milestone: { include: WITH_PROJECT } } } } });
+    if (!r || r.status !== 'PENDING') return false;
+    const m = r.projectPayment.milestone;
+    try {
+      await this.cards.refund({ providerPaymentId: r.projectPayment.providerPaymentId!, amountMinor: r.amount, idempotencyKey: `refund:${r.id}` });
+    } catch (e) {
+      this.logger.error(`Refund ${r.id} not sent yet: ${(e as Error).message}`);
+      await this.prisma.refund.update({ where: { id: r.id }, data: { lastError: (e as Error).message.slice(0, 300) } });
+      return false;
+    }
+    const workerId = m.project.awardedWorkerId;
+    const result = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.refund.updateMany({ where: { id: r.id, status: 'PENDING' }, data: { status: 'SENT', sentAt: new Date(), lastError: null } });
+      if (!claimed.count) return null;
+      if (!r.afterRelease || !workerId) return { becameBlocked: false };
+      return this.ledger.post(tx, { workerId, type: 'REFUND', amount: r.amount, currency: r.currency, idempotencyKey: `refund:${r.id}`, createdById: r.createdById, note: `${m.project.title} · ${m.title}: ${r.reason}`.slice(0, 300) });
+    });
+    if (!result) return false;
+    await this.tell(m, 'customer', 'project.refunded', r.id);
+    if (result.becameBlocked) await this.ledger.notifyPaused(workerId!, `refund:${r.id}`);
+    return true;
+  }
+
+  /** A held payment the customer's bank took back: it can no longer be released in full. */
+  async loseHeldMoney(tx: Prisma.TransactionClient, paymentId: string, amount: number) {
+    const p = await tx.projectPayment.findUniqueOrThrow({ where: { id: paymentId }, include: { milestone: { include: WITH_PROJECT } } });
+    const left = p.amount - p.refundedAmount;
+    if (p.status !== 'HELD' || amount > left) throw this.changed();
+    const all = amount === left;
+    const claimed = await tx.projectPayment.updateMany({
+      where: { id: p.id, status: 'HELD', refundedAmount: p.refundedAmount },
+      data: { refundedAmount: { increment: amount }, ...(all ? { status: 'REFUNDED', refundedAt: new Date() } : {}) },
+    });
+    if (!claimed.count) throw this.changed();
+    if (all) {
+      if (!(await this.move(tx, p.milestone, 'CANCELLED', 'admin'))) throw this.changed();
+      await this.closeIfFinished(tx, p.milestone.projectId);
+    }
   }
 
   // ── Work ───────────────────────────────────────────────────
@@ -248,20 +345,29 @@ export class MilestonesService {
     const country = await this.countries.forWorker(workerId, tx);
     // Floor/ceiling are in the country's currency; another currency gets the rate only.
     const rule = currency === country.currency ? country.commission : { ...country.commission, minMinor: 0, maxMinor: Number.MAX_SAFE_INTEGER };
-    const commission = computeCommission(m.amount, rule);
     const note = `${m.project.title} · ${m.title}`.slice(0, 300);
+    let amount = m.amount;
+    let commission: number;
 
     if (m.project.paymentMode === 'ESCROW') {
-      const held = await tx.projectPayment.updateMany({ where: { milestoneId: m.id, status: 'HELD' }, data: { status: 'RELEASED', commission, releasedAt: new Date() } });
+      // Claim the held payment first: from here no refund can change what is left of it.
+      const held = await tx.projectPayment.updateMany({ where: { milestoneId: m.id, status: 'HELD' }, data: { status: 'RELEASED', releasedAt: new Date() } });
       if (held.count !== 1) throw new ConflictException({ code: 'NO_MONEY_HELD', message: 'There is no held payment for this stage. Please contact support.' });
-      // Fixli holds the money: credit all of it (negative = Fixli owes the professional), then take the fee.
-      await this.ledger.post(tx, { workerId, type: 'ESCROW_CREDIT', amount: -m.amount, currency, idempotencyKey: `escrow:${m.id}`, note });
+      const payment = await tx.projectPayment.findFirstOrThrow({ where: { milestoneId: m.id, status: 'RELEASED' }, orderBy: { releasedAt: 'desc' }, select: { id: true, refundedAmount: true } });
+      amount = m.amount - payment.refundedAmount;
+      commission = computeCommission(amount, rule);
+      await tx.projectPayment.update({ where: { id: payment.id }, data: { commission, releasedAmount: amount } });
+      // Fixli holds the money: credit what is left of it (negative = Fixli owes the professional), then take the fee.
+      await this.ledger.post(tx, { workerId, type: 'ESCROW_CREDIT', amount: -amount, currency, idempotencyKey: `escrow:${m.id}`, note });
     } else {
-      await tx.projectPayment.create({ data: { milestoneId: m.id, method: 'DIRECT', amount: m.amount, currency, status: 'RELEASED', commission, paidAt: new Date(), releasedAt: new Date() } });
+      commission = computeCommission(amount, rule);
+      await tx.projectPayment.create({ data: { milestoneId: m.id, method: 'DIRECT', amount, currency, status: 'RELEASED', commission, releasedAmount: amount, paidAt: new Date(), releasedAt: new Date() } });
     }
-    const fee = await this.ledger.post(tx, { workerId, type: 'COMMISSION_OWED', amount: commission, currency, idempotencyKey: `commission:stage:${m.id}`, note });
+    const feeKey = `commission:stage:${m.id}`;
+    const fee = await this.ledger.post(tx, { workerId, type: 'COMMISSION_OWED', amount: commission, currency, idempotencyKey: feeKey, note });
+    const tax = await this.ledger.postTax(tx, { workerId, amount: commission, currency, feeKey });
     const completed = await this.closeIfFinished(tx, m.projectId);
-    return { commission, becameBlocked: fee.becameBlocked, completed };
+    return { commission, becameBlocked: fee.becameBlocked || tax.becameBlocked, completed };
   }
 
   /** All stages finished: the project is done (or cancelled, if nothing was ever completed). */

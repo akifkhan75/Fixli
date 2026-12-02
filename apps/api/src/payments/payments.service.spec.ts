@@ -17,7 +17,7 @@ describe('PaymentsService (cash)', () => {
   const events = { emit: jest.fn() };
   const notifications = { notify: jest.fn() };
   const realtime = { emitToUsers: jest.fn() };
-  const ledger = { post: jest.fn(), notifyPaused: jest.fn() };
+  const ledger = { post: jest.fn(), postTax: jest.fn(), notifyPaused: jest.fn() };
   const countries = { forWorker: jest.fn() };
   const config = { get: jest.fn(() => 48) };
   const svc = new PaymentsService(prisma, access as any, events as any, notifications as any, realtime as any, ledger as any, countries as any, config as any);
@@ -32,6 +32,7 @@ describe('PaymentsService (cash)', () => {
     prisma.payment.create.mockImplementation(async ({ data }: any) => ({ id: 'p1', ...data }));
     countries.forWorker.mockResolvedValue(pk);
     ledger.post.mockResolvedValue({ duplicate: false, becameBlocked: false });
+    ledger.postTax.mockResolvedValue({ amount: 0, becameBlocked: false });
     notifications.notify.mockResolvedValue(1);
   });
 

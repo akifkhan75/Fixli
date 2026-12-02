@@ -39,7 +39,7 @@ stripe listen --forward-to localhost:3002/api/payments/stripe/webhook
 | Limit | Detail |
 |-------|--------|
 | No card payments for quick jobs | Cards cover project stages only. Quick jobs remain cash. |
-| No automatic payouts | Money owed to a professional is paid by Finance (any local rail) and recorded as a ledger adjustment. Stripe Connect was not built: it is unavailable in Pakistan and holding funds needs the L5 answer. Finance sees who is owed under "What Fixli owes" and every stage payment under "Project payments"; there is no dedicated "payout" action yet. |
+| No automatic payouts | Money owed to a professional is paid by Finance on any local rail and recorded in the console (Finance → What Fixli owes), which books it on the ledger. Stripe Connect was not built: it is unavailable in Pakistan and holding funds needs the L5 answer. |
 | Project size | One project totals at most 2,000,000,000 minor units (PKR 20,000,000): money columns are 32-bit. Raising it means moving money columns to `BIGINT`. |
 | Changing scope | An awarded project's stages cannot be edited or added. Agree changes in chat, then cancel remaining stages (dispute/support) or post a new project. |
 | One trade per project | A whole house needs one project per trade. |

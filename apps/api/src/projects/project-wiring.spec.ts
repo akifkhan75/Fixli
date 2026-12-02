@@ -54,13 +54,14 @@ describe('ProjectMatchingService', () => {
 
 describe('ProjectsSweeper', () => {
   const prisma = prismaMock();
-  const milestones = { autoApproveDue: jest.fn(), sendRefunds: jest.fn() };
+  const milestones = { autoApproveDue: jest.fn(), sendRefunds: jest.fn(), sendPartialRefunds: jest.fn() };
   const matching = { invite: jest.fn() };
   const lease = { expect: jest.fn(), runExclusive: jest.fn() };
   beforeEach(() => {
     jest.resetAllMocks();
     milestones.autoApproveDue.mockResolvedValue(1);
     milestones.sendRefunds.mockResolvedValue(2);
+    milestones.sendPartialRefunds.mockResolvedValue(0);
     matching.invite.mockResolvedValue(3);
     lease.runExclusive.mockImplementation(async (_n: string, _t: number, fn: () => unknown) => fn());
   });
@@ -69,7 +70,7 @@ describe('ProjectsSweeper', () => {
     prisma.project.findMany.mockResolvedValue([{ id: 'few', _count: { bids: 0 } }, { id: 'enough', _count: { bids: 3 } }]);
     const sweeper = new ProjectsSweeper(prisma, milestones as any, matching as any, lease as any, cfg({}));
     const now = new Date('2027-01-01T00:00:00Z');
-    await expect(sweeper.sweep(now)).resolves.toEqual({ autoClosed: 1, refunded: 2, invited: 3 });
+    await expect(sweeper.sweep(now)).resolves.toEqual({ autoClosed: 1, refunded: 2, partRefunds: 0, invited: 3 });
     expect(matching.invite).toHaveBeenCalledWith('few');
     await expect(sweeper.sweep(new Date(now.getTime() + 60_000))).resolves.toMatchObject({ invited: 0 });
   });

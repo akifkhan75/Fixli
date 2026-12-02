@@ -11,10 +11,13 @@ import { JobsModule } from '../jobs/jobs.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { AdminProjectsController } from './admin-projects.controller';
 import { AdminProjectsService } from './admin-projects.service';
+import { AdminFinanceController } from './admin-finance.controller';
+import { FinanceService } from './finance.service';
+import { ReconciliationService } from './reconciliation.service';
 
 @Module({
   imports: [AuthModule, JobsModule, ProjectsModule],
-  controllers: [AdminController, AdminConsoleController, AdminProjectsController],
-  providers: [AdminVerificationService, AdminService, StaffFeedService, AdminConsoleService, VerificationExpirySweeper, AdminProjectsService],
+  controllers: [AdminController, AdminConsoleController, AdminProjectsController, AdminFinanceController],
+  providers: [AdminVerificationService, AdminService, StaffFeedService, AdminConsoleService, VerificationExpirySweeper, AdminProjectsService, FinanceService, ReconciliationService],
 })
 export class AdminModule {}

@@ -10,6 +10,8 @@ import { NotificationService } from '../src/notifications/notifications.service'
 import { CARD_GATEWAY, StripeGateway } from '../src/payments/card.gateway';
 import { ProjectsSweeper } from '../src/projects/projects.sweeper';
 import { SMS_PROVIDER } from '../src/safety/sms.provider';
+import { CountryConfigService } from '../src/money/country-config.service';
+import { ReconciliationService } from '../src/admin/reconciliation.service';
 
 /** Larger work: post -> price -> hire -> stages -> money, in both payment modes. */
 describe('Projects: bids, stages, escrow and direct payment (e2e)', () => {
@@ -387,6 +389,145 @@ describe('Projects: bids, stages, escrow and direct payment (e2e)', () => {
       expect(res.body).toHaveProperty('resendInSeconds');
       expect(texts).toHaveLength(sent);
       await prisma.phoneVerification.deleteMany({ where: { phone: '+923039999999' } });
+    });
+  });
+
+  // Ledger convention: + = the professional owes Fixli, − = Fixli owes them. Every new entry type is checked by direction.
+  describe('finance: payouts, refunds, chargebacks, tax and reconciliation', () => {
+    const rid = () => `${tag}-${Math.random().toString(36).slice(2)}`;
+    const fin = (path: string) => http().post(`/api/admin/v1/finance/${path}`).set(as('finance'));
+    const payment = (stageId: string) => prisma.projectPayment.findFirstOrThrow({ where: { milestoneId: stageId }, orderBy: { createdAt: 'desc' } });
+    const entry = async (key: string) => (await prisma.ledgerEntry.findUnique({ where: { idempotencyKey: key } }))?.amount;
+    // The paying itself is covered above (and rate limited): here the money is simply held.
+    const fund = async (stageId: string, amount: number) => {
+      await prisma.projectPayment.create({ data: { milestoneId: stageId, method: 'CARD', amount, currency: 'PKR', status: 'HELD', providerPaymentId: `pi_${rid()}`, paidAt: new Date() } });
+      await prisma.projectMilestone.update({ where: { id: stageId }, data: { status: 'FUNDED', fundedAt: new Date() } });
+    };
+    const finish = async (stageId: string) => { await act(stageId, 'start', 'volt').expect(200); await act(stageId, 'submit', 'volt', { note: 'Done' }).expect(200); await act(stageId, 'approve', 'cust').expect(200); };
+    const hireVolt = async () => {
+      const p = await post();
+      const b = await bid(p.id, 'volt').expect(200);
+      const res = await http().post(`/api/projects/${p.id}/award`).set(as('cust')).send({ bidId: b.body.id, paymentMode: 'ESCROW' }).expect(200);
+      return res.body.milestones as { id: string; amount: number }[];
+    };
+    let stagesA: { id: string; amount: number }[];
+    const started = new Date();
+
+    beforeAll(async () => {
+      // A balance starts from nothing, with a ledger that agrees with it.
+      const w = await prisma.worker.findUniqueOrThrow({ where: { id: ids.volt } });
+      const sum = (await prisma.ledgerEntry.aggregate({ where: { workerId: ids.volt }, _sum: { amount: true } }))._sum.amount ?? 0;
+      if (w.ledgerBalance !== sum) await prisma.worker.update({ where: { id: ids.volt }, data: { ledgerBalance: sum, owedSince: null, balanceBlocked: false } });
+      stagesA = await hireVolt();
+    });
+
+    it('a part refund of held money lowers what the professional is credited on approval', async () => {
+      const [s] = stagesA;
+      await fund(s.id, s.amount);
+      const p = await payment(s.id);
+      await http().post(`/api/admin/v1/finance/project-payments/${p.id}/refunds`).set(as('cust')).send({ amount: 1, reason: 'abc', idempotencyKey: rid() }).expect(403);
+      const key = rid();
+      const body = { amount: 1_000_000, reason: 'Smaller job than priced', idempotencyKey: key };
+      expect((await fin(`project-payments/${p.id}/refunds`).send(body).expect(201)).body).toMatchObject({ status: 'SENT' });
+      await fin(`project-payments/${p.id}/refunds`).send(body).expect(201); // double click
+      expect(await prisma.refund.count({ where: { projectPaymentId: p.id } })).toBe(1);
+      expect(stripeCalls.filter((c) => c.path === 'refunds' && c.form.amount === '1000000')).toHaveLength(1);
+      await fin(`project-payments/${p.id}/refunds`).send({ ...body, amount: 7_000_001, idempotencyKey: rid() }).expect(409);
+      const before = await balance('volt');
+      await finish(s.id);
+      expect(await entry(`escrow:${s.id}`)).toBe(-7_000_000);
+      const fee = (await entry(`commission:stage:${s.id}`))!;
+      expect(await balance('volt')).toBe(before - 7_000_000 + fee);
+    });
+
+    it('refunding released money makes the professional owe it back (+)', async () => {
+      const p = await payment(stagesA[0].id);
+      const before = await balance('volt');
+      const r = await fin(`project-payments/${p.id}/refunds`).send({ amount: 500_000, reason: 'Agreed after the work', idempotencyKey: rid() }).expect(201);
+      expect(await entry(`refund:${r.body.refundId}`)).toBe(500_000);
+      expect(await balance('volt')).toBe(before + 500_000);
+      expect((await payment(stagesA[0].id)).refundedAmount).toBe(1_500_000);
+    });
+
+    it('a payout raises the balance toward zero; a failed one lowers it again', async () => {
+      const before = await balance('volt');
+      expect(before).toBeLessThan(0);
+      const owed = -before;
+      const body = { amount: owed, rail: 'BANK', reference: 'TRX-1', idempotencyKey: rid() };
+      await fin(`workers/${ids.volt}/payouts`).send({ ...body, amount: owed + 1, idempotencyKey: rid() }).expect(409);
+      await fin(`workers/${ids.volt}/payouts`).send({ ...body, rail: 'CHEQUE', idempotencyKey: rid() }).expect(400);
+      const [a, b] = await Promise.all([fin(`workers/${ids.volt}/payouts`).send(body), fin(`workers/${ids.volt}/payouts`).send({ ...body, idempotencyKey: rid() })]);
+      expect([a.status, b.status].sort()).toEqual([201, 409]); // two people paying the same money
+      expect(await balance('volt')).toBe(0);
+      const made = [a, b].find((r) => r.status === 201)!.body;
+      expect(await entry(`payout:${made.id}`)).toBe(owed);
+      await fin(`payouts/${made.id}/fail`).send({ reason: 'Account closed' }).expect(200);
+      await fin(`payouts/${made.id}/fail`).send({ reason: 'Account closed' }).expect(409);
+      expect(await entry(`payout-reversal:${made.id}`)).toBe(-owed);
+      expect(await balance('volt')).toBe(before);
+      const failed = await http().get('/api/admin/v1/finance/payouts?status=FAILED').set(as('finance')).expect(200);
+      expect(failed.body.items.map((x: any) => x.id)).toContain(made.id);
+    });
+
+    it('a lost chargeback on released money is charged to the professional only when Finance says so (+)', async () => {
+      const p = await payment(stagesA[0].id);
+      const c = await fin(`project-payments/${p.id}/chargebacks`).send({ amount: 200_000, reason: 'Customer disputes with bank' }).expect(201);
+      await fin(`project-payments/${p.id}/chargebacks`).send({ amount: 1, reason: 'again' }).expect(409);
+      expect((await fin(`chargebacks/${c.body.id}/decide`).send({ status: 'LOST', note: 'Bank sided with customer' }).expect(400)).body.error.code).toBe('SAY_WHO_PAYS');
+      const before = await balance('volt');
+      await fin(`chargebacks/${c.body.id}/decide`).send({ status: 'LOST', chargeProfessional: true, note: 'Bank sided with customer' }).expect(200);
+      expect(await entry(`chargeback:${c.body.id}`)).toBe(200_000);
+      expect(await balance('volt')).toBe(before + 200_000);
+      await fin(`chargebacks/${c.body.id}/decide`).send({ status: 'WON', note: 'Changed my mind' }).expect(409);
+    });
+
+    it('losing all held money cancels the stage and books nothing', async () => {
+      const [, s] = stagesA;
+      await fund(s.id, s.amount);
+      const p = await payment(s.id);
+      const c = await fin(`project-payments/${p.id}/chargebacks`).send({ amount: s.amount, reason: 'Stolen card' }).expect(201);
+      const before = await balance('volt');
+      await fin(`chargebacks/${c.body.id}/decide`).send({ status: 'LOST', note: 'Confirmed fraud' }).expect(200);
+      expect((await stage(s.id)).status).toBe('CANCELLED');
+      expect((await payment(s.id)).status).toBe('REFUNDED');
+      expect(await balance('volt')).toBe(before);
+    });
+
+    it('tax on the fee is its own entry (+) while a rate is set', async () => {
+      const countries = app.get(CountryConfigService);
+      const row = await prisma.countryConfig.findUniqueOrThrow({ where: { countryCode: 'PK' } });
+      await prisma.countryConfig.update({ where: { countryCode: 'PK' }, data: { tax: { rateBps: 1600, label: 'Sales tax' } } });
+      countries.invalidate();
+      try {
+        const [s] = await hireVolt();
+        await fund(s.id, s.amount);
+        const before = await balance('volt');
+        await finish(s.id);
+        const fee = (await entry(`commission:stage:${s.id}`))!;
+        const tax = (await entry(`tax:commission:stage:${s.id}`))!;
+        expect(tax).toBe(Math.round(fee * 0.16));
+        expect(await balance('volt')).toBe(before - s.amount + fee + tax);
+      } finally {
+        await prisma.countryConfig.update({ where: { countryCode: 'PK' }, data: { tax: row.tax as object } });
+        countries.invalidate();
+      }
+    });
+
+    it('reconciliation agrees after all of that, and says where when something is broken', async () => {
+      const report = async () => (await http().get(`/api/admin/v1/finance/reconciliation?from=${started.toISOString()}`).set(as('finance')).expect(200)).body;
+      const ours = async () => {
+        const mine = new Set([ids.volt, ...(await prisma.projectPayment.findMany({ where: { milestone: { project: { awardedWorkerId: ids.volt } } }, select: { id: true, refunds: { select: { id: true } }, chargebacks: { select: { id: true } } } })).flatMap((x) => [x.id, ...x.refunds.map((r) => r.id), ...x.chargebacks.map((c) => c.id)]), ...(await prisma.payout.findMany({ where: { workerId: ids.volt }, select: { id: true } })).map((x) => x.id)]);
+        return (await report()).mismatches.filter((m: any) => mine.has(m.id));
+      };
+      expect(await ours()).toEqual([]);
+      await prisma.worker.update({ where: { id: ids.volt }, data: { ledgerBalance: { increment: 1 } } });
+      expect((await ours()).map((m: any) => m.kind)).toEqual(['BALANCE']);
+      await prisma.worker.update({ where: { id: ids.volt }, data: { ledgerBalance: { decrement: 1 } } });
+      expect(await app.get(ReconciliationService).sweep()).not.toBeNull();
+    });
+
+    afterAll(async () => {
+      await prisma.payout.deleteMany({ where: { workerId: ids.volt } });
     });
   });
 });

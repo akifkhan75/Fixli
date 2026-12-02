@@ -9,11 +9,13 @@ import './Pages.css';
 /** What staff type (major units, percent) – converted to the stored integers on save. */
 interface Draft {
   ratePct: string; commMin: string; commMax: string; soft: string; hard: string; days: string;
+  taxPct: string; taxLabel: string;
   rails: { id: string; label: string; account: string }[]; numbers: { label: string; number: string }[];
 }
 const toDraft = (c: CountryConfig): Draft => ({
   ratePct: String(c.commission.rateBps / 100), commMin: String(c.commission.minMinor / 100), commMax: String(c.commission.maxMinor / 100),
   soft: String(c.cashLimits.softMinor / 100), hard: String(c.cashLimits.hardMinor / 100), days: String(c.cashLimits.maxDaysOwed),
+  taxPct: String(c.tax.rateBps / 100), taxLabel: c.tax.label,
   rails: c.settlementRails.map((r) => ({ ...r, account: r.account ?? '' })), numbers: c.emergencyNumbers.map((n) => ({ ...n })),
 });
 
@@ -35,6 +37,8 @@ function Country({ code }: { code: string }) {
     const nums = [parseMajor(d.commMin), parseMajor(d.commMax), parseMajor(d.soft), parseMajor(d.hard)];
     if (!Number.isFinite(rate) || rate < 0 || rate > 50 || nums.some((n) => n == null || n < 0) || !Number.isInteger(Number(d.days))) return setMsg({ ok: false, text: 'Check the numbers: commission 0–50%, amounts and days must be numbers.' });
     const [minMinor, maxMinor, softMinor, hardMinor] = nums as number[];
+    const taxRate = Number(d.taxPct);
+    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 50 || d.taxLabel.trim().length < 2) return setMsg({ ok: false, text: 'Tax is 0–50% and needs a name.' });
     if (minMinor > maxMinor) return setMsg({ ok: false, text: 'The lowest commission is above the highest.' });
     if (softMinor >= hardMinor) return setMsg({ ok: false, text: 'The warning amount must be below the blocking amount.' });
     if (!(await dialog.confirm({ title: `Save new ${code} settings?`, body: 'This changes commission and limits for every new job.', confirmLabel: 'Save' }))) return;
@@ -42,6 +46,7 @@ function Country({ code }: { code: string }) {
     try {
       await saveCountryConfig(code, {
         baseVersion: c.version,
+        tax: { rateBps: Math.round(taxRate * 100), label: d.taxLabel.trim() },
         commission: { rateBps: Math.round(rate * 100), minMinor, maxMinor },
         cashLimits: { softMinor, hardMinor, maxDaysOwed: Number(d.days) },
         settlementRails: d.rails.filter((r) => r.id.trim()).map((r) => ({ id: r.id.trim().toUpperCase(), label: r.label.trim(), account: r.account.trim() || null })),
@@ -64,6 +69,7 @@ function Country({ code }: { code: string }) {
       <div className="detail-grid">
         {input('ratePct', 'Commission (%)')}{input('commMin', `Lowest commission per job (${c.currency})`)}{input('commMax', `Highest commission per job (${c.currency})`)}
         {input('soft', `Warn worker when owing (${c.currency})`)}{input('hard', `Stop new jobs when owing (${c.currency})`)}{input('days', 'Stop new jobs after owing for (days)')}
+        {input('taxPct', 'Tax on the fee (%), 0 = none')}{input('taxLabel', 'Tax name shown to professionals')}
       </div>
       <p className="text-muted" style={{ marginTop: 16 }}>Ways workers pay Fixli</p>
       {d.rails.map((r, i) => (

@@ -37,7 +37,7 @@ export class EarningsService {
   constructor(private readonly prisma: PrismaService, private readonly countries: CountryConfigService) {}
 
   private async totals(workerId: string, since: Date) {
-    const [paid, commission, stages] = await Promise.all([
+    const [paid, commission, stages, taxes, takenBack] = await Promise.all([
       this.prisma.payment.aggregate({
         where: { status: 'CONFIRMED', confirmedAt: { gte: since }, jobRequest: { assignedWorkerId: workerId } },
         _sum: { amount: true }, _count: true,
@@ -46,12 +46,16 @@ export class EarningsService {
       // Project stages paid in the period (card or direct) are earnings too.
       this.prisma.projectPayment.aggregate({
         where: { status: 'RELEASED', releasedAt: { gte: since }, milestone: { project: { awardedWorkerId: workerId } } },
-        _sum: { amount: true }, _count: true,
+        _sum: { releasedAmount: true }, _count: true,
       }),
+      this.prisma.ledgerEntry.aggregate({ where: { workerId, type: 'TAX', createdAt: { gte: since } }, _sum: { amount: true } }),
+      // Released money the professional had to give back. What Fixli absorbs is not their loss.
+      this.prisma.ledgerEntry.aggregate({ where: { workerId, type: { in: ['REFUND', 'CHARGEBACK'] }, createdAt: { gte: since } }, _sum: { amount: true } }),
     ]);
-    const gross = (paid._sum.amount ?? 0) + (stages._sum.amount ?? 0);
+    const gross = (paid._sum.amount ?? 0) + (stages._sum.releasedAmount ?? 0) - (takenBack._sum.amount ?? 0);
     const fee = commission._sum.amount ?? 0;
-    return { gross, commission: fee, net: gross - fee, jobs: paid._count + stages._count };
+    const tax = taxes._sum.amount ?? 0;
+    return { gross, commission: fee, tax, net: gross - fee - tax, jobs: paid._count + stages._count };
   }
 
   async summary(workerId: string, period: 'week' | 'month' = 'week', now = new Date()) {
@@ -83,6 +87,7 @@ export class EarningsService {
         blocked: worker.balanceBlocked,
       },
       commissionRule: country.commission,
+      taxRule: country.tax,
       settlementRails: country.settlementRails,
       pendingSettlement,
     };

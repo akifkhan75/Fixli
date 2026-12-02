@@ -237,6 +237,7 @@ model Worker {
   ledgerBalance        Int              @default(0)
   /// Bookings staff took back because the professional did not come
   noShowCount          Int              @default(0)
+  payouts              Payout[]
   /// When the balance last went from zero to owing (for the maxDaysOwed limit).
   owedSince            DateTime?
   /// Over the hard limit or owing too long: no new requests or offers until settled.
@@ -618,7 +619,7 @@ model LedgerEntry {
   worker         Worker      @relation(fields: [workerId], references: [id])
   jobRequestId   String?
   jobRequest     JobRequest? @relation(fields: [jobRequestId], references: [id])
-  type           String // COMMISSION_OWED, COMMISSION_SETTLED, ADJUSTMENT
+  type           String // COMMISSION_OWED, COMMISSION_SETTLED, ADJUSTMENT, ESCROW_CREDIT, TAX, PAYOUT, PAYOUT_REVERSAL, REFUND, CHARGEBACK
   /// Change in what the worker owes Fixli, minor units: + adds to the debt, - reduces it.
   amount         Int
   currency       String      @default("USD")
@@ -631,6 +632,74 @@ model LedgerEntry {
   createdAt      DateTime    @default(now())
 
   @@index([workerId, createdAt])
+}
+
+/// Money Fixli paid to a professional it owed (any rail; recorded by Finance).
+model Payout {
+  id             String    @id @default(cuid())
+  workerId       String
+  worker         Worker    @relation(fields: [workerId], references: [id])
+  /// Positive minor units.
+  amount         Int
+  currency       String
+  rail           String
+  reference      String
+  /// RECORDED, FAILED
+  status         String    @default("RECORDED")
+  note           String?
+  idempotencyKey String    @unique
+  createdById    String
+  createdAt      DateTime  @default(now())
+  failReason     String?
+  failedById     String?
+  failedAt       DateTime?
+
+  @@index([status, createdAt])
+  @@index([workerId, createdAt])
+}
+
+/// Part or all of a project card payment sent back to the customer by staff.
+model Refund {
+  id               String         @id @default(cuid())
+  projectPaymentId String
+  projectPayment   ProjectPayment @relation(fields: [projectPaymentId], references: [id], onDelete: Cascade)
+  amount           Int
+  currency         String
+  reason           String
+  /// PENDING (not yet accepted by the card provider; retried), SENT
+  status           String         @default("PENDING")
+  /// The money had already been credited to the professional, who must give it back.
+  afterRelease     Boolean
+  lastError        String?
+  idempotencyKey   String         @unique
+  createdById      String
+  createdAt        DateTime       @default(now())
+  sentAt           DateTime?
+
+  @@index([status, createdAt])
+  @@index([projectPaymentId])
+}
+
+/// A card payment the customer's bank took back. Logged by staff until a provider reports them.
+model Chargeback {
+  id                  String         @id @default(cuid())
+  projectPaymentId    String
+  projectPayment      ProjectPayment @relation(fields: [projectPaymentId], references: [id], onDelete: Cascade)
+  amount              Int
+  currency            String
+  reason              String
+  evidence            String?
+  /// OPEN, WON, LOST
+  status              String         @default("OPEN")
+  chargedProfessional Boolean        @default(false)
+  decisionNote        String?
+  createdById         String
+  createdAt           DateTime       @default(now())
+  decidedById         String?
+  decidedAt           DateTime?
+
+  @@index([status, createdAt])
+  @@index([projectPaymentId])
 }
 
 model Settlement {
@@ -802,6 +871,8 @@ model CountryConfig {
   cashLimits       Json
   /// e.g. [{ id: "JAZZCASH", label: "JazzCash", account: "0300…" }]: how workers pay what they owe.
   settlementRails  Json
+  /// { rateBps, label }: tax added on top of Fixli's fee. 0 until legal decides.
+  tax              Json     @default("{\"rateBps\":0,\"label\":\"Tax\"}")
   /// Bumped on every change (admin edits are audited; F6).
   version          Int      @default(1)
   createdAt        DateTime @default(now())
@@ -1314,6 +1385,10 @@ model ProjectPayment {
   status            String
   /// Fixli's fee, set when the money is released.
   commission        Int?
+  /// Money already sent back to the customer (refunds, and chargebacks lost while held).
+  refundedAmount    Int              @default(0)
+  /// What was credited to the professional at release (amount less earlier refunds).
+  releasedAmount    Int?
   provider          String?
   /// Checkout session id.
   providerRef       String?          @unique
@@ -1326,6 +1401,9 @@ model ProjectPayment {
   refundedAt        DateTime?
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
+
+  refunds     Refund[]
+  chargebacks Chargeback[]
 
   @@index([milestoneId, status])
   @@index([status, releasedAt])

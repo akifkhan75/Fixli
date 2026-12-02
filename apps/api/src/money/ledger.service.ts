@@ -5,8 +5,21 @@ import { PrismaService } from '../database/prisma.service';
 import { CashLimits, CountryConfigService } from './country-config.service';
 import { NotificationService } from '../notifications/notifications.service';
 
-/** ESCROW_CREDIT: money Fixli held for a project stage and now owes the professional. */
-export type LedgerType = 'COMMISSION_OWED' | 'COMMISSION_SETTLED' | 'ADJUSTMENT' | 'ESCROW_CREDIT';
+/**
+ * Always "change in what the professional owes": + they owe more, − less (or Fixli owes them).
+ *  ESCROW_CREDIT (−)    money held for a project stage, now theirs
+ *  TAX (+)              tax on Fixli's fee
+ *  PAYOUT (+)           Fixli paid them what it owed
+ *  PAYOUT_REVERSAL (−)  that payment failed
+ *  REFUND (+)           released money sent back to the customer
+ *  CHARGEBACK (+)       released money the customer's bank took back, charged to them
+ */
+export type LedgerType =
+  | 'COMMISSION_OWED' | 'COMMISSION_SETTLED' | 'ADJUSTMENT' | 'ESCROW_CREDIT'
+  | 'TAX' | 'PAYOUT' | 'PAYOUT_REVERSAL' | 'REFUND' | 'CHARGEBACK';
+
+/** Tax on a fee, minor units, rounded to the nearest unit. */
+export const taxOn = (fee: number, rateBps: number) => Math.round((fee * rateBps) / 10_000);
 
 export interface LedgerPost {
   workerId: string;
@@ -67,6 +80,19 @@ export class LedgerService {
       },
     });
     return { entry, duplicate: false, becameBlocked: blocked && !w.balanceBlocked };
+  }
+
+  /**
+   * Tax on a fee just booked, as its own entry, at the country's current rate (nothing while the
+   * rate is 0). One per fee: the key follows the fee's key.
+   */
+  async postTax(tx: Prisma.TransactionClient, fee: Omit<LedgerPost, 'type' | 'idempotencyKey'> & { feeKey: string }) {
+    const { feeKey, amount, ...rest } = fee;
+    const { tax } = await this.countries.forWorker(fee.workerId, tx);
+    const due = taxOn(amount, tax.rateBps);
+    if (due <= 0) return { amount: 0, becameBlocked: false };
+    const r = await this.post(tx, { ...rest, type: 'TAX', amount: due, idempotencyKey: `tax:${feeKey}`, note: `${tax.label} ${(tax.rateBps / 100).toFixed(1)}% of fee` });
+    return { amount: r.entry.amount, becameBlocked: r.becameBlocked };
   }
 
   /** Tell the worker why new work stopped (after the transaction that paused them commits). */

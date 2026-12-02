@@ -24,6 +24,11 @@ function entryLabel(type: api.LedgerItem['type']) {
     case 'COMMISSION_SETTLED': return t('ledger.settled');
     case 'ADJUSTMENT': return t('ledger.adjustment');
     case 'ESCROW_CREDIT': return t('ledger.escrowCredit');
+    case 'TAX': return t('ledger.tax');
+    case 'PAYOUT': return t('ledger.payout');
+    case 'PAYOUT_REVERSAL': return t('ledger.payoutReversal');
+    case 'REFUND': return t('ledger.refund');
+    case 'CHARGEBACK': return t('ledger.chargeback');
     default: return t('workerEarnings.entry');
   }
 }
@@ -42,7 +47,7 @@ export default function WorkerEarningsScreen() {
   const reloadAll = useCallback(() => { summary.reload(); ledger.reload(); setMore([]); setCursor(undefined); }, [summary.reload, ledger.reload]);
   useFocusEffect(useCallback(() => { reloadAll(); }, [reloadAll]));
   // Payments confirmed, settlements checked: refresh without pulling.
-  useLiveReload(reloadAll, ['notification.created'], (e) => /^(payment|settlement|balance)\./.test(String(e.data?.type)));
+  useLiveReload(reloadAll, ['notification.created'], (e) => /^(payment|payout|settlement|balance)\./.test(String(e.data?.type)));
 
   const s = summary.data;
   if (summary.loading && !s) return <Screen title={t('worker.earnings')}><LoadingState /></Screen>;
@@ -69,6 +74,7 @@ export default function WorkerEarningsScreen() {
         <Text variant="bodySmall" color={theme.colors.onPrimary} style={{ marginTop: 8, opacity: 0.9 }}>
           {tn('common.jobs', s.jobs)} · {t('workerEarnings.feeAndNet', { fee: m(s.commission), net: m(s.net) })}
         </Text>
+        {s.tax ? <Text variant="caption" color={theme.colors.onPrimary} style={{ marginTop: 4, opacity: 0.85 }}>{t('workerEarnings.taxLine', { label: s.taxRule?.label ?? '', amount: m(s.tax) })}</Text> : null}
         <Text variant="caption" color={theme.colors.onPrimary} style={{ marginTop: 6, opacity: 0.85 }}>{t('workerEarnings.today', { amount: m(s.today.gross) })}</Text>
       </LinearGradient>
 

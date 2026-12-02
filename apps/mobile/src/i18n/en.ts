@@ -1035,6 +1035,12 @@ export const en: Record<string, string> = {
   "chatList.unread.other": "{n} unread",
   "cashConfirmCard.howMuchPaid": "How much did you pay? ({currency})",
   "ledger.escrowCredit": "Money held for you",
+  "ledger.chargeback": "Card payment taken back",
+  "ledger.payout": "Paid to you by Fixli",
+  "ledger.payoutReversal": "Payment to you failed",
+  "ledger.refund": "Refunded to the customer",
+  "ledger.tax": "Tax on Fixli's fee",
   "workerEarnings.fixliOwesYou": "FIXLI OWES YOU",
   "workerEarnings.payoutNote": "Fixli pays this out to you. Future fees are taken from it first.",
+  "workerEarnings.taxLine": "{label} on the fee: {amount}",
 };

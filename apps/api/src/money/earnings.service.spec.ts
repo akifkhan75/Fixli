@@ -29,14 +29,14 @@ describe('EarningsService', () => {
     jest.resetAllMocks();
     countries.forWorker.mockResolvedValue({ currency: 'PKR', cashLimits: { softMinor: 3000, hardMinor: 5000, maxDaysOwed: 7 }, commission: { rateBps: 1200 }, settlementRails: [{ id: 'BANK' }] });
     prisma.payment.aggregate.mockResolvedValue({ _sum: { amount: 100_000 }, _count: 4 });
-    prisma.ledgerEntry.aggregate.mockResolvedValue({ _sum: { amount: 12_000 } });
+    prisma.ledgerEntry.aggregate.mockImplementation(async ({ where }: any) => ({ _sum: { amount: where.type === 'COMMISSION_OWED' ? 12_000 : 0 } }));
     prisma.settlement.findFirst.mockResolvedValue(null);
-    prisma.projectPayment.aggregate.mockResolvedValue({ _sum: { amount: null }, _count: 0 });
+    prisma.projectPayment.aggregate.mockResolvedValue({ _sum: { releasedAmount: null }, _count: 0 });
   });
 
   it('counts paid project stages as earnings', async () => {
     prisma.worker.findUniqueOrThrow.mockResolvedValue({ timezone: 'Asia/Karachi', ledgerBalance: -88_000, owedSince: null, balanceBlocked: false });
-    prisma.projectPayment.aggregate.mockResolvedValue({ _sum: { amount: 50_000 }, _count: 1 });
+    prisma.projectPayment.aggregate.mockResolvedValue({ _sum: { releasedAmount: 50_000 }, _count: 1 });
     expect(await svc.summary('w1')).toMatchObject({ gross: 150_000, net: 138_000, jobs: 5, owed: -88_000 });
   });
 
@@ -46,6 +46,17 @@ describe('EarningsService', () => {
     expect(s).toMatchObject({ currency: 'PKR', period: 'month', gross: 100_000, commission: 12_000, net: 88_000, jobs: 4, owed: 3500, owedSince: '2026-11-15T00:00:00.000Z', pendingSettlement: null });
     expect(s.limits).toEqual({ softMinor: 3000, hardMinor: 5000, maxDaysOwed: 7, overSoft: true, blocked: false });
     expect(s.today.net).toBe(88_000);
+  });
+
+  it('tax comes out of net; only money the professional gave back leaves their earnings', async () => {
+    prisma.worker.findUniqueOrThrow.mockResolvedValue({ timezone: 'Asia/Karachi', ledgerBalance: 0, owedSince: null, balanceBlocked: false });
+    prisma.projectPayment.aggregate.mockResolvedValue({ _sum: { releasedAmount: 50_000 }, _count: 1 });
+    const ledger = (takenBack: number) => prisma.ledgerEntry.aggregate.mockImplementation(async ({ where }: any) => ({ _sum: { amount: where.type === 'TAX' ? 1_920 : where.type === 'COMMISSION_OWED' ? 12_000 : takenBack } }));
+    ledger(20_000); // a refund or chargeback charged to them
+    expect(await svc.summary('w1')).toMatchObject({ gross: 130_000, commission: 12_000, tax: 1_920, net: 116_080 });
+    ledger(0); // a chargeback Fixli paid: nothing on their ledger, so nothing leaves their earnings
+    expect(await svc.summary('w1')).toMatchObject({ gross: 150_000, net: 136_080 });
+    expect(prisma.ledgerEntry.aggregate.mock.calls.some((c: any) => c[0].where.type.in?.join() === 'REFUND,CHARGEBACK')).toBe(true);
   });
 
   it('nothing earned or owed yet reads as zeros', async () => {
