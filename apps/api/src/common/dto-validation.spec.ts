@@ -84,7 +84,7 @@ describe('admin DTOs', () => {
     await ok(A.PageQueryDto, { skip: 10 });
     expect(await bad(A.PageQueryDto, { skip: -1 })).toEqual(['skip']);
     expect(plainToInstance(A.UserSearchDto, { q: '  ali ' }).q).toBe('ali');
-    await ok(A.JobListQueryDto, { status: 'COMPLETED', skip: 0 });
+    await ok(A.JobListQueryDto, { status: 'COMPLETED', cursor: 'abc', delayed: 'true', q: 'ali' });
     expect(await bad(A.JobListQueryDto, { status: 'DONE' })).toEqual(['status']);
     await ok(A.IncidentQueryDto, { status: 'OPEN' });
     await ok(A.SetRolesDto, { roles: ['Support', 'Finance'] });

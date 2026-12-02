@@ -110,7 +110,7 @@ describe('Authorization (e2e)', () => {
       await http().get('/api/health').expect(200);
       await http().get('/api/service-catalog/categories').expect(200);
     });
-    it.each(['/api/users', '/api/workers', '/api/job-requests', '/api/disputes/all', '/api/conversations'])(
+    it.each(['/api/users', '/api/workers', '/api/job-requests', '/api/admin/v1/disputes', '/api/conversations'])(
       '%s needs a token',
       (path) => http().get(path).expect(401),
     );
@@ -246,8 +246,8 @@ describe('Authorization (e2e)', () => {
       const d = await http().post('/api/disputes').set(as('custA')).send({ jobRequestId: jobId, reason: 'Poor work' }).expect(201);
       await http().get(`/api/disputes/${d.body.id}`).set(as('custB')).expect(404);
       await http().get(`/api/disputes/${d.body.id}`).set(as('workW1')).expect(200);
-      await http().patch(`/api/disputes/${d.body.id}/resolve`).set(as('custA')).send({ status: 'RESOLVED' }).expect(403);
-      await http().patch(`/api/disputes/${d.body.id}/resolve`).set(as('admin')).send({ status: 'RESOLVED', resolution: 'Refunded' }).expect(200);
+      await http().patch(`/api/admin/v1/disputes/${d.body.id}/resolve`).set(as('custA')).send({ status: 'RESOLVED' }).expect(403);
+      await http().patch(`/api/admin/v1/disputes/${d.body.id}/resolve`).set(as('admin')).send({ status: 'RESOLVED', resolution: 'Refunded' }).expect(200);
       const audit = await prisma.auditLog.findFirst({ where: { entityType: 'Dispute', entityId: d.body.id, action: 'dispute.updated' } });
       expect(audit?.actorId).toBe(ids.admin);
     });

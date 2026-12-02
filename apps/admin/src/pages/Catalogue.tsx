@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { adminCatalog, listPriceBands, money, parseMajor, saveIssue, savePriceBand, updateCategoryContent, type AdminCategory, type AdminIssue } from '../api';
+import { addService, adminCatalog, createCategory, listPriceBands, money, parseMajor, saveIssue, savePriceBand, updateCategoryContent, updateService, type AdminCategory, type AdminIssue } from '../api';
 import { useLoad } from '../hooks';
 import { useStaff } from '../staff';
 import { errText, Failed, Loading, Section } from '../ui';
@@ -41,6 +41,53 @@ function IssueRow({ categoryId, issue, onSaved }: { categoryId: string; issue?: 
   );
 }
 
+function ServiceRow({ categoryId, service, onSaved }: { categoryId: string; service?: AdminCategory['services'][number]; onSaved: () => void }) {
+  const { can } = useStaff();
+  const [tr, setTr] = useState<Tr>(service?.translations ?? (service ? { en: { name: service.name } } : {}));
+  const [order, setOrder] = useState(String(service?.sortOrder ?? 0));
+  const [msg, setMsg] = useState<string | undefined>();
+  const save = async (extra: { isActive?: boolean } = {}) => {
+    const name = tr.en?.name?.trim() || service?.name;
+    if (!name) return setMsg('Needs an English name.');
+    if (!Number.isInteger(Number(order)) || Number(order) < 0) return setMsg('The order is a whole number.');
+    const body = { name, translations: tr, sortOrder: Number(order), ...extra };
+    try {
+      if (service) await updateService(service.id, body); else await addService(categoryId, body);
+      setMsg('Saved'); if (!service) { setTr({}); setOrder('0'); } onSaved();
+    } catch (e) { setMsg(errText(e)); }
+  };
+  return (
+    <div className="row-actions" style={{ alignItems: 'center', marginBottom: 8 }}>
+      <Names value={tr} onChange={setTr} />
+      <input className="reason-input" style={{ width: 70 }} inputMode="numeric" aria-label="Order" title="Order" value={order} onChange={(e) => setOrder(e.target.value)} />
+      {can('catalog.edit') ? <button className="btn btn-sm btn-primary" onClick={() => save()}>{service ? 'Save' : 'Add service'}</button> : null}
+      {can('catalog.edit') && service ? <button className="btn btn-sm btn-ghost" onClick={() => save({ isActive: !service.isActive })}>{service.isActive ? 'Hide' : 'Show'}</button> : null}
+      {service && !service.isActive ? <span className="text-muted">hidden</span> : null}
+      {msg ? <span className="text-muted">{msg}</span> : null}
+    </div>
+  );
+}
+
+function NewCategory({ onSaved }: { onSaved: () => void }) {
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [msg, setMsg] = useState<string | undefined>();
+  return (
+    <Section title="Add a category">
+      <form className="row-actions" onSubmit={async (e) => {
+        e.preventDefault();
+        if (name.trim().length < 2) return setMsg('Give it a name.');
+        try { await createCategory({ name: name.trim(), description: description.trim() || undefined }); setName(''); setDescription(''); setMsg('Added. Fill in its names and problems below.'); onSaved(); } catch (x) { setMsg(errText(x)); }
+      }}>
+        <input className="reason-input" placeholder="Name, e.g. PEST_CONTROL" aria-label="Category name" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="reason-input" style={{ flex: 1, minWidth: 200 }} placeholder="Description" aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <button className="btn btn-primary">Add category</button>
+        {msg ? <span className="text-muted">{msg}</span> : null}
+      </form>
+    </Section>
+  );
+}
+
 function CategoryEditor({ c, onSaved }: { c: AdminCategory; onSaved: () => void }) {
   const { can } = useStaff();
   const [tr, setTr] = useState<Tr>(c.translations ?? { en: { name: c.name } });
@@ -53,6 +100,9 @@ function CategoryEditor({ c, onSaved }: { c: AdminCategory; onSaved: () => void 
       {!c.isActive ? <p className="form-error">Hidden from customers and workers.</p> : null}
       <p className="text-muted">Name in each language</p>
       <div className="row-actions"><Names value={tr} onChange={setTr} />{can('catalog.edit') ? <button className="btn btn-sm btn-primary" onClick={() => save({ translations: tr })}>Save names</button> : null}{msg ? <span className="text-muted">{msg}</span> : null}</div>
+      <p className="text-muted" style={{ marginTop: 16 }}>Services</p>
+      {c.services.map((s) => <ServiceRow key={s.id} categoryId={c.id} service={s} onSaved={onSaved} />)}
+      {can('catalog.edit') ? <ServiceRow categoryId={c.id} onSaved={onSaved} /> : null}
       <p className="text-muted" style={{ marginTop: 16 }}>Common problems (what customers pick when they ask for help)</p>
       {c.issues.map((i) => <IssueRow key={i.id} categoryId={c.id} issue={i} onSaved={onSaved} />)}
       {can('catalog.edit') ? <IssueRow categoryId={c.id} onSaved={onSaved} /> : null}
@@ -102,6 +152,7 @@ function PriceBands({ cats }: { cats: AdminCategory[] }) {
 }
 
 export default function Catalogue() {
+  const { can } = useStaff();
   const { data, loading, error, reload } = useLoad(adminCatalog);
   if (loading && !data) return <Loading />;
   if (error && !data) return <Failed message={error} retry={reload} />;
@@ -109,6 +160,7 @@ export default function Catalogue() {
     <div className="page-container">
       <div className="page-header"><h1 className="page-title">Service catalogue</h1></div>
       {!data?.length ? <div className="state-box">The catalogue is empty. Run the catalogue seed (pnpm --filter @fixli/api db:seed:catalog).</div> : null}
+      {can('catalog.edit') ? <NewCategory onSaved={reload} /> : null}
       {data?.map((c) => <CategoryEditor key={c.id} c={c} onSaved={reload} />)}
       {data?.length ? <PriceBands cats={data} /> : null}
     </div>

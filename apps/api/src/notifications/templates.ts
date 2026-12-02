@@ -18,6 +18,8 @@ export type NotificationType =
   | 'job.no_one_available'
   | 'verification.approved'
   | 'verification.needs_fix'
+  | 'verification.expiring'
+  | 'verification.expired'
   | 'worker.activated'
   | 'chat.message'
   | 'job.en_route'
@@ -54,7 +56,8 @@ export type NotificationType =
   | 'project.cancelled'
   | 'project.disputed'
   | 'project.refunded'
-  | 'project.visit';
+  | 'project.visit'
+  | 'project.hidden';
 
 type Locale = 'en' | 'ur' | 'ar';
 export type Money = { minor: number; currency: string };
@@ -62,6 +65,7 @@ type P = Record<string, string | number | Money | undefined>;
 type T = (p: P) => { title: string; body: string };
 
 const en: Record<NotificationType, T> = {
+  'project.hidden': (p) => ({ title: 'Your project was hidden', body: `"${p.title}" is not shown to professionals. ${p.reason ?? ''}`.trim() }),
   'project.new': (p) => ({ title: 'New project near you', body: `${p.title}${p.area ? ` · ${p.area}` : ''}${p.distance ? ` · ${p.distance} km` : ''}. Send your price.` }),
   'project.bid': (p) => ({ title: 'You got a project price', body: `${p.worker} can do "${p.title}" for ${p.price}.` }),
   'project.awarded': (p) => ({ title: "You're hired!", body: `The customer chose your price for "${p.title}".` }),
@@ -110,11 +114,14 @@ const en: Record<NotificationType, T> = {
   'job.no_one_available': (p) => ({ title: 'Still looking', body: `No one is free for "${p.title}" right now. Your request stays open.` }),
   'verification.approved': (p) => ({ title: 'Document approved', body: `Your ${p.doc} was approved.` }),
   'verification.needs_fix': (p) => ({ title: 'Please fix a document', body: `Your ${p.doc} needs a new photo. ${p.reason ?? ''}`.trim() }),
+  'verification.expiring': (p) => ({ title: 'A document runs out soon', body: `Your ${p.doc} runs out within 30 days. Send a new photo in the app.` }),
+  'verification.expired': (p) => ({ title: 'A document has run out', body: `Your ${p.doc} has run out. Send a new photo in the app.` }),
   'worker.activated': () => ({ title: "You're approved!", body: 'Go online on the Today tab to start getting jobs.' }),
   'chat.message': (p) => ({ title: `New message from ${p.sender}`, body: 'Open Fixli to read it.' }),
 };
 
 const ur: Record<NotificationType, T> = {
+  'project.hidden': (p) => ({ title: 'آپ کا پروجیکٹ چھپا دیا گیا', body: `"${p.title}" ماہرین کو نہیں دکھایا جا رہا۔ ${p.reason ?? ''}`.trim() }),
   'project.new': (p) => ({ title: 'آپ کے قریب نیا پروجیکٹ', body: `${p.title}${p.area ? ` · ${p.area}` : ''}${p.distance ? ` · ${p.distance} کلومیٹر` : ''}۔ اپنی قیمت بھیجیں۔` }),
   'project.bid': (p) => ({ title: 'پروجیکٹ کی قیمت ملی', body: `${p.worker} "${p.title}" ${p.price} میں کر سکتے ہیں۔` }),
   'project.awarded': (p) => ({ title: 'آپ کو کام مل گیا!', body: `گاہک نے "${p.title}" کے لیے آپ کی قیمت منتخب کی۔` }),
@@ -163,11 +170,14 @@ const ur: Record<NotificationType, T> = {
   'job.no_one_available': (p) => ({ title: 'ابھی تلاش جاری ہے', body: `"${p.title}" کے لیے ابھی کوئی فارغ نہیں۔ آپ کی درخواست کھلی ہے۔` }),
   'verification.approved': (p) => ({ title: 'دستاویز منظور', body: `آپ کی ${p.doc} منظور ہو گئی۔` }),
   'verification.needs_fix': (p) => ({ title: 'دستاویز درست کریں', body: `آپ کی ${p.doc} کی نئی تصویر درکار ہے۔ ${p.reason ?? ''}`.trim() }),
+  'verification.expiring': (p) => ({ title: 'ایک دستاویز کی مدت ختم ہونے والی ہے', body: `آپ کی ${p.doc} کی مدت 30 دن میں ختم ہو جائے گی۔ ایپ میں نئی تصویر بھیجیں۔` }),
+  'verification.expired': (p) => ({ title: 'دستاویز کی مدت ختم ہو گئی', body: `آپ کی ${p.doc} کی مدت ختم ہو گئی ہے۔ ایپ میں نئی تصویر بھیجیں۔` }),
   'worker.activated': () => ({ title: 'آپ منظور ہو گئے!', body: 'کام لینے کے لیے "آج" والے حصے میں آن لائن ہو جائیں۔' }),
   'chat.message': (p) => ({ title: `${p.sender} کا نیا پیغام`, body: 'پڑھنے کے لیے Fixli کھولیں۔' }),
 };
 
 const ar: Record<NotificationType, T> = {
+  'project.hidden': (p) => ({ title: 'تم إخفاء مشروعك', body: `"${p.title}" لا يظهر للمهنيين. ${p.reason ?? ''}`.trim() }),
   'project.new': (p) => ({ title: 'مشروع جديد بالقرب منك', body: `${p.title}${p.area ? ` · ${p.area}` : ''}${p.distance ? ` · ${p.distance} كم` : ''}. أرسل سعرك.` }),
   'project.bid': (p) => ({ title: 'وصلك سعر للمشروع', body: `يمكن لـ ${p.worker} تنفيذ "${p.title}" مقابل ${p.price}.` }),
   'project.awarded': (p) => ({ title: 'تم اختيارك!', body: `اختار العميل سعرك لـ "${p.title}".` }),
@@ -216,6 +226,8 @@ const ar: Record<NotificationType, T> = {
   'job.no_one_available': (p) => ({ title: 'ما زلنا نبحث', body: `لا يوجد أحد متاح لـ "${p.title}" الآن. يبقى طلبك مفتوحاً.` }),
   'verification.approved': (p) => ({ title: 'تمت الموافقة على المستند', body: `تمت الموافقة على ${p.doc}.` }),
   'verification.needs_fix': (p) => ({ title: 'يرجى تصحيح مستند', body: `يحتاج ${p.doc} إلى صورة جديدة. ${p.reason ?? ''}`.trim() }),
+  'verification.expiring': (p) => ({ title: 'مستند يقترب من الانتهاء', body: `ينتهي ${p.doc} خلال 30 يومًا. أرسل صورة جديدة في التطبيق.` }),
+  'verification.expired': (p) => ({ title: 'انتهت صلاحية مستند', body: `انتهت صلاحية ${p.doc}. أرسل صورة جديدة في التطبيق.` }),
   'worker.activated': () => ({ title: 'تمت الموافقة عليك!', body: 'كن متصلاً من تبويب "اليوم" لتبدأ باستلام الأعمال.' }),
   'chat.message': (p) => ({ title: `رسالة جديدة من ${p.sender}`, body: 'افتح Fixli لقراءتها.' }),
 };

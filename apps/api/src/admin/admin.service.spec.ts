@@ -16,22 +16,46 @@ describe('masking', () => {
 describe('AdminService', () => {
   const prisma: any = {
     user: { findMany: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
-    jobRequest: { findMany: jest.fn() }, auditLog: { findMany: jest.fn() }, incident: { findMany: jest.fn() }, payment: { findMany: jest.fn() },
+    jobRequest: { findMany: jest.fn(), count: jest.fn() }, dispute: { findMany: jest.fn() }, auditLog: { findMany: jest.fn() }, incident: { findMany: jest.fn() }, payment: { findMany: jest.fn() },
     serviceCategory: { findMany: jest.fn() }, countryConfig: { findMany: jest.fn() }, review: { findMany: jest.fn() },
   };
   const audit = { record: jest.fn() };
   const sessions = { revokeAllExcept: jest.fn() };
-  const svc = new AdminService(prisma, audit as any, sessions as any);
+  const config = { get: jest.fn() };
+  const svc = new AdminService(prisma, audit as any, sessions as any, config as any);
   beforeEach(() => jest.resetAllMocks());
 
-  it('search needs two characters, matches phones by their last digits, and masks unless allowed', async () => {
-    expect(await svc.searchUsers('a', false)).toEqual([]);
-    prisma.user.findMany.mockResolvedValue([{ id: 'u', phone: '+923001234567', email: 'ali@x.com' }]);
-    const masked = await svc.searchUsers('0300 123 4567', false);
-    expect(masked[0].phone).toContain('•');
-    expect(prisma.user.findMany.mock.calls[0][0].where.OR.some((c: any) => c.phone)).toBe(true);
-    const full = await svc.searchUsers('ali', true);
-    expect(full[0].phone).toBe('+923001234567');
+  it('search matches phones by their last digits, pages, and masks unless allowed', async () => {
+    const row = (i: number) => ({ id: `u${i}`, phone: '+923001234567', email: 'ali@x.com' });
+    prisma.user.findMany.mockResolvedValue(Array.from({ length: 51 }, (_, i) => row(i)));
+    const masked = await svc.searchUsers({ q: '0300 123 4567', type: 'worker', status: 'ACTIVE' }, false);
+    expect(masked.items).toHaveLength(50);
+    expect(masked.nextCursor).toBe('u49');
+    expect(masked.items[0].phone).toContain('•');
+    const where = prisma.user.findMany.mock.calls[0][0].where;
+    expect(where).toMatchObject({ type: 'worker', status: 'ACTIVE' });
+    expect(where.OR.some((c: any) => c.phone)).toBe(true);
+    prisma.user.findMany.mockResolvedValue([row(1)]);
+    const full = await svc.searchUsers({ cursor: 'u49' }, true);
+    expect(full).toMatchObject({ nextCursor: null, items: [{ phone: '+923001234567' }] });
+    expect(prisma.user.findMany.mock.calls[1][0]).toMatchObject({ where: {}, cursor: { id: 'u49' }, skip: 1 });
+  });
+
+  it('overview: masked contact, money only for finance, never audited as a contact view', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'u', phone: '+923001234567', email: 'ali@x.com', worker: { ledgerBalance: 5, currency: 'PKR', balanceBlocked: false, verifications: [] } });
+    prisma.jobRequest.findMany.mockResolvedValue([]);
+    prisma.jobRequest.count.mockResolvedValue(0);
+    prisma.dispute.findMany.mockResolvedValue([]);
+    prisma.incident.findMany.mockResolvedValue([{ id: 'i', reporterId: 'u' }]);
+    prisma.auditLog.findMany.mockResolvedValue([]);
+    const o = await svc.userOverview('u', { finance: false });
+    expect(o.phone).toContain('•');
+    expect(o.worker!.money).toBeNull();
+    expect(o.incidents[0]).toEqual({ id: 'i', reportedByThem: true });
+    expect((await svc.userOverview('u', { finance: true })).worker!.money).toMatchObject({ ledgerBalance: 5 });
+    expect(audit.record).not.toHaveBeenCalled();
+    prisma.user.findUnique.mockResolvedValue(null);
+    await expect(svc.userOverview('x', { finance: true })).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('opening a user is audited; unknown user is 404', async () => {
@@ -53,16 +77,33 @@ describe('AdminService', () => {
   });
 
   it('job list hides location and masks phones unless allowed', async () => {
-    const job = { id: 'j', location: 'home', latitude: 1, longitude: 2, customer: { name: 'C', phone: '+923001234567' }, assignedWorker: { user: { name: 'W', phone: '+923007654321' } } };
+    const job = { id: 'j', location: 'home', latitude: 1, longitude: 2, customer: { id: 'c', name: 'C', phone: '+923001234567' }, assignedWorker: { id: 'w', user: { name: 'W', phone: '+923007654321' } } };
     prisma.jobRequest.findMany.mockResolvedValue([job, { id: 'k', customer: null, assignedWorker: null }]);
-    const masked: any[] = await svc.getJobsList('CREATED', 0, 10, false);
-    expect(masked[0]).toMatchObject({ location: null, latitude: null });
-    expect(masked[0].customer.phone).toContain('•');
-    expect(masked[0].assignedWorker.user.phone).toContain('•');
-    expect(masked[1].customer).toBeNull();
+    const masked: any = await svc.getJobsList({ status: 'CREATED' }, false);
+    expect(masked.items[0]).toMatchObject({ location: null, latitude: null });
+    expect(masked.items[0].customer.phone).toContain('•');
+    expect(masked.items[0].assignedWorker.user.phone).toContain('•');
+    expect(masked.items[1].customer).toBeNull();
     expect(prisma.jobRequest.findMany.mock.calls[0][0].where).toEqual({ status: 'CREATED' });
-    const full: any[] = await svc.getJobsList(undefined, 0, 10, true);
-    expect(full[0].location).toBe('home');
+    const full: any = await svc.getJobsList({ q: 'ali' }, true);
+    expect(full.items[0].location).toBe('home');
+    expect(prisma.jobRequest.findMany.mock.calls[1][0].where.OR).toHaveLength(3);
+  });
+
+  it('the delayed list keeps only late jobs and says why', async () => {
+    const now = new Date('2026-12-01T12:00:00Z');
+    const ago = (m: number) => new Date(now.getTime() - m * 60_000);
+    const base = { customer: null, assignedWorker: null, scheduledFrom: null, bookedAt: null, offers: [], events: [] };
+    prisma.jobRequest.findMany.mockResolvedValue([
+      { ...base, id: 'late', status: 'ACCEPTED', bookedAt: ago(45) },
+      { ...base, id: 'later', status: 'ACCEPTED', bookedAt: ago(500), scheduledFrom: new Date(now.getTime() + 3600_000) },
+      { ...base, id: 'road', status: 'EN_ROUTE', offers: [{ etaMinutes: 20 }], events: [{ toStatus: 'EN_ROUTE', createdAt: ago(31) }] },
+      { ...base, id: 'fine', status: 'EN_ROUTE', events: [{ toStatus: 'EN_ROUTE', createdAt: ago(31) }] },
+      { ...base, id: 'silent', status: 'AWAITING_CONFIRMATION', events: [{ toStatus: 'AWAITING_CONFIRMATION', createdAt: ago(25 * 60) }] },
+    ]);
+    const out: any = await svc.getJobsList({ delayed: true }, true, now);
+    expect(out.items.map((j: any) => [j.id, j.delay])).toEqual([['late', 'NOT_ON_THE_WAY'], ['road', 'ARRIVING_LATE'], ['silent', 'NOT_CONFIRMED']]);
+    expect(out.items[0]).not.toHaveProperty('events');
   });
 
   it('plain lists delegate', async () => {

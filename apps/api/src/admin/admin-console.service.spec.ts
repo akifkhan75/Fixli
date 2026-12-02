@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
-import { AdminConsoleService } from './admin-console.service';
+import { AdminConsoleService, incidentTimeline, projectTimeline } from './admin-console.service';
 
 /** A model whose every method is a jest.fn, created on first use. */
 const model = (): any => new Proxy({} as any, { get: (t, k: string) => (t[k] ??= jest.fn()) });
@@ -16,7 +16,7 @@ const db = (): any => {
 let db_: any;
 
 describe('AdminConsoleService', () => {
-  let prisma: any, audit: any, storage: any, jobs: any, ledger: any, countries: any, flags: any, users: any, svc: AdminConsoleService;
+  let prisma: any, audit: any, storage: any, jobs: any, ledger: any, countries: any, flags: any, users: any, events: any, svc: AdminConsoleService;
 
   beforeEach(() => {
     db_ = prisma = db();
@@ -28,7 +28,10 @@ describe('AdminConsoleService', () => {
     countries = { forWorker: jest.fn(async () => ({ currency: 'PKR' })), invalidate: jest.fn() };
     flags = { list: jest.fn(async () => ({})), get: jest.fn(async () => false), set: jest.fn() };
     users = { suspendUser: jest.fn(async () => ({ id: 'u1', status: 'SUSPENDED' })) };
-    svc = new AdminConsoleService(prisma, audit, storage, jobs, ledger, countries, flags, users);
+    events = { emit: jest.fn() };
+    svc = new AdminConsoleService(prisma, audit, storage, jobs, ledger, countries, flags, users, events);
+    prisma.auditLog.findMany.mockResolvedValue([]);
+    prisma.ledgerEntry.aggregate.mockResolvedValue({ _sum: { amount: 0 } });
   });
 
   it('me: roles become permissions', async () => {
@@ -171,11 +174,22 @@ describe('AdminConsoleService', () => {
     it('detail includes the reported person; 404 when missing', async () => {
       prisma.incident.findUnique.mockResolvedValue({ id: 'i', idempotencyKey: 'k', targetId: 't', notes: [] });
       prisma.user.findUnique.mockResolvedValue({ id: 't', name: 'T' });
-      const i = await svc.incident('i');
+      const staff = { id: 's', fullPii: false };
+      const i = await svc.incident('i', staff);
       expect(i).not.toHaveProperty('idempotencyKey');
       expect(i.target).toMatchObject({ id: 't' });
       prisma.incident.findUnique.mockResolvedValue(null);
-      await expect(svc.incident('x')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(svc.incident('x', staff)).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("the reporter's phone is masked without pii.view; a full view is audited", async () => {
+      prisma.incident.findUnique.mockResolvedValue({ id: 'i', targetId: null, notes: [], reporter: { id: 'r', phone: '+923001234567' } });
+      const masked = await svc.incident('i', { id: 's', fullPii: false });
+      expect(masked.reporter.phone).not.toContain('1234');
+      expect(audit.record).not.toHaveBeenCalled();
+      const full = await svc.incident('i', { id: 's', fullPii: true });
+      expect(full.reporter.phone).toBe('+923001234567');
+      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ actorId: 's', action: 'user.contact_viewed', entityId: 'r' }));
     });
 
     it('update: needs a change; writes status and note; audits', async () => {
@@ -187,6 +201,54 @@ describe('AdminConsoleService', () => {
       expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'incident.updated' }));
       prisma.incident.findUnique.mockResolvedValue(null);
       await expect(svc.updateIncident('x', 's', { note: 'n' } as any)).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('no-show and escalation', () => {
+    it('a no-show needs a booked, not-arrived job; it counts against the professional and is re-matched', async () => {
+      prisma.jobRequest.findUnique.mockResolvedValue({ assignedWorkerId: 'w', status: 'ARRIVED' });
+      await expect(svc.noShow('j', 's', 'never came')).rejects.toBeInstanceOf(ConflictException);
+      prisma.jobRequest.findUnique.mockResolvedValue({ assignedWorkerId: 'w', status: 'ACCEPTED' });
+      await svc.noShow('j', 's', 'never came');
+      expect(jobs.reassign).toHaveBeenCalledWith('j', { id: 's', type: 'admin' }, 'No-show: never came');
+      expect(prisma.worker.update).toHaveBeenCalledWith({ where: { id: 'w' }, data: { noShowCount: { increment: 1 } } });
+      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'job.no_show' }));
+    });
+
+    it('escalating raises the severity one step, notes why and alerts the safety team', async () => {
+      prisma.incident.findUnique.mockResolvedValue({ id: 'i', severity: 'MODERATE', status: 'OPEN', type: 'SOS', createdAt: new Date(), notes: [] });
+      await svc.escalateIncident('i', 's', 'they called again');
+      expect(prisma.incident.update).toHaveBeenCalledWith({ where: { id: 'i' }, data: { severity: 'PROPERTY_DAMAGE' } });
+      expect(prisma.incidentNote.create.mock.calls[0][0].data.text).toBe('Escalated: they called again');
+      expect(events.emit).toHaveBeenCalledWith('admin.incident_escalated', { incidentId: 'i', type: 'SOS' });
+      prisma.incident.findUnique.mockResolvedValue({ severity: 'MODERATE', status: 'RESOLVED' });
+      await expect(svc.escalateIncident('i', 's', 'x y z')).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('incidentTimeline puts the report, changes and notes in order', () => {
+      const at = (h: number) => new Date(2026, 0, 1, h);
+      const rows = incidentTimeline(at(1), [{ id: 'n', text: 'called', createdAt: at(3) }], [
+        { id: 'a', actorId: 's', action: 'incident.updated', before: { status: 'OPEN' }, after: { status: 'INVESTIGATING' }, createdAt: at(2) },
+        { id: 'b', actorId: 's', action: 'incident.updated', before: { status: 'INVESTIGATING' }, after: { status: 'INVESTIGATING', note: true }, createdAt: at(3) },
+        { id: 'c', actorId: 's', action: 'incident.escalated', before: { severity: 'MODERATE' }, after: { severity: 'PROPERTY_DAMAGE' }, createdAt: at(4) },
+      ]);
+      expect(rows.map((r) => r.what)).toEqual(['REPORTED', 'STATUS', 'NOTE', 'ESCALATED']);
+    });
+  });
+
+  describe('money Fixli owes, and project payments', () => {
+    it('balances asks for debts or credits', async () => {
+      await svc.balances('owed');
+      expect(prisma.worker.findMany.mock.calls.at(-1)[0].where).toEqual({ ledgerBalance: { lt: 0 } });
+      await svc.balances();
+      expect(prisma.worker.findMany.mock.calls.at(-1)[0].where).toEqual({ ledgerBalance: { gt: 0 } });
+    });
+
+    it('projectTimeline orders the dates a project and its stages keep', () => {
+      const at = (d: number) => new Date(2026, 0, d);
+      const rows = projectTimeline({ publishedAt: at(1), awardedAt: at(2), milestones: [{ id: 'm', title: 'Walls', submittedAt: at(4), startedAt: at(3) }] });
+      expect(rows.map((r) => r.what)).toEqual(['PUBLISHED', 'AWARDED', 'STAGE_STARTED', 'STAGE_SUBMITTED']);
+      expect(rows[2].detail).toBe('Walls');
     });
   });
 

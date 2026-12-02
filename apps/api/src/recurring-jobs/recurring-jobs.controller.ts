@@ -38,11 +38,19 @@ export class RecurringJobsController {
   cancelRecurringJob(@Param('id') id: string, @CurrentUser('id') userId: string) {
     return this.recurringJobsService.cancelRecurringJob(userId, id);
   }
+}
 
-  @Get('system/due')
-  @Roles('admin')
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequiresFeature('recurring_jobs')
+@Roles('admin')
+@Controller('admin/v1/recurring-jobs')
+export class AdminRecurringJobsController {
+  constructor(private readonly recurringJobsService: RecurringJobsService) {}
+
+  @Get('due')
   @RequirePermission('recurring.manage')
-  @ApiOperation({ summary: 'All due recurring jobs (admin/system)' })
+  @ApiOperation({ summary: 'Recurring jobs that are due now' })
   getDueJobs() {
     return this.recurringJobsService.getDueJobs();
   }

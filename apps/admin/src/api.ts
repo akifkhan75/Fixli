@@ -125,30 +125,47 @@ export async function logout() {
 export interface Stats { users: Record<string, number>; workers: Record<string, number>; jobs: Record<string, number>; openDisputes: number; pendingVerifications: number }
 export const getStats = () => request<Stats>('/admin/v1/stats');
 
-export interface CaseRow { id: string; type: string; status: string; createdAt: string; referenceMasked: string | null; worker: { id: string; activationStatus: string; user: { name: string; phone: string | null } } }
-export const listCases = (status = 'SUBMITTED') => request<{ items: CaseRow[]; nextCursor: string | null }>(`/admin/v1/verification-cases?status=${status}`);
+export interface CaseRow { id: string; type: string; status: string; createdAt: string; expiresAt: string | null; referenceMasked: string | null; worker: { id: string; activationStatus: string; user: { name: string; phone: string | null } } }
+export const listCases = (f: { status?: string; type?: string; expiring?: 'true'; cursor?: string }) => request<Paged<CaseRow>>(`/admin/v1/verification-cases?${qs(f)}`);
 export interface CaseDetail extends CaseRow { documents: { url: string }[]; worker: CaseRow['worker'] & { verifications: { id: string; type: string; status: string; reason: string | null }[] } }
 export const getCase = (id: string) => request<CaseDetail>(`/admin/v1/verification-cases/${id}`);
-export const decideCase = (id: string, decision: 'APPROVE' | 'REJECT' | 'NEEDS_INFO', reason?: string) =>
-  request<{ id: string; status: string }>(`/admin/v1/verification-cases/${id}/decision`, { method: 'POST', body: JSON.stringify({ decision, reason }) });
+/** The full ID number (permission verification.reveal). Every reveal is audited. */
+export const revealReference = (id: string) => request<{ id: string; reference: string }>(`/admin/v1/verification-cases/${id}/reveal-reference`, { method: 'POST' });
+export const decideCase = (id: string, decision: 'APPROVE' | 'REJECT' | 'NEEDS_INFO', reason?: string, expiresAt?: string) =>
+  request<{ id: string; status: string }>(`/admin/v1/verification-cases/${id}/decision`, { method: 'POST', body: JSON.stringify({ decision, reason, expiresAt }) });
 
 export interface DisputeRow { id: string; reason: string; description: string | null; status: string; resolution: string | null; createdAt: string; raisedBy: { name: string; type: string }; /** For a project dispute this describes the project. */ jobRequest: { id: string; customerName: string; status: string }; projectTitle?: string }
-export const listDisputes = () => request<DisputeRow[]>('/disputes/all');
-export const updateDispute = (id: string, status: string, resolution?: string) =>
-  request(`/disputes/${id}/resolve`, { method: 'PATCH', body: JSON.stringify({ status, resolution }) });
+export const listDisputes = (f: { status?: string; category?: string; kind?: string; cursor?: string }) => request<Paged<DisputeRow>>(`/admin/v1/disputes?${qs(f)}`);
 
 export interface Category { id: string; name: string; description: string | null; iconName: string | null; isActive: boolean; translations: Record<string, { name?: string }> | null; services: { id: string; name: string }[]; issues: { id: string; name: string }[] }
 export const listCategories = () => request<Category[]>('/service-catalog/categories');
 
 // ── Users ──────────────────────────────────────────────────
-export interface SearchUserRow { id: string; name: string; phone: string | null; email: string | null; type: string; status: string; createdAt: string; worker?: { activationStatus: string } }
-export const searchUsers = (q: string) => request<SearchUserRow[]>(`/admin/v1/users?q=${encodeURIComponent(q)}`);
+export interface SearchUserRow { id: string; name: string; phone: string | null; email: string | null; type: string; status: string; createdAt: string; worker?: { activationStatus: string } | null }
+export const searchUsers = (f: { q?: string; type?: string; status?: string; cursor?: string }) => request<Paged<SearchUserRow>>(`/admin/v1/users?${qs(f)}`);
 export const suspendUser = (id: string, reason: string) => request<{ status: string; cancelled: string[]; offersWithdrawn: number; activeBookings: { id: string; status: string; title: string | null }[] }>(`/admin/v1/users/${id}/suspend`, { method: 'POST', body: JSON.stringify({ reason }) });
+/** Full contact details (permission pii.view). Every call is audited. */
+export const revealContact = (id: string) => request<{ id: string; name: string; phone: string | null; email: string | null }>(`/admin/v1/users/${id}`);
+export interface UserOverview {
+  id: string; name: string; phone: string | null; email: string | null; type: string; status: string; createdAt: string; lastLoginAt: string | null;
+  worker: null | {
+    activationStatus: string; isVerified: boolean; rating: number | null; noShowCount: number;
+    verifications: { id: string; type: string; status: string; createdAt: string; expiresAt: string | null }[];
+    money: null | { ledgerBalance: number; currency: string; balanceBlocked: boolean };
+  };
+  jobCount: number;
+  jobs: { id: string; title: string | null; status: string; createdAt: string }[];
+  disputes: { id: string; reason: string; status: string; createdAt: string }[];
+  incidents: { id: string; type: string; kind: string | null; severity: string; status: string; createdAt: string; reportedByThem: boolean }[];
+  history: { id: string; action: string; actorId: string | null; after: { reason?: string } | null; createdAt: string }[];
+}
+export const getUserOverview = (id: string) => request<UserOverview>(`/admin/v1/users/${id}/overview`);
 
 // ── Jobs ───────────────────────────────────────────────────
-export interface AdminJobRow { id: string; status: string; createdAt: string; customerId: string; assignedWorkerId: string | null; category: { name: string } | null; customer: { name: string } | null; assignedWorker: { user: { name: string } } | null }
-export const listJobs = (status?: string, skip: number = 0) => request<AdminJobRow[]>(`/admin/v1/jobs?skip=${skip}${status ? `&status=${status}` : ''}`);
+export interface AdminJobRow { id: string; status: string; createdAt: string; customerId: string; assignedWorkerId: string | null; category: { name: string } | null; customer: { name: string } | null; assignedWorker: { user: { name: string } } | null; delay?: string }
+export const listJobs = (f: { status?: string; q?: string; delayed?: 'true'; cursor?: string }) => request<Paged<AdminJobRow>>(`/admin/v1/jobs?${qs(f)}`);
 export const adminCancelJob = (id: string, reason: string) => request<{ success: boolean }>(`/admin/v1/jobs/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) });
+export const noShowJob = (id: string, reason: string) => request(`/admin/v1/jobs/${id}/no-show`, { method: 'POST', body: JSON.stringify({ reason }) });
 
 // ── Ledger ─────────────────────────────────────────────────
 export interface LedgerRow { id: string; method: string; amount: number; currency: string; status: string; createdAt: string; jobRequest?: { id: string } }
@@ -171,6 +188,7 @@ export interface Dashboard {
   range: { from: string; to: string }; users: Record<string, number>; workersOnline: number; jobsNow: Record<string, number>;
   requests: number; booked: number; fillRate: number | null; medianMinutesToFirstOffer: number | null;
   cancellations: Record<string, number>; openDisputes: number; openIncidents: number;
+  platformRevenue: number; paymentFailures: { cardPayments: number; rejectedSettlements: number; disputedCash: number };
   gmv: { currency: string; amount: number; payments: number }[]; commissionOwed: { amount: number; workers: number }; commissionSettled: number;
 }
 export const getDashboard = (from?: string, to?: string) => request<Dashboard>(`/admin/v1/dashboard?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}`);
@@ -179,7 +197,8 @@ export interface Paged<T> { items: T[]; nextCursor: string | null }
 const qs = (o: Record<string, string | undefined>) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries(o)) if (v) p.set(k, v); return p.toString(); };
 
 export const getJobDetail = (id: string) => request<any>(`/admin/v1/jobs/${id}`);
-export const getTranscript = (id: string) => request<{ participants: { id: string; name: string; type: string }[]; messages: { id: string; senderId: string | null; text: string | null; imageUrl: string | null; isSystem: boolean; isFlagged: boolean; createdAt: string }[] }>(`/admin/v1/jobs/${id}/transcript`);
+export interface Transcript { participants: { id: string; name: string; type: string }[]; messages: { id: string; senderId: string | null; text: string | null; imageUrl: string | null; isSystem: boolean; isFlagged: boolean; createdAt: string }[] }
+export const getTranscript = (id: string) => request<Transcript>(`/admin/v1/jobs/${id}/transcript`);
 export const reassignJob = (id: string, reason: string) => request(`/admin/v1/jobs/${id}/reassign`, { method: 'POST', body: JSON.stringify({ reason }) });
 export const reactivateUser = (id: string, reason: string) => request(`/admin/v1/users/${id}/reactivate`, { method: 'POST', body: JSON.stringify({ reason }) });
 
@@ -192,14 +211,20 @@ export const resetStaff2fa = (id: string, reason: string) => request(`/admin/v1/
 export interface AuditRow { id: string; actorId: string | null; action: string; entityType: string; entityId: string | null; before: unknown; after: unknown; createdAt: string }
 export const getAudit = (f: { actorId?: string; entityType?: string; entityId?: string; action?: string; from?: string; to?: string; cursor?: string }) => request<Paged<AuditRow>>(`/admin/v1/audit?${qs(f)}`);
 
-export interface IncidentRow { id: string; type: string; kind: string | null; severity: string; status: string; description: string | null; createdAt: string; contactsAlertStatus: string | null; reporter: { id: string; name: string; type: string }; jobRequest: { id: string; title: string | null; status: string } | null }
+export interface IncidentRow { id: string; type: string; kind: string | null; severity: string; status: string; description: string | null; createdAt: string; contactsAlertStatus: string | null; latitude: number | null; longitude: number | null; reporter: { id: string; name: string; type: string }; jobRequest: { id: string; title: string | null; status: string } | null }
 export const listIncidents = (f: { status?: string; type?: string; cursor?: string }) => request<Paged<IncidentRow>>(`/admin/v1/safety/incidents?${qs(f)}`);
-export const getIncident = (id: string) => request<IncidentRow & { target: { id: string; name: string; type: string; status: string } | null; notes: { id: string; authorId: string; text: string; createdAt: string }[] }>(`/admin/v1/safety/incidents/${id}`);
+export const getIncident = (id: string) => request<Omit<IncidentRow, 'reporter'> & { timeline: { id: string; at: string; what: string; detail: string | null }[]; reporter: IncidentRow['reporter'] & { phone: string | null }; target: { id: string; name: string; type: string; status: string } | null; notes: { id: string; authorId: string; text: string; createdAt: string }[] }>(`/admin/v1/safety/incidents/${id}`);
+export const escalateIncident = (id: string, reason: string) => request(`/admin/v1/safety/incidents/${id}/escalate`, { method: 'POST', body: JSON.stringify({ reason }) });
 export const updateIncident = (id: string, body: { status?: string; note?: string }) => request(`/admin/v1/safety/incidents/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 
 export const listPaymentsFiltered = (f: { status?: string; cursor?: string }) => request<Paged<any>>(`/admin/v1/finance/payments?${qs(f)}`);
 export interface BalanceRow { id: string; ledgerBalance: number; owedSince: string | null; balanceBlocked: boolean; currency: string; user: { name: string } }
-export const listBalances = () => request<BalanceRow[]>('/admin/v1/finance/balances');
+export const listBalances = (direction: 'owes' | 'owed' = 'owes') => request<BalanceRow[]>(`/admin/v1/finance/balances?direction=${direction}`);
+export interface ProjectPaymentRow {
+  id: string; method: string; amount: number; currency: string; status: string; commission: number | null; createdAt: string; workerName: string | null;
+  milestone: { id: string; title: string; status: string; project: { id: string; title: string; customer: { name: string } } };
+}
+export const listProjectPayments = (f: { status?: string; cursor?: string }) => request<Paged<ProjectPaymentRow>>(`/admin/v1/finance/project-payments?${qs(f)}`);
 export const workerLedger = (id: string) => request<any[]>(`/admin/v1/finance/workers/${id}/ledger`);
 export const adjustLedger = (id: string, amount: number, note: string, idempotencyKey: string) => request(`/admin/v1/finance/workers/${id}/adjustments`, { method: 'POST', body: JSON.stringify({ amount, note, idempotencyKey }) });
 export interface SettlementRow { id: string; workerId: string; amount: number; currency: string; rail: string; reference: string; status: string; createdAt: string; worker: { ledgerBalance: number; user: { name: string } } }
@@ -207,14 +232,15 @@ export const listSettlements = (status = 'PENDING') => request<SettlementRow[]>(
 export const decideSettlement = (id: string, approve: boolean, note?: string) => request(`/admin/v1/settlements/${id}/${approve ? 'confirm' : 'reject'}`, { method: 'POST', body: JSON.stringify(note ? { note } : {}) });
 
 export const getDisputeDetail = (id: string) => request<any>(`/admin/v1/disputes/${id}`);
+export const getDisputeTranscript = (id: string) => request<Transcript>(`/admin/v1/disputes/${id}/transcript`);
 export const resolveDispute = (id: string, body: { status: string; resolution?: string; paymentOutcome?: 'CONFIRM' | 'VOID'; stageOutcome?: 'RELEASE' | 'REFUND' | 'RESUME'; ledgerAdjustment?: { amount: number; note: string } }) =>
-  request(`/disputes/${id}/resolve`, { method: 'PATCH', body: JSON.stringify(body) });
+  request(`/admin/v1/disputes/${id}/resolve`, { method: 'PATCH', body: JSON.stringify(body) });
 
 export const reviewQueue = (hidden = false) => request<any[]>(`/admin/v1/moderation/reviews${hidden ? '?hidden=true' : ''}`);
 export const moderateReview = (id: string, action: 'HIDE' | 'RESTORE' | 'DISMISS', note?: string) => request(`/admin/v1/moderation/reviews/${id}`, { method: 'POST', body: JSON.stringify({ action, note }) });
 
 export interface AdminIssue { id: string; code: string; name: string; translations: Record<string, { name?: string }> | null; isActive: boolean }
-export interface AdminCategory { id: string; name: string; isActive: boolean; sortOrder: number; translations: Record<string, { name?: string }> | null; services: { id: string; name: string; isActive: boolean }[]; issues: AdminIssue[] }
+export interface AdminCategory { id: string; name: string; isActive: boolean; sortOrder: number; translations: Record<string, { name?: string }> | null; services: { id: string; name: string; isActive: boolean; sortOrder: number; description: string | null; translations: Record<string, { name?: string }> | null }[]; issues: AdminIssue[] }
 export const adminCatalog = () => request<AdminCategory[]>('/admin/v1/catalog/categories');
 export const updateCategoryContent = (id: string, body: { translations?: Record<string, { name?: string }>; isActive?: boolean; sortOrder?: number }) => request(`/admin/v1/catalog/categories/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 export const saveIssue = (categoryId: string, body: { code: string; name: string; translations?: Record<string, { name?: string }>; isActive?: boolean }) => request(`/admin/v1/catalog/categories/${categoryId}/issues`, { method: 'PUT', body: JSON.stringify(body) });
@@ -241,3 +267,39 @@ export const setFlag = (key: string, value: boolean) => request(`/admin/v1/confi
 export const toMajor = (minor: number) => (minor / 100).toLocaleString('en-PK', { maximumFractionDigits: 2 });
 export const money = (minor: number, currency = 'PKR') => `${currency} ${toMajor(minor)}`;
 export const parseMajor = (s: string): number | null => { const v = Number(String(s).replace(/,/g, '')); return Number.isFinite(v) ? Math.round(v * 100) : null; };
+
+export const createCategory = (body: { name: string; description?: string }) => request('/admin/v1/catalog/categories', { method: 'POST', body: JSON.stringify(body) });
+export const addService = (categoryId: string, body: { name: string; translations?: Record<string, { name?: string }>; sortOrder?: number }) => request(`/admin/v1/catalog/categories/${categoryId}/services`, { method: 'POST', body: JSON.stringify(body) });
+export const updateService = (id: string, body: { name?: string; translations?: Record<string, { name?: string }>; sortOrder?: number; isActive?: boolean }) => request(`/admin/v1/catalog/services/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+
+export interface CountryItem { code: string; name: string; enabled: boolean }
+export const listCountries = () => request<CountryItem[]>('/config/countries');
+
+export interface Health { status: 'ok' | 'degraded' | 'down'; checks: Record<string, { ok: boolean; detail?: string }> }
+/** Readiness answers 503 with the same body when the database is down. */
+export async function getHealth(): Promise<Health> {
+  const res = await fetch(`${BASE}/health/ready`);
+  const body = await res.json().catch(() => null);
+  if (!body?.checks) throw new ApiError('The health check did not answer', res.status);
+  return body;
+}
+
+export interface DueRecurringJob { id: string; nextExecutionDate: string; frequency?: string; service: { name: string } | null; property: { id: string; userId: string } }
+export const listDueRecurring = () => request<DueRecurringJob[]>('/admin/v1/recurring-jobs/due');
+
+// ── Projects ───────────────────────────────────────────────
+export interface ProjectRow {
+  id: string; title: string; status: string; paymentMode: string; currency: string; agreedAmount: number | null; city: string | null; area: string | null; createdAt: string; hiddenAt: string | null;
+  customer: { name: string }; awardedWorker: { user: { name: string } } | null; category: { name: string }; _count: { bids: number; disputes: number };
+}
+export const listProjects = (f: { status?: string; hidden?: 'true'; q?: string; cursor?: string }) => request<Paged<ProjectRow>>(`/admin/v1/projects?${qs(f)}`);
+export interface ProjectDetail extends Omit<ProjectRow, '_count' | 'awardedWorker'> {
+  description: string; workType: string; propertyType: string; budgetMin: number | null; budgetMax: number | null; photos: string[]; cancelReason: string | null; hiddenReason: string | null;
+  customer: { id: string; name: string }; awardedWorker: { id: string; user: { name: string } } | null;
+  milestones: { id: string; title: string; amount: number; status: string; submittedNote: string | null; payments: { id: string; method: string; status: string; amount: number; commission: number | null }[] }[];
+  bids: { id: string; totalAmount: number; durationDays: number; status: string; note: string | null; worker: { user: { name: string } } }[];
+  disputes: { id: string; reason: string; status: string; createdAt: string }[];
+}
+export const getProject = (id: string) => request<ProjectDetail>(`/admin/v1/projects/${id}`);
+export const getProjectTranscript = (id: string) => request<Transcript>(`/admin/v1/projects/${id}/transcript`);
+export const projectAction = (id: string, action: 'cancel' | 'hide' | 'unhide', reason: string) => request(`/admin/v1/projects/${id}/${action}`, { method: 'POST', body: JSON.stringify({ reason }) });

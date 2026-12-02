@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getCountryConfig, listFlags, money, parseMajor, saveCountryConfig, setFlag, type CountryConfig } from '../api';
+import { getCountryConfig, listCountries, listFlags, money, parseMajor, saveCountryConfig, setFlag, type CountryConfig } from '../api';
+import { useDialog } from '../dialog';
 import { useLoad } from '../hooks';
 import { useStaff } from '../staff';
 import { errText, Failed, Loading, Section, when } from '../ui';
@@ -18,6 +19,7 @@ const toDraft = (c: CountryConfig): Draft => ({
 
 function Country({ code }: { code: string }) {
   const { can } = useStaff();
+  const dialog = useDialog();
   const editable = can('config.edit');
   const { data: c, loading, error, reload } = useLoad(() => getCountryConfig(code), [code]);
   const [d, setD] = useState<Draft | null>(null);
@@ -35,7 +37,7 @@ function Country({ code }: { code: string }) {
     const [minMinor, maxMinor, softMinor, hardMinor] = nums as number[];
     if (minMinor > maxMinor) return setMsg({ ok: false, text: 'The lowest commission is above the highest.' });
     if (softMinor >= hardMinor) return setMsg({ ok: false, text: 'The warning amount must be below the blocking amount.' });
-    if (!window.confirm(`Save new ${code} settings? This changes commission and limits for every new job.`)) return;
+    if (!(await dialog.confirm({ title: `Save new ${code} settings?`, body: 'This changes commission and limits for every new job.', confirmLabel: 'Save' }))) return;
     setBusy(true); setMsg(null);
     try {
       await saveCountryConfig(code, {
@@ -93,6 +95,7 @@ function Country({ code }: { code: string }) {
 
 function Flags() {
   const { can } = useStaff();
+  const dialog = useDialog();
   const { data, loading, error, reload } = useLoad(listFlags);
   if (loading && !data) return <Loading />;
   if (error && !data) return <Failed message={error} retry={reload} />;
@@ -103,7 +106,7 @@ function Flags() {
           <tr key={f.key}>
             <td className="mono"><code>{f.key}</code><div className="text-muted" style={{ fontFamily: 'inherit' }}>{f.description}</div></td>
             <td>{f.value ? 'On' : 'Off'}{!f.setByStaff ? <span className="text-muted"> (default)</span> : null}</td>
-            <td>{can('config.edit') ? <button className="btn btn-sm btn-ghost" onClick={async () => { if (!window.confirm(`Turn ${f.key} ${f.value ? 'off' : 'on'}? It takes effect within a minute.`)) return; try { await setFlag(f.key, !f.value); await reload(); } catch (e) { window.alert(errText(e)); } }}>Turn {f.value ? 'off' : 'on'}</button> : null}</td>
+            <td>{can('config.edit') ? <button className="btn btn-sm btn-ghost" onClick={async () => { if (!(await dialog.confirm({ title: `Turn ${f.key} ${f.value ? 'off' : 'on'}?`, body: 'It takes effect within a minute.' }))) return; try { await setFlag(f.key, !f.value); await reload(); } catch (e) { await dialog.notice({ title: 'That did not work', body: errText(e) }); } }}>Turn {f.value ? 'off' : 'on'}</button> : null}</td>
           </tr>
         ))}</tbody>
       </table>
@@ -112,10 +115,17 @@ function Flags() {
 }
 
 export default function Settings() {
+  const countries = useLoad(listCountries);
+  const open = countries.data?.filter((c) => c.enabled) ?? [];
+  const [picked, setPicked] = useState('');
+  const code = picked || open[0]?.code;
   return (
     <div className="page-container">
-      <div className="page-header"><h1 className="page-title">Settings</h1></div>
-      <Country code="PK" />
+      <div className="page-header">
+        <h1 className="page-title">Settings</h1>
+        {open.length > 1 ? <select value={code} onChange={(e) => setPicked(e.target.value)} aria-label="Country">{open.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select> : null}
+      </div>
+      {countries.error && !countries.data ? <Failed message={countries.error} retry={countries.reload} /> : code ? <Country key={code} code={code} /> : <Loading />}
       <Flags />
     </div>
   );

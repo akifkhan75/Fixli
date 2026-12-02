@@ -47,6 +47,28 @@ test('staff approve a professional, resolve a dispute, and both show up in the a
   await expect(page.getByRole('cell', { name: 'dispute.updated' }).first()).toBeVisible();
 });
 
+test('staff actions ask in a dialog, which can be cancelled', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Email').fill(ADMIN.email);
+  await page.getByLabel('Password').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: 'Users' }).click();
+  await page.getByRole('combobox', { name: 'Type' }).selectOption('customer');
+  await page.getByRole('button', { name: 'Maestro Customer' }).click();
+  await page.getByRole('button', { name: 'Suspend' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Suspend' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('suspended', { exact: true })).toHaveCount(0);
+  for (const name of ['Jobs', 'Projects', 'Safety', 'Dashboard', 'Service catalogue', 'Settings', 'Recurring jobs', 'Finance']) {
+    await page.getByRole('link', { name, exact: true }).click();
+    await expect(page.locator('.page-title')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(name === 'Recurring jobs' ? 1 : 0);
+  }
+});
+
 test('a menu link a role does not have is not offered (Finance cannot see documents)', async ({ page, request }) => {
   // Staff with only the Finance role.
   const api = process.env.API_URL ?? 'http://localhost:3002/api';

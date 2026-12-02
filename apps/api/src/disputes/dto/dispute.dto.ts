@@ -25,6 +25,21 @@ export class CreateDisputeDto {
   evidenceUploadIds?: string[];
 }
 
+export const DISPUTE_STATUSES = ['OPEN', 'IN_REVIEW', 'APPEALED', 'RESOLVED', 'CLOSED'] as const;
+
+export class DisputeListQuery {
+  /** One status, or OPEN_ALL for everything still to be decided. */
+  @IsOptional() @IsIn([...DISPUTE_STATUSES, 'OPEN_ALL']) status?: string;
+  @IsOptional() @IsIn(DISPUTE_CATEGORIES) category?: (typeof DISPUTE_CATEGORIES)[number];
+  @IsOptional() @IsIn(['job', 'project']) kind?: 'job' | 'project';
+  @IsOptional() @IsString() @MaxLength(64) cursor?: string;
+}
+
+export class AppealDto {
+  @IsString() @MinLength(10) @MaxLength(2000)
+  reason: string;
+}
+
 export class LedgerAdjustmentDto {
   /** Change in what the worker owes, minor units (+ more, − less). Needs finance.adjust. */
   @IsInt() @Min(-100_000_000) @Max(100_000_000)

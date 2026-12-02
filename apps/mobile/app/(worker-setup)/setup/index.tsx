@@ -54,7 +54,7 @@ export default function SetupScreen() {
 
   const steps = STEPS();
   const locked = me.activationStatus === 'PENDING_REVIEW' || me.activationStatus === 'ACTIVE';
-  const rejectedDoc = me.verifications.find((v) => v.status === 'REJECTED' || v.status === 'NEEDS_INFO');
+  const rejectedDoc = me.verifications.find((v) => v.status === 'REJECTED' || v.status === 'NEEDS_INFO' || v.status === 'EXPIRED');
   const next = steps.find((s) => !me.onboarding.steps[s.id]);
   const done = steps.filter((s) => me.onboarding.steps[s.id]).length;
 

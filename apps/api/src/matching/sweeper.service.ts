@@ -4,6 +4,7 @@ import { PrismaService } from '../database/prisma.service';
 import { MatchingService } from './matching.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { LeaseService } from '../common/lease/lease.service';
+import { OPEN_DISPUTE_STATUSES } from '../disputes/dispute-status';
 
 const LEASE = 'sweeper'; // one sweeper at a time across all API instances
 const LEASE_MS = 5 * 60_000; // a crashed runner's lease lapses after this
@@ -82,7 +83,7 @@ export class SweeperService implements OnModuleInit, OnModuleDestroy {
             status: { in: ['COMPLETED', 'CANCELLED'] },
             updatedAt: { lte: cutoff },
             // A problem is being looked at: both sides may still need to talk.
-            disputes: { none: { status: { in: ['OPEN', 'IN_REVIEW'] } } },
+            disputes: { none: { status: { in: OPEN_DISPUTE_STATUSES } } },
           }
         },
         data: { isReadOnly: true, closedAt: now }

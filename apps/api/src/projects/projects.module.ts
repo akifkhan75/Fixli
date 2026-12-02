@@ -22,6 +22,6 @@ export function createCardGateway(config: ConfigService): CardGateway {
     { provide: CARD_GATEWAY, inject: [ConfigService], useFactory: createCardGateway },
     ProjectsService, MilestonesService, ProjectMatchingService, ProjectsSweeper,
   ],
-  exports: [ProjectsService, MilestonesService, ProjectsSweeper],
+  exports: [ProjectsService, MilestonesService, ProjectMatchingService, ProjectsSweeper],
 })
 export class ProjectsModule {}

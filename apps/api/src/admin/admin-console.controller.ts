@@ -1,13 +1,17 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
-import { RequirePermission } from '../common/auth/permissions';
+import { hasPermission, RequirePermission } from '../common/auth/permissions';
 import { AdminConsoleService } from './admin-console.service';
 import {
   AdjustmentDto, AuditQuery, CountryConfigDto, CreateStaffDto, FlagDto, IncidentListQuery, IncidentUpdateDto, IssueDto,
-  ModerateReviewDto, PaymentQuery, PriceBandDto, RangeQuery, ReasonDto, UpdateCategoryContentDto,
+  ModerateReviewDto, PaymentQuery, PriceBandDto, ProjectPaymentQuery, RangeQuery, ReasonDto, UpdateCategoryContentDto,
+  BalanceQuery,
 } from './dto/console.dto';
+
+/** PermissionsGuard puts the caller's roles on the request. */
+const viewer = (id: string, req: { adminRoles?: string[] }) => ({ id, fullPii: hasPermission(req.adminRoles, 'pii.view') });
 
 /** Staff portal pages (doc 27 F6). One permission per route; changes are audited in the service. */
 @ApiTags('admin')
@@ -43,6 +47,12 @@ export class AdminConsoleController {
   @ApiOperation({ summary: "Take a booked job back from a worker who can't come, and find someone else" })
   reassign(@Param('id') id: string, @CurrentUser('id') staffId: string, @Body() dto: ReasonDto) { return this.c.reassignJob(id, staffId, dto.reason); }
 
+  @Post('jobs/:id/no-show')
+  @HttpCode(200)
+  @RequirePermission('jobs.manage')
+  @ApiOperation({ summary: "The professional didn't come: record it and find someone else" })
+  noShow(@Param('id') id: string, @CurrentUser('id') staffId: string, @Body() dto: ReasonDto) { return this.c.noShow(id, staffId, dto.reason); }
+
   // users & staff
   @Post('users/:id/reactivate')
   @HttpCode(200)
@@ -66,11 +76,17 @@ export class AdminConsoleController {
 
   @Get('safety/incidents/:id')
   @RequirePermission('safety.read')
-  incident(@Param('id') id: string) { return this.c.incident(id); }
+  incident(@Param('id') id: string, @CurrentUser('id') staffId: string, @Req() req: any) { return this.c.incident(id, viewer(staffId, req)); }
 
   @Patch('safety/incidents/:id')
   @RequirePermission('safety.manage')
   updateIncident(@Param('id') id: string, @CurrentUser('id') staffId: string, @Body() dto: IncidentUpdateDto) { return this.c.updateIncident(id, staffId, dto); }
+
+  @Post('safety/incidents/:id/escalate')
+  @HttpCode(200)
+  @RequirePermission('safety.manage')
+  @ApiOperation({ summary: 'Raise an incident one severity step and alert the safety team' })
+  escalate(@Param('id') id: string, @CurrentUser('id') staffId: string, @Body() dto: ReasonDto) { return this.c.escalateIncident(id, staffId, dto.reason); }
 
   // finance
   @Get('finance/payments')
@@ -79,8 +95,13 @@ export class AdminConsoleController {
 
   @Get('finance/balances')
   @RequirePermission('finance.read')
-  @ApiOperation({ summary: 'Workers who owe commission, largest first' })
-  balances() { return this.c.balances(); }
+  @ApiOperation({ summary: 'Workers who owe commission, or (direction=owed) whom Fixli owes; largest first' })
+  balances(@Query() q: BalanceQuery) { return this.c.balances(q.direction); }
+
+  @Get('finance/project-payments')
+  @RequirePermission('finance.read')
+  @ApiOperation({ summary: 'Project stage payments (card money held by Fixli, and direct payments)' })
+  projectPayments(@Query() q: ProjectPaymentQuery) { return this.c.projectPayments(q); }
 
   @Get('finance/workers/:id/ledger')
   @RequirePermission('finance.read')
@@ -92,8 +113,13 @@ export class AdminConsoleController {
 
   @Get('disputes/:id')
   @RequirePermission('disputes.read')
-  @ApiOperation({ summary: 'A dispute with evidence links, payment and job' })
+  @ApiOperation({ summary: 'A dispute with evidence links, payment, job or project, and timeline' })
   dispute(@Param('id') id: string) { return this.c.disputeDetail(id); }
+
+  @Get('disputes/:id/transcript')
+  @RequirePermission('chat.read')
+  @ApiOperation({ summary: 'The chat behind a dispute, job or project (audited)' })
+  disputeTranscript(@Param('id') id: string, @CurrentUser('id') staffId: string) { return this.c.disputeTranscript(id, staffId); }
 
   // reviews
   @Get('moderation/reviews')

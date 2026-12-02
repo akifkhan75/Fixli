@@ -67,6 +67,8 @@ enum VerificationCaseStatus {
   APPROVED
   REJECTED
   NEEDS_INFO
+  /// Approved once, past its expiry date
+  EXPIRED
 }
 
 enum UploadPurpose {
@@ -233,6 +235,8 @@ model Worker {
   isOnline             Boolean          @default(false)
   /// What this worker owes Fixli in commission (minor units, >= 0 in normal use).
   ledgerBalance        Int              @default(0)
+  /// Bookings staff took back because the professional did not come
+  noShowCount          Int              @default(0)
   /// When the balance last went from zero to owing (for the maxDaysOwed limit).
   owedSince            DateTime?
   /// Over the hard limit or owing too long: no new requests or offers until settled.
@@ -314,23 +318,26 @@ model PortfolioItem {
 }
 
 model VerificationCase {
-  id           String                 @id @default(cuid())
-  workerId     String
-  worker       Worker                 @relation(fields: [workerId], references: [id], onDelete: Cascade)
-  type         VerificationType
-  status       VerificationCaseStatus @default(SUBMITTED)
+  id               String                 @id @default(cuid())
+  workerId         String
+  worker           Worker                 @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  type             VerificationType
+  status           VerificationCaseStatus @default(SUBMITTED)
   /// Private object-storage keys; only the worker and admins can read them (signed URLs).
-  documentKeys String[]
+  documentKeys     String[]
   /// ID number etc. entered by the worker, shown to the reviewer. Stored masked in the UI.
-  reference    String?
-  reviewerId   String?
-  reviewedAt   DateTime?
-  reason       String?
-  expiresAt    DateTime?
-  createdAt    DateTime               @default(now())
+  reference        String?
+  reviewerId       String?
+  reviewedAt       DateTime?
+  reason           String?
+  expiresAt        DateTime?
+  /// When the worker was told this document runs out soon
+  expiryNotifiedAt DateTime?
+  createdAt        DateTime               @default(now())
 
   @@index([workerId, type])
   @@index([status, createdAt])
+  @@index([status, expiresAt])
 }
 
 model Upload {
@@ -646,27 +653,32 @@ model Settlement {
 
 /// About a job or a project milestone: exactly one of jobRequestId / projectId is set.
 model Dispute {
-  id           String      @id @default(cuid())
-  jobRequestId String?
-  jobRequest   JobRequest? @relation(fields: [jobRequestId], references: [id], onDelete: Cascade)
-  projectId    String?
-  project      Project?    @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  milestoneId  String?
-  raisedById   String
-  raisedBy     User        @relation("DisputesRaised", fields: [raisedById], references: [id])
-  category     String      @default("OTHER")
-  reason       String
-  description  String?
-  amountHeld   Int?
-  evidenceKeys String[]
+  id                String      @id @default(cuid())
+  jobRequestId      String?
+  jobRequest        JobRequest? @relation(fields: [jobRequestId], references: [id], onDelete: Cascade)
+  projectId         String?
+  project           Project?    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  milestoneId       String?
+  raisedById        String
+  raisedBy          User        @relation("DisputesRaised", fields: [raisedById], references: [id])
+  category          String      @default("OTHER")
+  reason            String
+  description       String?
+  amountHeld        Int?
+  evidenceKeys      String[]
   /// Set when the dispute is about a cash payment ("I didn't pay that").
-  paymentId    String?
-  status       String      @default("OPEN") // OPEN, IN_REVIEW, RESOLVED, CLOSED
-  resolution   String?
-  resolvedById String?
-  resolvedAt   DateTime?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  paymentId         String?
+  status            String      @default("OPEN") // OPEN, IN_REVIEW, RESOLVED, CLOSED, APPEALED
+  resolution        String?
+  resolvedById      String?
+  resolvedAt        DateTime?
+  /// One appeal per dispute; whoever decided it first may not decide the appeal.
+  appealedAt        DateTime?
+  appealedById      String?
+  appealReason      String?
+  firstResolvedById String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
   @@index([projectId])
   @@index([jobRequestId, status])
@@ -1203,6 +1215,9 @@ model Project {
   awardedBidId        String?
   agreedAmount        Int?
   idempotencyKey      String?
+  /// Hidden from professionals by staff (moderation)
+  hiddenAt            DateTime?
+  hiddenReason        String?
   publishedAt         DateTime?
   awardedAt           DateTime?
   completedAt         DateTime?

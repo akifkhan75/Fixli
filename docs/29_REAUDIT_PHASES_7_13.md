@@ -161,3 +161,40 @@
 - Run the load test against staging at the real infrastructure size.
 - Store screenshots (English and Urdu), listings, and the data-safety forms from `docs/store/data-safety.md`.
 - Dev builds must be rebuilt (the new connectivity library is native).
+
+## 5. Web and admin audit (2026-12-01)
+
+An audit of the website and staff portal against the docs found that doc 12 is only partly built and that four things described in docs 27 and 30 were not in the code. The plan to close all of it has phases A (these corrections) to H.
+
+**Phase A, done 2026-12-01**
+
+| Finding | Now |
+|---|---|
+| "Reveal ID number" button described in doc 27 R4 did not exist | On the verification case (permission `verification.reveal`); hidden again after a minute |
+| Safety page had no reporter phone or location | Both shown; full phone needs `pii.view` and the view is audited; map address from `VITE_MAP_URL` |
+| Dispute view had no timeline or chat | Job events or project stage dates, chat (`chat.read`, audited), link to the job |
+| Finance could not see whom Fixli owes, or project payments | "What Fixli owes" and "Project payments" tabs |
+| Privacy Policy and Terms said cash only, nothing held | Rewritten for projects (English and Urdu, delete-account page, data-safety answers). **Counsel must review the new money wording** |
+| An admin build without `VITE_API_URL` succeeded but contained no app | The build now stops with a message |
+
+Checked: 714 API unit tests (78 % lines), 248 API e2e on a real Postgres and Redis, 6 website tests, the 3 admin browser tests, and a browser walk of the new screens.
+
+**Phase B, done 2026-12-01: the console for things that already existed**
+
+| Area | Now |
+|---|---|
+| Jobs | Paging, search, a "Delayed" view (`DELAY_NOT_STARTED_MINUTES`, 1.5 × promised arrival, `DELAY_CONFIRM_HOURS`), no-show (counted on the professional), audited phone reveal |
+| Users | Paged and filtered list; a person's documents, jobs, disputes, incidents, money (finance staff) and suspension history |
+| Verification | Filters; expiry dates (required for licence and insurance), warning 30 days before, automatic expiry (removes the badge for ID or selfie until a new copy is approved; **does not stop the professional taking jobs**: owner decision); the phone app asks for a new photo |
+| Disputes | Filtered, paged queue (the 200 cap is gone); one appeal per dispute, by either side, within `DISPUTE_APPEAL_DAYS`, decided by a different staff member (money is corrected with a ledger adjustment). **Known gap:** the app offers it in "My reports", which lists only your own reports, so the other side can appeal through the API only |
+| Safety | Escalate (one severity step, live alert) and a timeline |
+| Projects | New staff page: list, detail, chat, hide/show, cancel (same money rules). Permissions `projects.read`, `projects.manage` |
+| Catalogue, Settings | Create categories, add/edit/hide services; country picker |
+| Other | Recurring-jobs page, platform revenue, payment failures and system health on the dashboard, proper dialogs instead of browser pop-ups |
+| Routes | Staff dispute, catalogue and recurring-job routes moved under `/admin/v1` (old ones removed). `GET /users` still sits outside it |
+
+Not in Phase B: partial card refunds and payouts (Phase C); today a partial cash correction is the ledger adjustment on the dispute.
+
+Deploy: apply migration `20261201000000_console_completion`; new variables in `.env.example`; the API and the console must be released together (list responses are now paged).
+
+**Still open:** phases C to H (finance, flag targeting, marketplace controls, AI operations, website, visual pass).

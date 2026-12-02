@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, CheckCircle, AlertTriangle, Briefcase, LogOut, Users, Activity, CreditCard, ShieldAlert, Star, Settings, UserCog, ScrollText, KeyRound } from 'lucide-react';
+import { LayoutDashboard, CheckCircle, AlertTriangle, Briefcase, LogOut, Users, Activity, CreditCard, ShieldAlert, Star, Settings, UserCog, ScrollText, KeyRound, Hammer, Repeat } from 'lucide-react';
 import { useAuth } from '../auth';
 import { useStaff } from '../staff';
 import './Layout.css';
@@ -9,6 +9,7 @@ type Badge = 'verification' | 'dispute' | 'incident' | 'settlement';
 export const NAV: { name: string; path: string; icon: typeof Users; permission: string; badge?: Badge }[] = [
   { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, permission: 'dashboard.view' },
   { name: 'Jobs', path: '/jobs', icon: Activity, permission: 'jobs.read' },
+  { name: 'Projects', path: '/projects', icon: Hammer, permission: 'projects.read' },
   { name: 'Users', path: '/users', icon: Users, permission: 'users.read' },
   { name: 'Verifications', path: '/verifications', icon: CheckCircle, permission: 'verification.read', badge: 'verification' },
   { name: 'Safety', path: '/safety', icon: ShieldAlert, permission: 'safety.read', badge: 'incident' },
@@ -16,6 +17,7 @@ export const NAV: { name: string; path: string; icon: typeof Users; permission: 
   { name: 'Finance', path: '/finance', icon: CreditCard, permission: 'finance.read', badge: 'settlement' },
   { name: 'Reviews', path: '/reviews', icon: Star, permission: 'reviews.moderate' },
   { name: 'Service catalogue', path: '/catalogue', icon: Briefcase, permission: 'catalog.read' },
+  { name: 'Recurring jobs', path: '/recurring', icon: Repeat, permission: 'recurring.manage' },
   { name: 'Settings', path: '/settings', icon: Settings, permission: 'config.read' },
   { name: 'Staff', path: '/staff', icon: UserCog, permission: 'staff.manage' },
   { name: 'Audit log', path: '/audit', icon: ScrollText, permission: 'audit.read' },

@@ -82,7 +82,7 @@ describe('Profiles, uploads, onboarding (e2e)', () => {
       expect(res.body.map((c: any) => c.sortOrder)).toEqual([...res.body.map((c: any) => c.sortOrder)].sort((a, b) => a - b));
     });
     it('only admins can change it', async () => {
-      await http().post('/api/service-catalog/categories').set(as('cust')).send({ name: 'HACK' }).expect(403);
+      await http().post('/api/admin/v1/catalog/categories').set(as('cust')).send({ name: 'HACK' }).expect(403);
     });
   });
 

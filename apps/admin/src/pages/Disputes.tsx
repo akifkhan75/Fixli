@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { getDisputeDetail, listDisputes, money, parseMajor, resolveDispute } from '../api';
-import { useLoad } from '../hooks';
+import { Link } from 'react-router-dom';
+import { getDisputeDetail, getDisputeTranscript, listDisputes, money, parseMajor, resolveDispute } from '../api';
+import { useLoad, usePaged } from '../hooks';
 import { useStaff } from '../staff';
-import { Badge, errText, Failed, Loading, Section, when } from '../ui';
+import { Badge, ChatSection, errText, Failed, Loading, LoadMore, Section, when } from '../ui';
 import './Pages.css';
 
 function Dispute({ id, onChanged }: { id: string; onChanged: () => void }) {
-  const { can } = useStaff();
+  const { can, me } = useStaff();
   const { data: d, loading, error, reload } = useLoad(() => getDisputeDetail(id), [id]);
   const [resolution, setResolution] = useState('');
   const [outcome, setOutcome] = useState<'' | 'CONFIRM' | 'VOID'>('');
@@ -18,13 +19,15 @@ function Dispute({ id, onChanged }: { id: string; onChanged: () => void }) {
   if (error && !d) return <Failed message={error} retry={reload} />;
   if (!d) return null;
   const closed = d.status === 'RESOLVED' || d.status === 'CLOSED';
+  const appealed = d.status === 'APPEALED';
+  const firstDecider = appealed && d.firstResolvedById === me?.id;
   const act = async (status: 'IN_REVIEW' | 'RESOLVED' | 'CLOSED') => {
     setErr(undefined);
     const body: Parameters<typeof resolveDispute>[1] = { status, ...(resolution.trim() ? { resolution: resolution.trim() } : {}) };
     if (status !== 'IN_REVIEW') {
       if (!resolution.trim()) return setErr('Write what was decided; both sides see it.');
       if (outcome) body.paymentOutcome = outcome;
-      if (d.project?.stage?.status === 'DISPUTED') {
+      if (!appealed && d.project?.stage?.status === 'DISPUTED') {
         if (!stageOutcome) return setErr('Choose what happens to the stage and its money.');
         body.stageOutcome = stageOutcome;
       }
@@ -67,17 +70,29 @@ function Dispute({ id, onChanged }: { id: string; onChanged: () => void }) {
           {d.evidence.map((u: string, k: number) => <a key={k} href={u} target="_blank" rel="noreferrer"><img className="doc-img" src={u} alt={`Evidence ${k + 1}`} /></a>)}
         </div>
       ) : null}
-      {closed ? <p><strong>Decision:</strong> {d.resolution ?? 'Closed'}</p> : can('disputes.resolve') ? (
+      {!d.project && d.jobRequest && can('jobs.read') ? <p><Link to={`/jobs?open=${d.jobRequest.id}`}>Open the job</Link></p> : null}
+      <Section title="Timeline">
+        {d.timeline?.length ? (
+          <table className="data-table"><tbody>{d.timeline.map((e: { id: string; at: string; what: string; detail: string | null }) => (
+            <tr key={e.id}><td style={{ whiteSpace: 'nowrap' }}>{when(e.at)}</td><td>{e.what.replace(/_/g, ' ').toLowerCase()}</td><td className="text-muted">{e.detail ?? ''}</td></tr>
+          ))}</tbody></table>
+        ) : <p className="text-muted">Nothing recorded yet.</p>}
+      </Section>
+      {d.conversationId && can('chat.read') ? <ChatSection load={() => getDisputeTranscript(d.id)} /> : null}
+      {d.appealedAt ? <Section title="Appeal"><p style={{ whiteSpace: 'pre-wrap' }}>{d.appealReason}</p><p className="text-muted">{when(d.appealedAt)}{appealed ? ' · the first decision is below; the money it moved stays unless you correct it' : ''}</p></Section> : null}
+      {appealed && d.resolution ? <p><strong>First decision:</strong> {d.resolution}</p> : null}
+      {firstDecider ? <p className="form-error">You made the first decision, so a colleague has to decide this appeal.</p> : null}
+      {closed ? <p><strong>Decision:</strong> {d.resolution ?? 'Closed'}</p> : can('disputes.resolve') && !firstDecider ? (
         <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <textarea className="reason-input" rows={3} placeholder="What was decided (both sides see this)" value={resolution} onChange={(e) => setResolution(e.target.value)} />
-          {d.payment && d.payment.status !== 'CONFIRMED' ? (
+          {!appealed && d.payment && d.payment.status !== 'CONFIRMED' ? (
             <label className="text-muted">Cash payment&nbsp;
               <select value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>
                 <option value="">Leave as is</option><option value="CONFIRM">It was paid (book commission)</option><option value="VOID">It was not paid (void it)</option>
               </select>
             </label>
           ) : null}
-          {d.project?.stage?.status === 'DISPUTED' ? (can('finance.adjust') ? (
+          {!appealed && d.project?.stage?.status === 'DISPUTED' ? (can('finance.adjust') ? (
             <label className="text-muted">Disputed stage&nbsp;
               <select value={stageOutcome} onChange={(e) => setStageOutcome(e.target.value as typeof stageOutcome)}>
                 <option value="">Choose…</option>
@@ -87,7 +102,7 @@ function Dispute({ id, onChanged }: { id: string; onChanged: () => void }) {
               </select>
             </label>
           ) : <p className="text-muted">Closing this needs someone with finance access: it decides where the money goes.</p>) : null}
-          {can('finance.adjust') && !d.project ? <input className="reason-input" placeholder="Change what the worker owes, e.g. -200 (optional)" value={adjust} onChange={(e) => setAdjust(e.target.value)} /> : null}
+          {can('finance.adjust') && (!d.project || appealed) ? <input className="reason-input" placeholder="Part refund or charge: change what the worker owes, e.g. -200 (optional)" value={adjust} onChange={(e) => setAdjust(e.target.value)} /> : null}
           <div className="row-actions">
             {d.status === 'OPEN' ? <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => act('IN_REVIEW')}>Start review</button> : null}
             <button className="btn btn-sm btn-primary" disabled={busy} onClick={() => act('RESOLVED')}>Resolve</button>
@@ -102,19 +117,33 @@ function Dispute({ id, onChanged }: { id: string; onChanged: () => void }) {
 
 export default function Disputes() {
   const { clearBadge, resync } = useStaff();
-  const { data, loading, error, reload } = useLoad(listDisputes, [resync]);
+  const [status, setStatus] = useState('OPEN_ALL');
+  const [category, setCategory] = useState('');
+  const [kind, setKind] = useState('');
+  const list = usePaged((cursor) => listDisputes({ status: status || undefined, category: category || undefined, kind: kind || undefined, cursor }), [status, category, kind, resync]);
+  const { data, loading, error, reload, items } = list;
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => { clearBadge('dispute'); }, [clearBadge]);
   return (
     <div className="page-container">
-      <div className="page-header"><h1 className="page-title">Disputes</h1><button className="btn btn-ghost" onClick={reload}>Refresh</button></div>
-      {open ? <Section title="Dispute" actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}><Dispute id={open} onChanged={reload} /></Section> : null}
+      <div className="page-header">
+        <h1 className="page-title">Disputes</h1>
+        <div className="row-actions">
+          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+            <option value="OPEN_ALL">To decide</option><option value="APPEALED">Appeals</option><option value="OPEN">open</option><option value="IN_REVIEW">in review</option><option value="RESOLVED">resolved</option><option value="CLOSED">closed</option><option value="">All</option>
+          </select>
+          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category"><option value="">Any category</option>{['PAYMENT', 'QUALITY', 'DAMAGE', 'NO_SHOW', 'PRICE', 'BEHAVIOUR', 'OTHER'].map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ').toLowerCase()}</option>)}</select>
+          <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind"><option value="">Jobs and projects</option><option value="job">Jobs</option><option value="project">Projects</option></select>
+          <button className="btn btn-ghost" onClick={reload}>Refresh</button>
+        </div>
+      </div>
+      {open ? <Section title="Dispute" actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}><Dispute key={open} id={open} onChanged={reload} /></Section> : null}
       {loading && !data ? <Loading /> : error && !data ? <Failed message={error} retry={reload} /> : (
         <div className="card glass-panel">
           <table className="data-table">
             <thead><tr><th>Raised by</th><th>Reason</th><th>Status</th><th>Opened</th></tr></thead>
             <tbody>
-              {!data?.length ? <tr><td colSpan={4} style={{ textAlign: 'center', padding: 32 }}>No disputes.</td></tr> : data.map((d) => (
+              {!items.length ? <tr><td colSpan={4} style={{ textAlign: 'center', padding: 32 }}>No disputes.</td></tr> : items.map((d) => (
                 <tr key={d.id} className="clickable" onClick={() => setOpen(d.id)}>
                   <td>{d.raisedBy.name} <span className="text-muted">({d.raisedBy.type})</span></td>
                   <td>{d.reason}</td><td><Badge value={d.status} /></td><td>{when(d.createdAt)}</td>
@@ -122,6 +151,7 @@ export default function Disputes() {
               ))}
             </tbody>
           </table>
+          <LoadMore list={list} />
         </div>
       )}
     </div>

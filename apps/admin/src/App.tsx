@@ -17,10 +17,13 @@ import Account from './pages/Account';
 import Login from './pages/Login';
 import { AuthProvider, useAuth } from './auth';
 import { StaffProvider, useStaff } from './staff';
+import { DialogProvider } from './dialog';
+import Projects from './pages/Projects';
+import Recurring from './pages/Recurring';
 
 const PAGES: Record<string, ComponentType> = {
   '/dashboard': Dashboard, '/jobs': Jobs, '/users': Users, '/verifications': Verifications, '/safety': Safety, '/disputes': Disputes,
-  '/finance': Finance, '/reviews': Reviews, '/catalogue': Catalogue, '/settings': Settings, '/staff': Staff, '/audit': Audit,
+  '/projects': Projects, '/recurring': Recurring, '/finance': Finance, '/reviews': Reviews, '/catalogue': Catalogue, '/settings': Settings, '/staff': Staff, '/audit': Audit,
 };
 
 function Home() {
@@ -56,9 +59,11 @@ export default function App() {
   return (
     <AuthProvider>
       <StaffProvider>
-        <Router>
-          <Gate />
-        </Router>
+        <DialogProvider>
+          <Router>
+            <Gate />
+          </Router>
+        </DialogProvider>
       </StaffProvider>
     </AuthProvider>
   );

@@ -44,6 +44,9 @@ export type Permission =
   | 'config.edit'
   | 'reviews.moderate'
   | 'recurring.manage'
+  | 'projects.read'
+  /** Cancel a project or hide it from professionals. */
+  | 'projects.manage'
   | 'audit.read'
   | 'staff.manage';
 
@@ -51,13 +54,13 @@ export const ALL_PERMISSIONS: Permission[] = [
   'dashboard.view', 'verification.read', 'verification.decide', 'documents.view', 'verification.reveal', 'users.read', 'users.suspend', 'pii.view',
   'jobs.read', 'jobs.cancel', 'jobs.manage', 'chat.read', 'safety.read', 'safety.manage', 'disputes.read', 'disputes.resolve',
   'finance.read', 'finance.settle', 'finance.adjust', 'catalog.read', 'catalog.edit', 'config.read', 'config.edit',
-  'reviews.moderate', 'recurring.manage', 'audit.read', 'staff.manage',
+  'reviews.moderate', 'recurring.manage', 'projects.read', 'projects.manage', 'audit.read', 'staff.manage',
 ];
 
 const ROLE_PERMISSIONS: Record<Exclude<AdminRole, 'Super Admin'>, Permission[]> = {
-  Operations: ['dashboard.view', 'verification.read', 'users.read', 'users.suspend', 'pii.view', 'jobs.read', 'jobs.cancel', 'jobs.manage', 'chat.read', 'safety.read', 'safety.manage', 'disputes.read', 'disputes.resolve', 'catalog.read', 'config.read', 'reviews.moderate', 'recurring.manage'],
+  Operations: ['dashboard.view', 'verification.read', 'users.read', 'users.suspend', 'pii.view', 'jobs.read', 'jobs.cancel', 'jobs.manage', 'chat.read', 'safety.read', 'safety.manage', 'disputes.read', 'disputes.resolve', 'catalog.read', 'config.read', 'reviews.moderate', 'recurring.manage', 'projects.read', 'projects.manage'],
   Verification: ['dashboard.view', 'verification.read', 'verification.decide', 'documents.view'],
-  Support: ['dashboard.view', 'users.read', 'pii.view', 'jobs.read', 'jobs.cancel', 'jobs.manage', 'chat.read', 'disputes.read'],
+  Support: ['dashboard.view', 'users.read', 'pii.view', 'jobs.read', 'jobs.cancel', 'jobs.manage', 'chat.read', 'disputes.read', 'projects.read'],
   Safety: ['dashboard.view', 'safety.read', 'safety.manage', 'chat.read', 'users.read', 'users.suspend', 'pii.view', 'jobs.read', 'reviews.moderate'],
   Finance: ['dashboard.view', 'finance.read', 'finance.settle', 'finance.adjust', 'disputes.read', 'disputes.resolve', 'chat.read', 'config.read'],
   Content: ['dashboard.view', 'catalog.read', 'catalog.edit', 'reviews.moderate', 'config.read'],

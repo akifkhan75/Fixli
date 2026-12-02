@@ -69,7 +69,14 @@ export class AdminController {
   @RequirePermission('users.read')
   @ApiOperation({ summary: 'Search users (phone/email masked without pii.view)' })
   searchUsers(@Query() q: UserSearchDto, @Req() req: any) {
-    return this.adminService.searchUsers(q.q ?? '', canSeePii(req));
+    return this.adminService.searchUsers(q, canSeePii(req));
+  }
+
+  @Get('users/:id/overview')
+  @RequirePermission('users.read')
+  @ApiOperation({ summary: 'One person: masked contact, documents, jobs, disputes, incidents, suspension history' })
+  userOverview(@Param('id') id: string, @Req() req: any) {
+    return this.adminService.userOverview(id, { finance: hasPermission(req.adminRoles, 'finance.read') });
   }
 
   @Get('users/:id')
@@ -91,7 +98,7 @@ export class AdminController {
   @RequirePermission('jobs.read')
   @ApiOperation({ summary: 'Live job list' })
   listJobs(@Query() q: JobListQueryDto, @Req() req: any) {
-    return this.adminService.getJobsList(q.status, q.skip ?? 0, 50, canSeePii(req));
+    return this.adminService.getJobsList({ ...q, delayed: q.delayed === 'true' }, canSeePii(req));
   }
 
   @Post('jobs/:id/cancel')

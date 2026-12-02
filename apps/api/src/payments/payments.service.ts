@@ -9,6 +9,7 @@ import { NotificationService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { LedgerService } from '../money/ledger.service';
 import { CountryConfigService } from '../money/country-config.service';
+import { OPEN_DISPUTE_STATUSES } from '../disputes/dispute-status';
 
 const CASH_DONE_STATUSES = ['AWAITING_CONFIRMATION', 'COMPLETED'];
 /** Hours after the professional marks cash received. */
@@ -185,7 +186,7 @@ export class PaymentsService {
     const due = await this.prisma.payment.findMany({
       where: {
         method: 'CASH', status: 'MARKED_BY_WORKER', markedAt: { lte: new Date(now.getTime() - hours * 3600_000) },
-        jobRequest: { disputes: { none: { status: { in: ['OPEN', 'IN_REVIEW'] } } } },
+        jobRequest: { disputes: { none: { status: { in: OPEN_DISPUTE_STATUSES } } } },
       },
       select: { id: true }, take: 100,
     });

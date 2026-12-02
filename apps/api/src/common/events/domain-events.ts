@@ -12,6 +12,7 @@ export interface DomainEventMap {
   /** About a job or a project. */
   'admin.dispute_opened': { disputeId: string; jobId?: string; projectId?: string };
   'admin.incident_reported': { incidentId: string; type: string };
+  'admin.incident_escalated': { incidentId: string; type: string };
 }
 
 @Injectable()

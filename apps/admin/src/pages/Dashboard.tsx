@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getDashboard, money } from '../api';
+import { getDashboard, getHealth, money } from '../api';
 import { useLoad } from '../hooks';
 import { Failed, Loading, Section, Stat } from '../ui';
 import './Pages.css';
@@ -11,6 +11,7 @@ export default function Dashboard() {
   const [days, setDays] = useState<keyof typeof RANGES>('7');
   const from = new Date(Date.now() - Number(days) * 86_400_000).toISOString();
   const { data: d, loading, error, reload } = useLoad(() => getDashboard(from), [days]);
+  const health = useLoad(getHealth);
   if (loading && !d) return <Loading />;
   if (error && !d) return <Failed message={error} retry={reload} />;
   if (!d) return null;
@@ -35,6 +36,12 @@ export default function Dashboard() {
         <Stat title="Open safety incidents" value={d.openIncidents} />
         <Stat title="Commission owed" value={money(d.commissionOwed.amount)} sub={`${d.commissionOwed.workers} workers`} />
         <Stat title="Commission settled" value={money(d.commissionSettled)} sub={RANGES[days].toLowerCase()} />
+        <Stat title="Platform revenue" value={money(d.platformRevenue)} sub={`fees booked, ${RANGES[days].toLowerCase()}`} />
+        <Stat title="Failed card payments" value={d.paymentFailures.cardPayments} sub={RANGES[days].toLowerCase()} />
+        <Stat title="Rejected settlements" value={d.paymentFailures.rejectedSettlements} sub={RANGES[days].toLowerCase()} />
+        <Stat title="Disputed cash payments" value={d.paymentFailures.disputedCash} sub="open now" />
+        <Stat title="System health" value={health.data ? health.data.status : health.error ? 'unknown' : '…'}
+          sub={health.data ? Object.entries(health.data.checks).map(([k, c]) => `${k} ${c.ok ? 'ok' : 'FAILING'}`).join(' · ') : health.error ?? ''} />
       </div>
       <Section title="Cancellations">
         {Object.keys(d.cancellations).length ? (

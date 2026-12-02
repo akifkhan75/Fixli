@@ -5,7 +5,7 @@ import { encryptField } from '../common/crypto/field-crypto';
 describe('AdminVerificationService', () => {
   const prisma: any = {
     verificationCase: { findMany: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn(), findUniqueOrThrow: jest.fn(), count: jest.fn() },
-    worker: { findUnique: jest.fn(), update: jest.fn(), groupBy: jest.fn() },
+    worker: { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn(), groupBy: jest.fn() },
     user: { groupBy: jest.fn() }, jobRequest: { groupBy: jest.fn() }, dispute: { count: jest.fn() },
   };
   const notifications = { notify: jest.fn() };
@@ -81,6 +81,14 @@ describe('AdminVerificationService', () => {
       expect(out).toEqual({ id: 'c', status: 'APPROVED' });
       expect(prisma.worker.update).toHaveBeenCalledWith({ where: { id: 'w' }, data: { activationStatus: 'ACTIVE', isVerified: true } });
       expect(notifications.notify.mock.calls.map((c: any) => c[0].type)).toEqual(['verification.approved', 'worker.activated']);
+    });
+
+    it('gives an already approved professional the badge back when both documents are approved again', async () => {
+      await decide('APPROVE', [{ type: 'ID', status: 'APPROVED' }, { type: 'SELFIE', status: 'APPROVED' }], 'ACTIVE');
+      expect(prisma.worker.updateMany).toHaveBeenCalledWith({ where: { id: 'w', isVerified: false, activationStatus: { in: ['ACTIVE', 'SUSPENDED'] } }, data: { isVerified: true } });
+      prisma.worker.updateMany.mockClear();
+      await decide('APPROVE', [{ type: 'ID', status: 'APPROVED' }, { type: 'SELFIE', status: 'EXPIRED' }], 'ACTIVE');
+      expect(prisma.worker.updateMany).not.toHaveBeenCalled();
     });
 
     it('approving one of two leaves the worker waiting', async () => {
