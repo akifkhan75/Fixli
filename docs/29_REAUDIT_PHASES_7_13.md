@@ -262,3 +262,6 @@ Deploy: apply migration `20261204000000_ai_operations`; set `AI_PRICES` for cost
 **Phase H, done: visual pass.** Lists had no table styling and the staff menu was washed out in light mode (the panels were fixed dark). Panels and page glow now use light/dark tokens; every list uses one table style; selects follow the theme. The browser suite now also opens the AI and Signals pages and runs the signal search (login is limited to 5 a minute, so the new checks share an existing session).
 
 **Still open:** owner items only.
+
+
+**Website, full overview (2026-12-02):** the site is now nine pages (home, services, how it works, projects, for professionals, safety, prices and payments, help with FAQ, contact), using `#/` addresses so any static host works. Text only states what the app does; no prices are quoted. Legal pages are unchanged.
