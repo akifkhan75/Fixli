@@ -6,6 +6,7 @@ import { CreateCategoryDto, CreateServiceDto, UpdateCategoryDto, UpdateServiceDt
 const CATEGORY_INCLUDE = (includeInactive: boolean) => ({
   services: { where: includeInactive ? undefined : { isActive: true }, orderBy: [{ sortOrder: 'asc' as const }, { name: 'asc' as const }] },
   issues: { where: includeInactive ? undefined : { isActive: true }, orderBy: [{ sortOrder: 'asc' as const }, { name: 'asc' as const }] },
+  questions: { where: includeInactive ? undefined : { isActive: true }, orderBy: [{ sortOrder: 'asc' as const }, { key: 'asc' as const }] },
 });
 
 @Injectable()

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { FlagRules } from './FlagRules';
+import { Emergencies } from './Emergencies';
 import { getCountryConfig, listCountries, listFlags, money, parseMajor, saveCountryConfig, setFlag, type CountryConfig } from '../api';
 import { useDialog } from '../dialog';
 import { useLoad } from '../hooks';
@@ -138,6 +139,7 @@ export default function Settings() {
         {open.length > 1 ? <select value={code} onChange={(e) => setPicked(e.target.value)} aria-label="Country">{open.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select> : null}
       </div>
       {countries.error && !countries.data ? <Failed message={countries.error} retry={countries.reload} /> : code ? <Country key={code} code={code} /> : <Loading />}
+      <Emergencies />
       <Flags />
     </div>
   );

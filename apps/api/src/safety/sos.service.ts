@@ -31,11 +31,11 @@ export class SosService implements OnModuleDestroy {
 
   onModuleDestroy() { this.off(); }
 
-  private seconds() { return Number(this.config.get('SOS_ACCEPT_SECONDS') ?? 180); }
+  private seconds(own?: number | null) { return own ?? Number(this.config.get('SOS_ACCEPT_SECONDS') ?? 180); }
   private tries() { return Number(this.config.get('SOS_DIRECT_TRIES') ?? 3); }
 
-  async start(jobId: string, incidentId: string | null) {
-    const d = await this.prisma.sosDispatch.create({ data: { jobRequestId: jobId, incidentId } });
+  async start(jobId: string, incidentId: string | null, acceptSeconds: number | null = null) {
+    const d = await this.prisma.sosDispatch.create({ data: { jobRequestId: jobId, incidentId, ...(acceptSeconds ? { acceptSeconds } : {}) } });
     await this.offerNext(d.id);
     return this.prisma.sosDispatch.findUniqueOrThrow({ where: { id: d.id } });
   }
@@ -55,7 +55,8 @@ export class SosService implements OnModuleDestroy {
     const pick = attempt <= this.tries() ? await this.matching.nearestForSos(d.jobRequestId, attempt) : null;
     if (!pick) return this.fallback(d.id, d.jobRequestId, d.jobRequest.customerId, d.jobRequest.title);
 
-    const expiresAt = new Date(Date.now() + this.seconds() * 1000);
+    const seconds = this.seconds(d.acceptSeconds);
+    const expiresAt = new Date(Date.now() + seconds * 1000);
     const offered = await this.prisma.$transaction(async (tx) => {
       const r = await tx.jobRequest.updateMany({ where: { id: d.jobRequestId, status: 'MATCHES_FOUND', assignedWorkerId: null }, data: { status: 'AWAITING_WORKER', assignedWorkerId: pick.workerId } });
       if (r.count === 0) return false;
@@ -64,14 +65,14 @@ export class SosService implements OnModuleDestroy {
         data: { attempt, currentWorkerId: pick.workerId, expiresAt, triedWorkerIds: { push: pick.workerId } },
       });
       if (u.count === 0) throw new Error('dispatch changed'); // roll back the assignment
-      await tx.jobEvent.create({ data: { jobRequestId: d.jobRequestId, type: 'SOS_OFFERED', fromStatus: 'MATCHES_FOUND', toStatus: 'AWAITING_WORKER', payload: { workerId: pick.workerId, attempt, distanceKm: pick.distanceKm, seconds: this.seconds() } } });
+      await tx.jobEvent.create({ data: { jobRequestId: d.jobRequestId, type: 'SOS_OFFERED', fromStatus: 'MATCHES_FOUND', toStatus: 'AWAITING_WORKER', payload: { workerId: pick.workerId, attempt, distanceKm: pick.distanceKm, seconds } } });
       return true;
     }).catch(() => false);
     if (!offered) return;
 
     await this.notifications.notify({
       type: 'job.sos_request', userIds: [pick.workerId], eventKey: `job.sos_request:${d.jobRequestId}:${attempt}`,
-      params: { title: d.jobRequest.title ?? 'Emergency', area: d.jobRequest.area ?? undefined, distance: pick.distanceKm ?? undefined, minutes: Math.round(this.seconds() / 60) },
+      params: { title: d.jobRequest.title ?? 'Emergency', area: d.jobRequest.area ?? undefined, distance: pick.distanceKm ?? undefined, minutes: Math.round(seconds / 60) },
       data: { url: routes.workerJob(d.jobRequestId), jobId: d.jobRequestId, isEmergency: true },
     });
     this.realtime.emitToUsers([d.jobRequest.customerId, pick.workerId], 'job.updated', { jobId: d.jobRequestId, status: 'AWAITING_WORKER' });

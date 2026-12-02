@@ -240,7 +240,7 @@ export const reviewQueue = (hidden = false) => request<any[]>(`/admin/v1/moderat
 export const moderateReview = (id: string, action: 'HIDE' | 'RESTORE' | 'DISMISS', note?: string) => request(`/admin/v1/moderation/reviews/${id}`, { method: 'POST', body: JSON.stringify({ action, note }) });
 
 export interface AdminIssue { id: string; code: string; name: string; translations: Record<string, { name?: string }> | null; isActive: boolean }
-export interface AdminCategory { id: string; name: string; isActive: boolean; sortOrder: number; translations: Record<string, { name?: string }> | null; services: { id: string; name: string; isActive: boolean; sortOrder: number; description: string | null; translations: Record<string, { name?: string }> | null }[]; issues: AdminIssue[] }
+export interface AdminCategory { id: string; name: string; isActive: boolean; sortOrder: number; riskLevel: string; requiredCredentials: string[]; safetyTips: Record<string, string> | null; questions: AdminQuestion[]; translations: Record<string, { name?: string }> | null; services: { id: string; name: string; isActive: boolean; sortOrder: number; description: string | null; translations: Record<string, { name?: string }> | null }[]; issues: AdminIssue[] }
 export const adminCatalog = () => request<AdminCategory[]>('/admin/v1/catalog/categories');
 export const updateCategoryContent = (id: string, body: { translations?: Record<string, { name?: string }>; isActive?: boolean; sortOrder?: number }) => request(`/admin/v1/catalog/categories/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 export const saveIssue = (categoryId: string, body: { code: string; name: string; translations?: Record<string, { name?: string }>; isActive?: boolean }) => request(`/admin/v1/catalog/categories/${categoryId}/issues`, { method: 'PUT', body: JSON.stringify(body) });
@@ -334,3 +334,17 @@ export interface Reconciliation {
   mismatches: { kind: string; entity: string; id: string; expected: number | null; actual: number | null; message: string }[];
 }
 export const getReconciliation = (from: string, to: string) => request<Reconciliation>(`/admin/v1/finance/reconciliation?${qs({ from, to })}`);
+
+// ── Marketplace controls ──
+export interface AdminQuestion { id: string; key: string; type: string; issueCode: string | null; label: Record<string, string>; options: { value: string; label: Record<string, string> }[] | null; required: boolean; sortOrder: number; isActive: boolean }
+export const setCategoryControls = (id: string, body: { riskLevel: string; requiredCredentials: string[]; safetyTips: Record<string, string> }) =>
+  request<{ professionals: number; holdingDocuments: number }>(`/admin/v1/catalog/categories/${id}/controls`, { method: 'PATCH', body: JSON.stringify(body) });
+export const saveQuestion = (categoryId: string, body: Omit<AdminQuestion, 'id' | 'issueCode' | 'options'> & { issueCode?: string; options?: AdminQuestion['options'] }) =>
+  request(`/admin/v1/catalog/categories/${categoryId}/questions`, { method: 'PUT', body: JSON.stringify(body) });
+export interface ServiceArea { id: string; countryCode: string; name: string; city: string; latitude: number; longitude: number; radiusKm: number; categoryIds: string[]; isActive: boolean }
+export const listAreas = () => request<ServiceArea[]>('/admin/v1/config/service-areas');
+export const saveArea = (id: string | undefined, body: Omit<ServiceArea, 'id'>) => request(`/admin/v1/config/service-areas${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+export interface EmergencyClass { kind: string; builtIn: string; categoryNames: string[] | null; acceptSeconds: number | null }
+export const listEmergencyClasses = () => request<EmergencyClass[]>('/admin/v1/config/emergency-classes');
+export const saveEmergencyClass = (kind: string, body: { categoryNames: string[]; acceptSeconds?: number }) => request(`/admin/v1/config/emergency-classes/${kind}`, { method: 'PUT', body: JSON.stringify(body) });
+export const resetEmergencyClass = (kind: string) => request(`/admin/v1/config/emergency-classes/${kind}`, { method: 'DELETE' });

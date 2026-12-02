@@ -7,6 +7,7 @@ import {
   CreatePortfolioDto, SetHoursDto, SetSkillsDto, SubmitVerificationDto, UpdateWorkerDto, WorkerQueryDto,
 } from './dto/update-worker.dto';
 import { computeOnboarding, latestCases } from './onboarding';
+import { missingCredentials } from '../marketplace/rules';
 import { COUNTRIES, isCountryCode } from '@fixli/shared';
 import { capStatus, commissionConfigFor } from '../common/commission';
 import { encryptField } from '../common/crypto/field-crypto';
@@ -126,8 +127,18 @@ export class WorkersService {
       cases,
     });
     const { verifications, portfolio, ...rest } = w;
+    // Skills they cannot get work in yet because a document is missing or has run out.
+    const required = await this.prisma.serviceCategory.findMany({
+      where: { id: { in: w.services.map((s) => s.category.id) }, requiredCredentials: { isEmpty: false } },
+      select: { id: true, name: true, translations: true, requiredCredentials: true },
+    });
+    const credentialsNeeded = required.flatMap((c) => {
+      const missing = missingCredentials(c.requiredCredentials, verifications);
+      return missing.length ? [{ categoryId: c.id, categoryName: c.name, translations: c.translations, types: missing }] : [];
+    });
     return {
       ...rest,
+      credentialsNeeded,
       portfolio: portfolio.map((p) => ({ id: p.id, title: p.title, description: p.description, photos: p.photoKeys.map((k) => this.storage.publicUrl(k)) })),
       // Own documents are never exposed as URLs here: ask /uploads/:id/url or the admin API.
       verifications: cases.map((c) => ({

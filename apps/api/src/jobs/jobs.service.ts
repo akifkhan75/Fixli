@@ -18,6 +18,7 @@ import { LiveLocationService } from '../tracking/live-location.service';
 import { BlocksService } from '../blocks/blocks.service';
 import { DomainEvents } from '../common/events/domain-events';
 import { FeatureFlagsService } from '../common/flags/feature-flags.service';
+import { MarketplaceService } from '../marketplace/marketplace.service';
 import { systemMessage, SystemMessageKey } from '../chat/system-messages';
 import { StaffAccessService } from '../common/access/staff-access.service';
 import { NotificationType } from '../notifications/templates';
@@ -86,6 +87,7 @@ export class JobsService {
     private readonly blocks: BlocksService,
     private readonly events: DomainEvents,
     private readonly flags: FeatureFlagsService,
+    private readonly marketplace: MarketplaceService,
   ) {}
 
   private readonly logger = new Logger(JobsService.name);
@@ -151,7 +153,7 @@ export class JobsService {
   // ── create ────────────────────────────────────────────────
 
   /** `skipMatching`: SOS dispatch offers the job to the nearest worker itself, then falls back to matching. */
-  async create(user: AuthUser, dto: CreateJobDto, opts: { skipMatching?: boolean } = {}) {
+  async create(user: AuthUser, dto: CreateJobDto, opts: { skipMatching?: boolean; skipDocuments?: boolean } = {}) {
     if (user.type !== 'customer') throw new ForbiddenException('Only customers can request a service');
 
     // Same request sent twice (retry, double tap, flaky network) -> the same job.
@@ -209,6 +211,10 @@ export class JobsService {
     const issues = category.issues.filter((i) => issueCodes.includes(i.code));
     if (issues.length !== issueCodes.length) throw new BadRequestException({ code: 'INVALID_ISSUE', message: 'One of the problems you chose is not available.' });
 
+    // Emergencies are never refused for where they are.
+    if (!dto.isEmergency) await this.marketplace.assertServiceArea(customer?.countryCode, place, category.id);
+    const answers = await this.marketplace.answers(category.id, issueCodes, dto.answers);
+
     const typed = dto.description?.trim() ?? '';
     const transcript = dto.audioTranscript?.trim() ?? '';
     if (typed.length < 3 && !transcript && issues.length === 0 && !dto.audioUploadId) {
@@ -242,6 +248,9 @@ export class JobsService {
             customerName: customer?.name ?? 'Customer',
             categoryId: category.id,
             issueCodes,
+            ...(answers?.length ? { answers: answers as unknown as Prisma.InputJsonValue } : {}),
+            // Only the SOS flow can ask for this: it is not part of what a client sends.
+            ...(opts.skipDocuments ? { skipDocuments: true } : {}),
             title,
             description,
             addressId: place.addressId,
@@ -349,6 +358,8 @@ export class JobsService {
     if (user.type !== 'customer') throw new ForbiddenException('Only the customer can choose a worker');
     const worker = await this.prisma.worker.findFirst({ where: { id: workerId, activationStatus: 'ACTIVE', balanceBlocked: false }, select: { id: true } });
     if (!worker || (await this.blocks.between(user.id, workerId))) throw new BadRequestException('That worker is not available');
+    const job = await this.prisma.jobRequest.findUnique({ where: { id }, select: { categoryId: true, skipDocuments: true } });
+    await this.marketplace.assertQualified(workerId, job?.categoryId, { skipDocuments: job?.skipDocuments }).catch(() => { throw new BadRequestException('That worker is not available'); });
     return this.transition(id, user, 'AWAITING_WORKER', {
       onlyIf: { customerId: user.id },
       data: { assignedWorkerId: workerId },
@@ -396,14 +407,15 @@ export class JobsService {
     if (dto.photoUploadIds?.length || dto.photoSkipReason) return;
     // The switch can be targeted: ask for this professional and this job.
     const [job, worker] = await Promise.all([
-      this.prisma.jobRequest.findUnique({ where: { id: jobId }, select: { city: true, category: { select: { name: true } } } }),
+      this.prisma.jobRequest.findUnique({ where: { id: jobId }, select: { city: true, category: { select: { name: true, riskLevel: true } } } }),
       this.prisma.user.findUnique({ where: { id: workerId }, select: { countryCode: true, createdAt: true } }),
     ]);
     const required = await this.flags.value<boolean>('REQUIRE_JOB_PHOTOS', {
       userId: workerId, userType: 'worker', country: worker?.countryCode, signedUpAt: worker?.createdAt,
       city: job?.city, categories: job?.category ? [job.category.name] : undefined,
     });
-    if (required === false) return;
+    // High-risk work always needs the evidence, whatever the switch says.
+    if (required === false && job?.category?.riskLevel !== 'HIGH') return;
     throw new BadRequestException({
       code: 'PHOTO_REQUIRED',
       message: which === 'before' ? 'Take a photo of the problem before you start.' : 'Take a photo of the finished work.',

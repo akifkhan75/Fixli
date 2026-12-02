@@ -32,7 +32,7 @@ describe('ProjectsService', () => {
     prisma.address.findFirst.mockResolvedValue({ id: 'ad1', streetAddress: 'House 12', area: 'Gulshan', city: 'Karachi', latitude: 1, longitude: 2 });
     prisma.project.findUnique.mockResolvedValue(null);
     prisma.projectBid.findUnique.mockResolvedValue(null);
-    svc = new ProjectsService(prisma, storage as any, notifications as any, realtime as any, blocks as any, matching as any, cards as any);
+    svc = new ProjectsService(prisma, storage as any, notifications as any, realtime as any, blocks as any, matching as any, cards as any, { assertQualified: jest.fn(async () => undefined), assertServiceArea: jest.fn() } as any);
   });
 
   describe('create', () => {

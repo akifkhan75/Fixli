@@ -20,10 +20,11 @@ import { StaffProvider, useStaff } from './staff';
 import { DialogProvider } from './dialog';
 import Projects from './pages/Projects';
 import Recurring from './pages/Recurring';
+import ServiceAreas from './pages/ServiceAreas';
 
 const PAGES: Record<string, ComponentType> = {
   '/dashboard': Dashboard, '/jobs': Jobs, '/users': Users, '/verifications': Verifications, '/safety': Safety, '/disputes': Disputes,
-  '/projects': Projects, '/recurring': Recurring, '/finance': Finance, '/reviews': Reviews, '/catalogue': Catalogue, '/settings': Settings, '/staff': Staff, '/audit': Audit,
+  '/projects': Projects, '/recurring': Recurring, '/areas': ServiceAreas, '/finance': Finance, '/reviews': Reviews, '/catalogue': Catalogue, '/settings': Settings, '/staff': Staff, '/audit': Audit,
 };
 
 function Home() {

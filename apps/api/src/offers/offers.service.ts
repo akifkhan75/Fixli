@@ -1,4 +1,5 @@
 import { BlocksService } from '../blocks/blocks.service';
+import { MarketplaceService } from '../marketplace/marketplace.service';
 import { routes } from '@fixli/shared';
 import { BUSY_STATUSES, IN_FLIGHT_STATUSES } from '../jobs/job-state-machine';
 
@@ -19,6 +20,7 @@ export class OffersService {
     private readonly notifications: NotificationService,
     private readonly realtime: RealtimeService,
     private readonly blocks: BlocksService,
+    private readonly marketplace: MarketplaceService,
   ) {}
 
   private ttlMs() {
@@ -31,7 +33,7 @@ export class OffersService {
       this.prisma.worker.findUnique({ where: { id: workerId }, select: { activationStatus: true, currency: true, balanceBlocked: true } }),
       this.prisma.jobMatch.findUnique({
         where: { jobRequestId_workerId: { jobRequestId: jobId, workerId } },
-        include: { jobRequest: { select: { id: true, status: true, customerId: true, assignedWorkerId: true } } },
+        include: { jobRequest: { select: { id: true, status: true, customerId: true, assignedWorkerId: true, categoryId: true, skipDocuments: true } } },
       }),
     ]);
     if (!match) throw new NotFoundException('Job not found');
@@ -42,6 +44,8 @@ export class OffersService {
     if (match.jobRequest.status !== 'MATCHES_FOUND' || match.jobRequest.assignedWorkerId) {
       throw new ConflictException({ code: 'REQUEST_CLOSED', message: 'This request is no longer open.' });
     }
+    // A document may have run out since the request was sent to them.
+    await this.marketplace.assertQualified(workerId, match.jobRequest.categoryId, { skipDocuments: match.jobRequest.skipDocuments });
     return { job: match.jobRequest, currency: worker.currency };
   }
 
@@ -106,7 +110,7 @@ export class OffersService {
         distanceKm: true, notifiedAt: true,
         jobRequest: {
           select: {
-            id: true, title: true, description: true, area: true, city: true, urgency: true, isEmergency: true, issueCodes: true,
+            id: true, title: true, description: true, area: true, city: true, urgency: true, isEmergency: true, issueCodes: true, answers: true,
             whenOption: true, scheduledFrom: true, scheduledTo: true, createdAt: true,
             category: { select: { id: true, name: true, iconName: true, translations: true } },
             offers: { where: { workerId }, select: { id: true, amount: true, currency: true, etaMinutes: true, status: true, expiresAt: true } },
@@ -178,6 +182,9 @@ export class OffersService {
     const job = offer.jobRequest;
     if (await this.blocks.between(customerId, offer.workerId)) throw new ConflictException({ code: 'BLOCKED', message: 'You blocked this professional.' });
     if (job.status !== 'MATCHES_FOUND') throw new ConflictException({ code: 'REQUEST_CLOSED', message: 'This request is no longer open.' });
+    await this.marketplace.assertQualified(offer.workerId, job.categoryId, { skipDocuments: job.skipDocuments }).catch(() => {
+      throw new ConflictException({ code: 'OFFER_NOT_AVAILABLE', message: 'This price is no longer available.' });
+    });
 
     const from = job.scheduledFrom ?? new Date();
     const to = job.scheduledTo ?? new Date(from.getTime() + 2 * 3600_000);

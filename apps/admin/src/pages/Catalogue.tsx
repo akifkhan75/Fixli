@@ -3,6 +3,7 @@ import { addService, adminCatalog, createCategory, listPriceBands, money, parseM
 import { useLoad } from '../hooks';
 import { useStaff } from '../staff';
 import { errText, Failed, Loading, Section } from '../ui';
+import { Controls, Questions } from './CategoryControls';
 import './Pages.css';
 
 const LANGS = [['en', 'English'], ['ur', 'Urdu'], ['ar', 'Arabic']] as const;
@@ -100,6 +101,7 @@ function CategoryEditor({ c, onSaved }: { c: AdminCategory; onSaved: () => void 
       {!c.isActive ? <p className="form-error">Hidden from customers and workers.</p> : null}
       <p className="text-muted">Name in each language</p>
       <div className="row-actions"><Names value={tr} onChange={setTr} />{can('catalog.edit') ? <button className="btn btn-sm btn-primary" onClick={() => save({ translations: tr })}>Save names</button> : null}{msg ? <span className="text-muted">{msg}</span> : null}</div>
+      <div style={{ marginTop: 16 }}><Controls c={c} onSaved={onSaved} /><Questions c={c} onSaved={onSaved} /></div>
       <p className="text-muted" style={{ marginTop: 16 }}>Services</p>
       {c.services.map((s) => <ServiceRow key={s.id} categoryId={c.id} service={s} onSaved={onSaved} />)}
       {can('catalog.edit') ? <ServiceRow categoryId={c.id} onSaved={onSaved} /> : null}

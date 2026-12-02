@@ -8,11 +8,12 @@ import { CountryConfigService } from '../money/country-config.service';
 import { AddTrustedContactDto, PROPERTY_KINDS, ReportIncidentDto, SosDto, SosKind } from './dto/safety.dto';
 import { SMS_PROVIDER, SmsProvider } from './sms.provider';
 import { SosService } from './sos.service';
+import { MarketplaceService } from '../marketplace/marketplace.service';
 import { CONTACT_ALERT_RESULT, trustedContactSms } from './safety-copy';
+import { BUILT_IN_SOS, SOS_WITHOUT_DOCUMENTS } from './sos-categories';
 
 const MAX_CONTACTS = 5;
 const NON_URGENT_PER_HOUR = 5;
-const CATEGORY_FOR: Record<string, string> = { WATER: 'PLUMBING', ELECTRIC: 'ELECTRICAL', GAS: 'PLUMBING' };
 const DESCRIPTION_FOR: Record<string, string> = {
   WATER: 'Emergency: water leak / burst pipe',
   ELECTRIC: 'Emergency: electrical hazard (sparks, burning smell, shock risk)',
@@ -39,6 +40,7 @@ export class SafetyService {
     private readonly audit: AuditService,
     private readonly countries: CountryConfigService,
     @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
+    private readonly marketplace: MarketplaceService,
   ) {}
 
   /** The signed-in person's country's numbers (from CountryConfig; the app caches them for offline use). */
@@ -89,23 +91,23 @@ export class SafetyService {
       ? await this.prisma.address.findFirst({ where: { id: dto.addressId, userId: user.id }, select: { id: true } })
       : await this.prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }], select: { id: true } });
     if (!address) throw new BadRequestException({ code: 'ADDRESS_REQUIRED', message: 'Add your address so a professional can find you.' });
-    const category = await this.prisma.serviceCategory.findUnique({ where: { name: CATEGORY_FOR[dto.kind] }, select: { id: true } });
-    if (!category) throw new BadRequestException({ code: 'NO_CATEGORY', message: 'This service is not available yet.' });
+    const rule = await this.marketplace.emergency(dto.kind, BUILT_IN_SOS[dto.kind]);
+    if (!rule) throw new BadRequestException({ code: 'NO_CATEGORY', message: 'This service is not available yet.' });
 
     const job = (await this.jobs.create(
       { id: user.id, type: 'customer' },
       {
-        categoryId: category.id, addressId: address.id, when: 'NOW', isEmergency: true,
+        categoryId: rule.categoryId, addressId: address.id, when: 'NOW', isEmergency: true,
         description: [DESCRIPTION_FOR[dto.kind], dto.note?.trim()].filter(Boolean).join('. '),
         idempotencyKey: `sos-${dto.idempotencyKey}`.slice(0, 64),
       },
-      { skipMatching: true },
+      { skipMatching: true, skipDocuments: SOS_WITHOUT_DOCUMENTS.includes(dto.kind) },
     )) as { id: string };
     const incident = await this.prisma.incident.create({
       data: { reporterId: user.id, jobRequestId: job.id, type: 'SOS', kind: dto.kind, severity: 'PROPERTY_DAMAGE', description: DESCRIPTION_FOR[dto.kind], idempotencyKey: key },
     });
     this.events.emit('admin.incident_reported', { incidentId: incident.id, type: 'SOS' });
-    await this.sos.start(job.id, incident.id);
+    await this.sos.start(job.id, incident.id, rule.acceptSeconds);
     await this.audit.record({ actorId: user.id, action: 'safety.sos', entityType: 'Incident', entityId: incident.id, after: { kind: dto.kind, jobId: job.id } });
     return this.result(incident.id, user.id);
   }

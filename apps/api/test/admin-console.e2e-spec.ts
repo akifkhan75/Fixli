@@ -526,6 +526,18 @@ describe('Admin console (doc 27 F6, e2e)', () => {
     await prisma.project.delete({ where: { id: project.id } });
   });
 
+  it('marketplace settings changes are audited', async () => {
+    const own = await prisma.serviceCategory.create({ data: { name: `${tag}-MKT` } });
+    await http().patch(`/api/admin/v1/catalog/categories/${own.id}/controls`).set(as('super')).send({ riskLevel: 'MEDIUM' }).expect(200);
+    await http().put(`/api/admin/v1/catalog/categories/${own.id}/questions`).set(as('content')).send({ key: 'pets', type: 'YESNO', label: { en: 'Pets?' } }).expect(200);
+    const area = { countryCode: 'AE', name: `${tag} Dubai`, city: 'Dubai', latitude: 25.2, longitude: 55.27, radiusKm: 20 };
+    const made = await http().post('/api/admin/v1/config/service-areas').set(as('super')).send(area).expect(201);
+    await http().put(`/api/admin/v1/config/service-areas/${made.body.id}`).set(as('super')).send({ ...area, isActive: false }).expect(200);
+    await http().put('/api/admin/v1/config/emergency-classes/WATER').set(as('super')).send({ categoryNames: ['PLUMBING'] }).expect(200);
+    await http().delete('/api/admin/v1/config/emergency-classes/WATER').set(as('super')).expect(200);
+    await prisma.serviceArea.delete({ where: { id: made.body.id } });
+  });
+
   // Last: every staff-only change route was called above and wrote an audit row (a new route without one fails here).
   it('every admin change is audited', () => {
     const reflector = app.get(Reflector);

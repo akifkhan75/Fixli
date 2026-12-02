@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { routes } from '@fixli/shared';
 import { BlocksService } from '../blocks/blocks.service';
+import { MarketplaceService } from '../marketplace/marketplace.service';
 import { PrismaService } from '../database/prisma.service';
 import { NotificationService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -43,6 +44,7 @@ export class ProjectMatchingService {
         AND u.status = 'ACTIVE'
         AND w.id <> ${p.customerId}
         AND ${BlocksService.notBlockedSql(p.customerId)}
+        AND ${MarketplaceService.qualifiedSql(p.categoryId)}
         AND NOT EXISTS (SELECT 1 FROM "ProjectInvite" i WHERE i."projectId" = ${p.id} AND i."workerId" = w.id)`;
 
     let found: { id: string; distance_km: number | null }[] = [];

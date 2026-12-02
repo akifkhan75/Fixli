@@ -18,6 +18,8 @@ import { ErrorState, LoadingState } from '../../../src/components/ds/EmptyState'
 import { formatCnic, isCompleteCnic } from '../../../src/utils/cnic';
 import * as api from '../../../src/services/api';
 import { t } from '../../../src/i18n';
+import { useI18n } from '../../../src/hooks/useI18n';
+import { humanize } from '../../../src/utils/catalog';
 
 function statusText(status: 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'NEEDS_INFO' | 'EXPIRED') {
   if (status === 'SUBMITTED') return t('workerSetupDocuments.beingChecked');
@@ -29,6 +31,7 @@ function statusText(status: 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'NEEDS_INFO'
 export default function DocumentsScreen() {
   const theme = useTheme();
   const { country } = useCountry();
+  const { locale } = useI18n();
   const { data: me, loading, error, reload, setData } = useWorkerMe();
   const [front, setFront] = useState<Uploaded | null>(null);
   const [back, setBack] = useState<Uploaded | null>(null);
@@ -37,7 +40,9 @@ export default function DocumentsScreen() {
   /** The number came from the photo, not from typing: ask the person to check it. */
   const [readFromPhoto, setReadFromPhoto] = useState(false);
   const goNext = useSetupNext();
-  const [busy, setBusy] = useState<'ID' | 'SELFIE' | null>(null);
+  const [busy, setBusy] = useState<api.VerificationType | null>(null);
+  const [extra, setExtra] = useState<{ type: api.VerificationType; photo: Uploaded } | null>(null);
+  const extraUp = usePhotoUpload('VERIFICATION');
   const [message, setMessage] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | undefined>();
   const frontUp = usePhotoUpload('VERIFICATION');
@@ -53,7 +58,13 @@ export default function DocumentsScreen() {
   const cnic = country === 'PK';
   const redo = (c?: { status: string }) => !c || c.status === 'REJECTED' || c.status === 'NEEDS_INFO' || c.status === 'EXPIRED';
 
-  const submit = async (type: 'ID' | 'SELFIE') => {
+  // Licences and insurance are asked for only when one of this professional's services needs them.
+  const needed = Array.from(new Set((me.credentialsNeeded ?? []).flatMap((n) => n.types))).filter((x) => x === 'TRADE_LICENSE' || x === 'INSURANCE');
+  const documentName = (type: api.VerificationType) => (type === 'TRADE_LICENSE' ? t('workerSetupDocuments.tradeLicence') : t('workerSetupDocuments.insurance'));
+  const servicesNeeding = (type: api.VerificationType) => (me.credentialsNeeded ?? []).filter((n) => n.types.includes(type))
+    .map((n) => n.translations?.[locale]?.name ?? n.translations?.en?.name ?? humanize(n.categoryName)).join(', ');
+
+  const submit = async (type: api.VerificationType) => {
     setFormError(undefined);
     setMessage(undefined);
     if (type === 'ID' && cnic && !isCompleteCnic(idNumber)) { setFormError(t('workerSetupDocuments.enterYour13Digit')); return; }
@@ -61,11 +72,11 @@ export default function DocumentsScreen() {
     try {
       const next = type === 'ID'
         ? await api.submitWorkerDocument('ID', [front!.id, back!.id], idNumber || undefined)
-        : await api.submitWorkerDocument('SELFIE', [selfie!.id]);
+        : await api.submitWorkerDocument(type, [type === 'SELFIE' ? selfie!.id : extra!.photo.id]);
       setData(next);
-      setMessage(type === 'ID' ? t('workerSetupDocuments.idSent') : t('workerSetupDocuments.selfieSent'));
-      if (type === 'ID') { setFront(null); setBack(null); } else setSelfie(null);
-      if (next.onboarding.steps.documents) goNext(next);
+      setMessage(type === 'ID' ? t('workerSetupDocuments.idSent') : type === 'SELFIE' ? t('workerSetupDocuments.selfieSent') : t('workerSetupDocuments.documentSent'));
+      if (type === 'ID') { setFront(null); setBack(null); } else if (type === 'SELFIE') setSelfie(null); else setExtra(null);
+      if ((type === 'ID' || type === 'SELFIE') && next.onboarding.steps.documents) goNext(next);
     } catch (e) { setFormError(friendlyError(e)); } finally { setBusy(null); }
   };
 
@@ -131,6 +142,26 @@ export default function DocumentsScreen() {
           <Button title={t('workerSetupDocuments.sendSelfie')} size="lg" variant="primary" loading={busy === 'SELFIE'} disabled={!selfie || !!busy} onPress={() => submit('SELFIE')} />
         </View>
       ) : null}
+
+      {needed.map((type) => {
+        const current = me.verifications.find((v) => v.type === type);
+        const waiting = current?.status === 'SUBMITTED';
+        return (
+          <View key={type} style={{ marginTop: 32 }}>
+            <Text variant="h3" weight="bold" color={theme.colors.textPrimary}>{documentName(type)}</Text>
+            <Text variant="bodySmall" color={theme.colors.textSecondary} style={{ marginTop: 4 }}>
+              {t('workerSetupDocuments.neededFor', { services: servicesNeeding(type) })}
+            </Text>
+            {current ? <Text variant="bodySmall" color={waiting ? theme.colors.textSecondary : theme.colors.error} style={{ marginTop: 4 }}>{statusText(current.status)}{current.reason ? `: ${current.reason}` : ''}</Text> : null}
+            {!waiting ? (
+              <View style={{ marginTop: 12 }}>
+                {slot({ title: t('workerSetupDocuments.photoOfDocument'), photo: extra?.type === type ? extra.photo : null, up: extraUp, onDone: (u) => setExtra({ type, photo: u }) })}
+                <Button title={t('workerSetupDocuments.sendDocument')} size="lg" variant="primary" loading={busy === type} disabled={extra?.type !== type || !!busy} onPress={() => submit(type)} />
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
 
       {formError ? <Text variant="bodySmall" color={theme.colors.errorText} accessibilityRole="alert" style={{ marginTop: 16 }}>{formError}</Text> : null}
       {message ? <Text variant="bodySmall" color={theme.colors.successText} accessibilityRole="alert" style={{ marginTop: 16 }}>{message}</Text> : null}
