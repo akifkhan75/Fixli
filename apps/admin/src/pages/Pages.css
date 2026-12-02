@@ -171,3 +171,13 @@
 .drawer-list li { padding: 4px 0; }
 .link-button { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: start; }
 .rule { border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; margin: 0 0 12px; }
+
+/* Tables: every list in the console uses .data-table. */
+.card { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.data-table th { text-align: left; padding: 10px 14px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; border-bottom: 1px solid var(--border-color); }
+.data-table td { padding: 12px 14px; vertical-align: top; border-bottom: 1px solid var(--border-light); }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:hover { background: rgba(128, 128, 128, 0.07); }
+
+select { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 8px 10px; font: inherit; }

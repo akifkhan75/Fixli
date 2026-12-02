@@ -4,6 +4,8 @@
   --bg-secondary: #E5E5EA;
   --bg-card: #FFFFFF;
   --bg-card-elevated: #FFFFFF;
+  --glass: rgba(255, 255, 255, 0.92);
+  --glow: #DCE6F5;
   
   --text-primary: #1C1C1E;
   --text-secondary: #4A628A;
@@ -42,6 +44,8 @@
     --bg-secondary: #1E293B;
     --bg-card: #121B33;
     --bg-card-elevated: #1A2440;
+    --glass: rgba(26, 26, 46, 0.65);
+    --glow: #1a1a3a;
     
     --text-primary: #F5F7FB;
     --text-secondary: #A9B3C9;
@@ -86,7 +90,7 @@ button {
 
 /* Base Utility Classes */
 .glass-panel {
-  background: rgba(26, 26, 46, 0.65);
+  background: var(--glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-light);

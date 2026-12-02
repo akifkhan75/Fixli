@@ -67,6 +67,15 @@ test('staff actions ask in a dialog, which can be cancelled', async ({ page }) =
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(name === 'Recurring jobs' ? 1 : 0);
   }
+  // Staff-only AI and signals pages load, and the signal search runs (login is limited to 5 a minute, so this shares the session).
+  await page.getByRole('link', { name: 'AI', exact: true }).click();
+  await expect(page.locator('.page-title')).toHaveText('AI');
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Signals', exact: true }).click();
+  await expect(page.locator('.page-title')).toHaveText('Signals');
+  await page.getByRole('button', { name: 'Look now' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 });
 
 test('a menu link a role does not have is not offered (Finance cannot see documents)', async ({ page, request }) => {

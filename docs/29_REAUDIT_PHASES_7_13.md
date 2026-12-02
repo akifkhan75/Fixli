@@ -259,4 +259,6 @@ Deploy: apply migration `20261204000000_ai_operations`; set `AI_PRICES` for cost
 
 **Phase G, done: website.** Store buttons show only when `VITE_APP_STORE_URL` / `VITE_PLAY_STORE_URL` (https) are set at build; otherwise "coming soon". Title is the doc 00 tagline. Web and console use the system font, so no request goes to Google. The projects wording was already on the page (Phase A).
 
-**Still open:** phase H (visual pass).
+**Phase H, done: visual pass.** Lists had no table styling and the staff menu was washed out in light mode (the panels were fixed dark). Panels and page glow now use light/dark tokens; every list uses one table style; selects follow the theme. The browser suite now also opens the AI and Signals pages and runs the signal search (login is limited to 5 a minute, so the new checks share an existing session).
+
+**Still open:** owner items only.
