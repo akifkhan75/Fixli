@@ -170,3 +170,4 @@
 .drawer-list { margin: 0; padding: 0; list-style: none; }
 .drawer-list li { padding: 4px 0; }
 .link-button { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: start; }
+.rule { border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; margin: 0 0 12px; }

@@ -260,7 +260,14 @@ export interface CountryConfig {
 export const getCountryConfig = (code = 'PK') => request<CountryConfig>(`/admin/v1/config/countries/${code}`);
 export const saveCountryConfig = (code: string, c: Pick<CountryConfig, 'commission' | 'cashLimits' | 'settlementRails' | 'emergencyNumbers' | 'tax'> & { baseVersion: number }) =>
   request<CountryConfig>(`/admin/v1/config/countries/${code}`, { method: 'PUT', body: JSON.stringify(c) });
-export interface Flag { key: string; description: string; value: unknown; setByStaff: boolean }
+export interface FlagRule {
+  when: { countries?: string[]; cities?: string[]; categories?: string[]; userTypes?: string[]; userIds?: string[]; signedUpAfter?: string; signedUpBefore?: string };
+  percent?: number;
+  value: boolean;
+}
+export interface Flag { key: string; description: string; value: unknown; setByStaff: boolean; rules: FlagRule[]; version: number }
+export const saveFlagRules = (key: string, rules: FlagRule[], baseVersion: number) => request(`/admin/v1/config/flags/${key}/rules`, { method: 'PUT', body: JSON.stringify({ rules, baseVersion }) });
+export const previewFlag = (key: string, f: { userId: string; city?: string; category?: string }) => request<{ value: boolean; matchedRule: number | null }>(`/admin/v1/config/flags/${key}/preview?${qs(f)}`);
 export const listFlags = () => request<Flag[]>('/admin/v1/config/flags');
 export const setFlag = (key: string, value: boolean) => request(`/admin/v1/config/flags/${key}`, { method: 'PUT', body: JSON.stringify({ value }) });
 

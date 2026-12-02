@@ -7,7 +7,7 @@ import { AdminConsoleService } from './admin-console.service';
 import {
   AdjustmentDto, AuditQuery, CountryConfigDto, CreateStaffDto, FlagDto, IncidentListQuery, IncidentUpdateDto, IssueDto,
   ModerateReviewDto, PaymentQuery, PriceBandDto, ProjectPaymentQuery, RangeQuery, ReasonDto, UpdateCategoryContentDto,
-  BalanceQuery,
+  BalanceQuery, FlagPreviewQuery, FlagRulesDto,
 } from './dto/console.dto';
 
 /** PermissionsGuard puts the caller's roles on the request. */
@@ -167,6 +167,16 @@ export class AdminConsoleController {
   @Get('config/flags')
   @RequirePermission('config.read')
   flags() { return this.c.flagsList(); }
+
+  @Put('config/flags/:key/rules')
+  @RequirePermission('config.edit')
+  @ApiOperation({ summary: "Replace a switch's targeting rules (versioned, audited)" })
+  setFlagRules(@Param('key') key: string, @CurrentUser('id') staffId: string, @Body() dto: FlagRulesDto) { return this.c.setFlagRules(key, staffId, dto); }
+
+  @Get('config/flags/:key/preview')
+  @RequirePermission('config.read')
+  @ApiOperation({ summary: 'What a given user would get, and which rule decides it' })
+  previewFlag(@Param('key') key: string, @Query() q: FlagPreviewQuery) { return this.c.previewFlag(key, q); }
 
   @Put('config/flags/:key')
   @RequirePermission('config.edit')

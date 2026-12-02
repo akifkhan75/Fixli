@@ -212,4 +212,16 @@ Not built: provider webhooks for refunds and chargebacks (needs the provider cho
 
 Deploy: apply migration `20261202000000_finance`.
 
-**Still open:** phases D to H (flag targeting, marketplace controls, AI operations, website, visual pass).
+**Phase D, done 2026-12-02: feature-flag targeting**
+
+| Area | Now |
+|---|---|
+| Rules | Per switch, in order, first match wins: countries, cities, services, customers or professionals, chosen user ids, sign-up date range, and a percentage of users (the same people every time; raising it only adds people). Anyone no rule picks out gets the default |
+| Safety | Versioned (two editors can't overwrite each other), Super Admin only, audited with the old and new rules; cached 30 s per switch |
+| Staff | Editor in Settings → Switches → Targeting, with "what would this user get, and by which rule" |
+| App | `GET /config/flags` gives the signed-in user's values only, never the rules |
+| In use | `REQUIRE_JOB_PHOTOS` is judged per professional, city and service. **`SHOW_PRICE_BANDS` has no consumer yet** (price ranges are not shown in the app, O1), and the app does not call `GET /config/flags` yet |
+
+Deploy: apply migration `20261202010000_flag_targeting`.
+
+**Still open:** phases E to H (marketplace controls, AI operations, website, visual pass).

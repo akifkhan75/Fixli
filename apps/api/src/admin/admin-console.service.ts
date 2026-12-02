@@ -15,7 +15,7 @@ import { permissionsFor } from '../common/auth/permissions';
 import { OPEN_DISPUTE_STATUSES } from '../disputes/dispute-status';
 import {
   AdjustmentDto, AuditQuery, CountryConfigDto, CreateStaffDto, IncidentListQuery, IncidentUpdateDto, IssueDto,
-  ModerateReviewDto, PaymentQuery, PriceBandDto, ProjectPaymentQuery, UpdateCategoryContentDto,
+  ModerateReviewDto, FlagPreviewQuery, FlagRulesDto, PaymentQuery, PriceBandDto, ProjectPaymentQuery, UpdateCategoryContentDto,
 } from './dto/console.dto';
 
 const admin = (id: string) => ({ id, type: 'admin' as const });
@@ -536,5 +536,29 @@ export class AdminConsoleService {
     await this.flags.set(key as FlagKey, value, staffId);
     await this.audit.record({ actorId: staffId, action: 'config.flag_set', entityType: 'FeatureFlag', entityId: key, before: { value: before }, after: { value } });
     return { key, value };
+  }
+
+  async setFlagRules(key: string, staffId: string, dto: FlagRulesDto) {
+    if (!(key in FLAGS)) throw new NotFoundException('Unknown flag');
+    // Plain objects, without conditions left empty.
+    const rules = dto.rules.map((r) => ({
+      when: Object.fromEntries(Object.entries(r.when).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null))),
+      ...(r.percent !== undefined && r.percent !== null ? { percent: r.percent } : {}),
+      value: r.value,
+    }));
+    const out = await this.flags.setRules(key as FlagKey, rules, dto.baseVersion, staffId);
+    if (!out) throw new ConflictException({ code: 'FLAG_CHANGED', message: 'Someone saved this switch while you were editing. Reload and try again.' });
+    await this.audit.record({ actorId: staffId, action: 'config.flag_rules_saved', entityType: 'FeatureFlag', entityId: key, before: { rules: out.before, version: dto.baseVersion }, after: { rules, version: out.version } });
+    return { key, rules, version: out.version };
+  }
+
+  async previewFlag(key: string, q: FlagPreviewQuery) {
+    if (!(key in FLAGS)) throw new NotFoundException('Unknown flag');
+    const user = await this.prisma.user.findUnique({ where: { id: q.userId }, select: { id: true, type: true, countryCode: true, createdAt: true } });
+    if (!user) throw new NotFoundException('User not found');
+    return this.flags.explain(key as FlagKey, {
+      userId: user.id, userType: user.type, country: user.countryCode, signedUpAt: user.createdAt,
+      city: q.city, categories: q.category ? [q.category] : undefined,
+    });
   }
 }

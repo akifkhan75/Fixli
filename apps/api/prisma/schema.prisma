@@ -1179,7 +1179,12 @@ model CountryConfigVersion {
 /// Runtime switches staff can change without a release (audited).
 model FeatureFlag {
   key         String   @id
-  value       Json
+  /// The value when no rule matches. Null: the environment or built-in default.
+  value       Json?
+  /// Ordered targeting rules (see common/flags/flag-rules.ts); the first match wins.
+  rules       Json?
+  /// Bumped on every rule save, so two editors can't silently overwrite each other.
+  version     Int      @default(0)
   updatedById String?
   updatedAt   DateTime @updatedAt
 }

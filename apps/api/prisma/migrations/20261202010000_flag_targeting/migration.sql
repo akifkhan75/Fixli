@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "FeatureFlag" ADD COLUMN     "rules" JSONB,
+ADD COLUMN     "version" INTEGER NOT NULL DEFAULT 0,
+ALTER COLUMN "value" DROP NOT NULL;
+
