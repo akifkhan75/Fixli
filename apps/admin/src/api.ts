@@ -348,3 +348,17 @@ export interface EmergencyClass { kind: string; builtIn: string; categoryNames: 
 export const listEmergencyClasses = () => request<EmergencyClass[]>('/admin/v1/config/emergency-classes');
 export const saveEmergencyClass = (kind: string, body: { categoryNames: string[]; acceptSeconds?: number }) => request(`/admin/v1/config/emergency-classes/${kind}`, { method: 'PUT', body: JSON.stringify(body) });
 export const resetEmergencyClass = (kind: string) => request(`/admin/v1/config/emergency-classes/${kind}`, { method: 'DELETE' });
+
+// ── AI operations ──
+export interface AiUsageRow { group: string; calls: number; valid: number; schemaFailures: number; errors: number; p50Ms: number; p95Ms: number; inputTokens: number; outputTokens: number; costMicros: number | null; unpricedCalls: number; safetyFlags: number; compared: number; overridden: number }
+export const getAiUsage = (from: string, to: string, groupBy: string) => request<{ rows: AiUsageRow[] }>(`/admin/v1/ai/usage?${qs({ from, to, groupBy })}`);
+export const getAiHelpers = () => request<{ enabled: boolean }>('/admin/v1/ai/helpers');
+export interface AiDraft { draft: string; note: string }
+export const summariseIncident = (id: string) => request<AiDraft>(`/admin/v1/ai/incidents/${id}/summary`, { method: 'POST' });
+export const summariseDispute = (id: string) => request<AiDraft>(`/admin/v1/ai/disputes/${id}/summary`, { method: 'POST' });
+export const getAnomalies = () => request<{ items: { metric: string; latest: number; usual: number }[] }>('/admin/v1/ai/anomalies');
+export const explainAnomaly = (metric: string) => request<AiDraft>('/admin/v1/ai/anomalies/explain', { method: 'POST', body: JSON.stringify({ metric }) });
+export interface Signal { id: string; kind: string; userId: string; detail: Record<string, unknown>; status: string; dismissNote: string | null; firstSeenAt: string; lastSeenAt: string; user: { name: string; type: string; status: string } | null }
+export const listSignals = (f: { status?: string; cursor?: string }) => request<Paged<Signal>>(`/admin/v1/ai/signals?${qs(f)}`);
+export const runSignals = () => request<{ found: number }>('/admin/v1/ai/signals/run', { method: 'POST' });
+export const dismissSignal = (id: string, reason: string) => request(`/admin/v1/ai/signals/${id}/dismiss`, { method: 'POST', body: JSON.stringify({ reason }) });

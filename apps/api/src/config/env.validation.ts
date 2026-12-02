@@ -84,6 +84,8 @@ export interface AppEnv {
   GEMINI_API_KEY?: string;
   /** Model id; configurable so a retired model never needs a code change. */
   GEMINI_MODEL?: string;
+  /** JSON: USD per million tokens per model, e.g. {"model":{"input":0.1,"output":0.4}}. Unlisted models have unknown cost. */
+  AI_PRICES?: string;
   /** base64 of 32 random bytes; encrypts identity numbers at rest. Required in production. */
   FIELD_ENCRYPTION_KEY?: string;
   /** Signup needs a verified phone code. Defaults on in production, off elsewhere (dev/tests). */
@@ -253,6 +255,7 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
     FRONTEND_URL: str('FRONTEND_URL') || undefined,
     GEMINI_API_KEY: str('GEMINI_API_KEY') || undefined,
     GEMINI_MODEL: str('GEMINI_MODEL') || undefined,
+    AI_PRICES: str('AI_PRICES') || undefined,
     FIELD_ENCRYPTION_KEY: fieldKey || undefined,
     ENABLED_FEATURES: str('ENABLED_FEATURES').split(',').map((x) => x.trim()).filter(Boolean),
     OTP_REQUIRED: (str('OTP_REQUIRED') || (nodeEnv === 'production' ? 'true' : 'false')) === 'true',

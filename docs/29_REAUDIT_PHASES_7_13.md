@@ -243,4 +243,18 @@ Things to know before switching any on:
 
 Deploy: apply migration `20261203000000_marketplace_controls`; release a new app build for the questions and document upload.
 
-**Still open:** phases F to H (AI operations, website, visual pass).
+**Phase F, done 2026-12-02: AI operations**
+
+| Area | Now |
+|---|---|
+| Telemetry | Every AI call records tokens, cost (`AI_PRICES`; **unknown, not zero**, for a model with no price), safety flags and whether the customer changed the suggested service. Calls before this have none |
+| Staff page "AI" | Calls, usable share, bad-format and error counts, typical and slow latency, tokens, cost, safety flags and changes, by use, model or prompt version (`ai.read`: Analytics, Super Admin) |
+| Unusual figures | Weekly requests, cancellations, disputes and safety reports more than two standard deviations (and at least 3) from the previous 7 weeks |
+| Staff drafts | Incident and dispute summaries and "reasons to check" for an unusual figure. **Off** (`AI_STAFF_HELPERS`) until the owner approves the data processing (O9). Redacted before sending; text not stored; every draft audited. The chat is never sent |
+| Signals | Fixed rules every 6 hours: shared phone (3+ accounts), customer and professional of a job on the same phone, cancellations, no-shows, contact sharing, cash disputes. Dismissed ones stay dismissed. Nothing acts on an account by itself |
+
+Differences from the plan: "self-dealing" is detected by a shared device (a phone number cannot be on two accounts); signals are described by fixed sentences, not by the AI. Shared-device findings include families who share a phone.
+
+Deploy: apply migration `20261204000000_ai_operations`; set `AI_PRICES` for cost figures.
+
+**Still open:** phases G and H (website, visual pass).

@@ -280,9 +280,12 @@ export class JobsService {
         });
 
         if (dto.analysisId) {
+          const mine = { id: dto.analysisId, ownerId: user.id, jobRequestId: null };
+          const analysis = await tx.jobAiAnalysis.findFirst({ where: mine, select: { output: true } });
+          const suggested = (analysis?.output as { categoryCode?: string } | null)?.categoryCode;
           await tx.jobAiAnalysis.updateMany({
-            where: { id: dto.analysisId, ownerId: user.id, jobRequestId: null },
-            data: { jobRequestId: job.id },
+            where: mine,
+            data: { jobRequestId: job.id, ...(suggested ? { overridden: suggested !== category.name } : {}) },
           });
         }
         return job.id;

@@ -7,6 +7,7 @@ import { firstMatch, FlagContext, FlagRule } from './flag-rules';
 /** The switches staff may change without a release. Anything else is rejected. */
 export const FLAGS = {
   REQUIRE_JOB_PHOTOS: { type: 'boolean', description: 'Start and Finish need a photo (or a stated reason).', env: 'REQUIRE_JOB_PHOTOS', default: true },
+  AI_STAFF_HELPERS: { type: 'boolean', description: 'Staff may ask the AI to summarise incidents and disputes and explain figures. Sends redacted text to the AI provider (O9).', env: null, default: false },
   SHOW_PRICE_BANDS: { type: 'boolean', description: 'Show approved price ranges on the request review screen (O1).', env: null, default: false },
 } as const;
 export type FlagKey = keyof typeof FLAGS;

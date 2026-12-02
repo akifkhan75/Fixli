@@ -14,6 +14,7 @@ import { seedCatalog } from '../prisma/seed-catalog';
 import { PERMISSION_KEY } from '../src/common/auth/permissions';
 import { ROLES_KEY } from '../src/common/decorators/roles.decorator';
 import { VerificationExpirySweeper } from '../src/admin/verification-expiry.sweeper';
+import { AI_PROVIDER } from '../src/ai/providers/ai-provider';
 
 const HOME = { lat: 24.92, lng: 67.09 };
 
@@ -58,7 +59,10 @@ describe('Admin console (doc 27 F6, e2e)', () => {
   const booked = (status = 'ACCEPTED', worker = 'pro') => prisma.jobRequest.create({ data: { customerId: ids.cust, customerName: 'c', title: 'Leaking tap', description: 'x', status: status as any, assignedWorkerId: ids[worker], categoryId: plumbing, latitude: HOME.lat, longitude: HOME.lng, agreedAmount: 150_000, agreedCurrency: 'PKR', bookedAt: new Date() } });
 
   beforeAll(async () => {
-    const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const mod = await Test.createTestingModule({ imports: [AppModule] })
+      // A stand-in for the AI service, so staff drafts can be made here too.
+      .overrideProvider(AI_PROVIDER).useValue({ name: 'fake', model: 'fake', available: () => true, generate: async () => 'A draft.' })
+      .compile();
     app = mod.createNestApplication();
     app.setGlobalPrefix('api');
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } }));
@@ -536,6 +540,24 @@ describe('Admin console (doc 27 F6, e2e)', () => {
     await http().put('/api/admin/v1/config/emergency-classes/WATER').set(as('super')).send({ categoryNames: ['PLUMBING'] }).expect(200);
     await http().delete('/api/admin/v1/config/emergency-classes/WATER').set(as('super')).expect(200);
     await prisma.serviceArea.delete({ where: { id: made.body.id } });
+  });
+
+  it('AI staff actions are audited', async () => {
+    const i = await prisma.incident.create({ data: { reporterId: ids.cust, type: 'REPORT_PROBLEM', severity: 'MODERATE' } });
+    await http().post('/api/admin/v1/ai/signals/run').set(as('super')).expect(200);
+    const signal = await prisma.fraudSignal.create({ data: { key: `${tag}-signal`, kind: 'NO_SHOWS', userId: ids.pro, detail: {} } });
+    await http().post(`/api/admin/v1/ai/signals/${signal.id}/dismiss`).set(as('super')).send({ reason: 'Checked' }).expect(200);
+    await http().put('/api/admin/v1/config/flags/AI_STAFF_HELPERS').set(as('super')).send({ value: true }).expect(200);
+    await http().post(`/api/admin/v1/ai/incidents/${i.id}/summary`).set(as('super')).expect(200);
+    const j = await booked('COMPLETED');
+    const d = await prisma.dispute.create({ data: { jobRequestId: j.id, raisedById: ids.cust, reason: 'x' } });
+    await http().post(`/api/admin/v1/ai/disputes/${d.id}/summary`).set(as('super')).expect(200);
+    // Many reports this week make that figure unusual.
+    await prisma.incident.createMany({ data: Array.from({ length: 60 }, () => ({ reporterId: ids.cust, type: 'REPORT_PROBLEM', severity: 'MODERATE' })) });
+    await http().post('/api/admin/v1/ai/anomalies/explain').set(as('super')).send({ metric: 'Safety reports' }).expect(200);
+    await prisma.featureFlag.deleteMany({ where: { key: 'AI_STAFF_HELPERS' } });
+    await prisma.dispute.delete({ where: { id: d.id } });
+    await prisma.fraudSignal.delete({ where: { id: signal.id } });
   });
 
   // Last: every staff-only change route was called above and wrote an audit row (a new route without one fails here).

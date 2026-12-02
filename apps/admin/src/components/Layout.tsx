@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, CheckCircle, AlertTriangle, Briefcase, LogOut, Users, Activity, CreditCard, ShieldAlert, Star, Settings, UserCog, ScrollText, KeyRound, Hammer, Repeat, MapPin } from 'lucide-react';
+import { LayoutDashboard, CheckCircle, AlertTriangle, Briefcase, LogOut, Users, Activity, CreditCard, ShieldAlert, Star, Settings, UserCog, ScrollText, KeyRound, Hammer, Repeat, MapPin, Radar, Sparkles } from 'lucide-react';
 import { useAuth } from '../auth';
 import { useStaff } from '../staff';
 import './Layout.css';
@@ -14,11 +14,13 @@ export const NAV: { name: string; path: string; icon: typeof Users; permission: 
   { name: 'Verifications', path: '/verifications', icon: CheckCircle, permission: 'verification.read', badge: 'verification' },
   { name: 'Safety', path: '/safety', icon: ShieldAlert, permission: 'safety.read', badge: 'incident' },
   { name: 'Disputes', path: '/disputes', icon: AlertTriangle, permission: 'disputes.read', badge: 'dispute' },
+  { name: 'Signals', path: '/signals', icon: Radar, permission: 'safety.read' },
   { name: 'Finance', path: '/finance', icon: CreditCard, permission: 'finance.read', badge: 'settlement' },
   { name: 'Reviews', path: '/reviews', icon: Star, permission: 'reviews.moderate' },
   { name: 'Service catalogue', path: '/catalogue', icon: Briefcase, permission: 'catalog.read' },
   { name: 'Service areas', path: '/areas', icon: MapPin, permission: 'config.read' },
   { name: 'Recurring jobs', path: '/recurring', icon: Repeat, permission: 'recurring.manage' },
+  { name: 'AI', path: '/ai', icon: Sparkles, permission: 'ai.read' },
   { name: 'Settings', path: '/settings', icon: Settings, permission: 'config.read' },
   { name: 'Staff', path: '/staff', icon: UserCog, permission: 'staff.manage' },
   { name: 'Audit log', path: '/audit', icon: ScrollText, permission: 'audit.read' },
