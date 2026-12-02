@@ -257,4 +257,6 @@ Differences from the plan: "self-dealing" is detected by a shared device (a phon
 
 Deploy: apply migration `20261204000000_ai_operations`; set `AI_PRICES` for cost figures.
 
-**Still open:** phases G and H (website, visual pass).
+**Phase G, done: website.** Store buttons show only when `VITE_APP_STORE_URL` / `VITE_PLAY_STORE_URL` (https) are set at build; otherwise "coming soon". Title is the doc 00 tagline. Web and console use the system font, so no request goes to Google. The projects wording was already on the page (Phase A).
+
+**Still open:** phase H (visual pass).

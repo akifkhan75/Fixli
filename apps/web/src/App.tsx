@@ -1,9 +1,25 @@
 import { Wrench, ShieldCheck, Zap, Sparkles, Banknote, Siren } from 'lucide-react'
 import './index.css'
 
-// Everything on this page describes what the app does today. There are no store links yet (they
-// arrive with the EAS/store accounts, doc 25 O14); until then the call to action says so plainly
-// instead of linking nowhere.
+// Everything on this page describes what the app does today. The store buttons appear only when the
+// store links are set at build time (doc 25 O14); until then the page says so plainly instead of
+// linking nowhere.
+const APP_STORE = import.meta.env.VITE_APP_STORE_URL as string | undefined
+const PLAY_STORE = import.meta.env.VITE_PLAY_STORE_URL as string | undefined
+const isUrl = (u?: string): u is string => !!u && /^https:\/\//.test(u)
+
+function StoreButtons() {
+  if (!isUrl(APP_STORE) && !isUrl(PLAY_STORE)) {
+    return <span className="btn btn-outline" role="status">The app is coming soon to the App Store and Google Play</span>
+  }
+  return (
+    <>
+      {isUrl(APP_STORE) ? <a className="btn btn-primary" href={APP_STORE} rel="noopener">Download on the App Store</a> : null}
+      {isUrl(PLAY_STORE) ? <a className="btn btn-primary" href={PLAY_STORE} rel="noopener">Get it on Google Play</a> : null}
+    </>
+  )
+}
+
 function App() {
   return (
     <>
@@ -33,7 +49,7 @@ function App() {
               Say what you need, see prices from nearby professionals, then choose. From a leaking tap to wiring a new house.
             </p>
             <div className="hero-actions animate-fade-in-delayed">
-              <span className="btn btn-outline" role="status">The app is coming soon to the App Store and Google Play</span>
+              <StoreButtons />
             </div>
           </div>
         </section>
