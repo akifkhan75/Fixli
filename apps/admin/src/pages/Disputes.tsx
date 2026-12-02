@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getDisputeDetail, getDisputeTranscript, listDisputes, money, parseMajor, resolveDispute } from '../api';
+import { AiDraftButton } from './AiDraft';
+import { summariseDispute, getDisputeDetail, getDisputeTranscript, listDisputes, money, parseMajor, resolveDispute } from '../api';
 import { useLoad, usePaged } from '../hooks';
 import { useStaff } from '../staff';
 import { Badge, ChatSection, errText, Failed, Loading, LoadMore, Section, when } from '../ui';
@@ -64,6 +65,7 @@ function Dispute({ id, onChanged }: { id: string; onChanged: () => void }) {
         )}
         <div><p className="text-muted">Opened</p><p>{when(d.createdAt)}</p></div>
       </div>
+      {can('disputes.resolve') ? <AiDraftButton label="Summarise with AI" make={() => summariseDispute(d.id)} /> : null}
       {d.description ? <p style={{ whiteSpace: 'pre-wrap' }}>{d.description}</p> : null}
       {d.evidence?.length ? (
         <div className="detail-grid" style={{ marginTop: 12 }}>

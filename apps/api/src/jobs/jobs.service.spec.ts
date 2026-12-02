@@ -5,7 +5,7 @@ describe('JobsService', () => {
   const emit = jest.fn();
   const tx: any = {
     jobRequest: { create: jest.fn(), updateMany: jest.fn() },
-    jobAiAnalysis: { updateMany: jest.fn() },
+    jobAiAnalysis: { updateMany: jest.fn(), findFirst: jest.fn() },
     jobEvent: { create: jest.fn() },
     conversation: { findFirst: jest.fn(), create: jest.fn() },
   };
@@ -158,6 +158,14 @@ describe('JobsService', () => {
       primeCreate();
       await svc.create(customer, dto({ analysisId: 'an1' }));
       expect(tx.jobAiAnalysis.updateMany.mock.calls[0][0].where).toEqual({ id: 'an1', ownerId: 'c1', jobRequestId: null });
+      expect(tx.jobAiAnalysis.updateMany.mock.calls[0][0].data).toEqual({ jobRequestId: 'j1' });
+    });
+
+    it('notes whether the customer kept the suggested service', async () => {
+      primeCreate();
+      tx.jobAiAnalysis.findFirst.mockResolvedValue({ output: { categoryCode: 'SOMETHING_ELSE' } });
+      await svc.create(customer, dto({ analysisId: 'an1' }));
+      expect(tx.jobAiAnalysis.updateMany.mock.calls.at(-1)[0].data).toMatchObject({ overridden: true });
     });
 
     it('runs matching after the job is saved, and never broadcasts to every worker', async () => {

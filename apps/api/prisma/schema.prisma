@@ -575,9 +575,18 @@ model JobAiAnalysis {
   valid         Boolean
   error         String?
   latencyMs     Int
+  inputTokens   Int?
+  outputTokens  Int?
+  /// Millionths of a US dollar. Null when the model has no price configured: unknown, not free.
+  costMicros    Int?
+  /// The fixed rules or the model saw a hazard.
+  safetyFlag    Boolean     @default(false)
+  /// The customer sent the request under a different service than suggested. Null: not known.
+  overridden    Boolean?
   createdAt     DateTime    @default(now())
 
   @@index([ownerId, createdAt])
+  @@index([createdAt])
 }
 
 model JobEvidence {
@@ -1169,6 +1178,27 @@ model JobLocationPoint {
 
 /// SOS property emergency: offered to the nearest available worker, one at a time, each for
 /// SOS_ACCEPT_SECONDS; after SOS_DIRECT_TRIES (or nobody near) it falls back to normal offers.
+/// Something worth a person's look, found by fixed rules (never decided by a model).
+model FraudSignal {
+  id            String   @id @default(cuid())
+  /// One row per finding: "<kind>:<subject>".
+  key           String   @unique
+  /// SHARED_DEVICE, SELF_DEALING, CANCELLATIONS, NO_SHOWS, CONTACT_SHARING, CASH_DISPUTES
+  kind          String
+  userId        String
+  /// Counts and ids that made the rule fire.
+  detail        Json
+  /// OPEN, DISMISSED
+  status        String   @default("OPEN")
+  dismissedById String?
+  dismissNote   String?
+  firstSeenAt   DateTime @default(now())
+  lastSeenAt    DateTime @default(now())
+
+  @@index([status, lastSeenAt])
+  @@index([userId])
+}
+
 model SosDispatch {
   id              String     @id @default(cuid())
   jobRequestId    String     @unique

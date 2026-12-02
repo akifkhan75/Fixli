@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { escalateIncident, getIncident, listIncidents, updateIncident, type IncidentRow } from '../api';
+import { escalateIncident, getIncident, listIncidents, updateIncident, summariseIncident, type IncidentRow } from '../api';
+import { AiDraftButton } from './AiDraft';
 import { useLoad, usePaged } from '../hooks';
 import { useStaff } from '../staff';
 import { Badge, errText, Failed, Loading, LoadMore, ReasonButton, Section, when } from '../ui';
@@ -41,6 +42,7 @@ function Incident({ id, onChanged }: { id: string; onChanged: () => void }) {
         <div><p className="text-muted">Trusted contacts</p><p>{i.contactsAlertStatus?.toLowerCase() ?? 'not alerted'}</p></div>
         <div><p className="text-muted">Reported</p><p>{when(i.createdAt)}</p></div>
       </div>
+      {can('safety.manage') ? <AiDraftButton label="Summarise with AI" make={() => summariseIncident(i.id)} /> : null}
       {i.description ? <p style={{ whiteSpace: 'pre-wrap' }}>{i.description}</p> : null}
       <h3 style={{ fontSize: '1rem' }}>Timeline</h3>
       <table className="data-table"><tbody>{i.timeline.map((e) => (

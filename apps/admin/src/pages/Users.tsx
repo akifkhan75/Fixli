@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getUserOverview, money, reactivateUser, searchUsers, suspendUser, type SearchUserRow } from '../api';
 import { RevealPhone } from '../contact';
 import { useDialog } from '../dialog';
@@ -87,7 +87,9 @@ export default function Users() {
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [status, setStatus] = useState('');
-  const [open, setOpen] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const open = params.get('open');
+  const setOpen = (id: string | null) => setParams(id ? { open: id } : {}, { replace: true });
   const list = usePaged((cursor) => searchUsers({ q: q || undefined, type: type || undefined, status: status || undefined, cursor }), [q, type, status]);
   const { data, loading, error, reload, items } = list;
 

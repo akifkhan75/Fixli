@@ -35,6 +35,7 @@ Filled in from what the code actually does, so the forms match the app and the P
 |---|---|---|---|
 | Text messages (Twilio or other) | mobile number and one-time code; emergency-contact numbers and the SOS text | `SMS_PROVIDER` | name it in the Privacy Policy and both store forms |
 | Card payments | amount, project and stage title; card details are entered on their page | `PAYMENTS_PROVIDER` | name it; re-answer "Financial info" |
+| Staff AI helpers | text of safety reports and disputes (names, numbers, emails and links removed; an address typed in a sentence is **not** removed) and weekly totals | `AI_STAFF_HELPERS` switch (off) | needs the data-processor decision (O9) and a Privacy Policy line saying report and dispute text may be summarised by the AI provider |
 | ID number reading (AI) | **the ID card photo** | `AI_ID_OCR_ENABLED` (off) | needs the data-processor decision (O9), a Privacy Policy change (it says people check IDs) and "shared with a third party: yes" for ID photos |
 
 ## Apple: App Privacy labels
