@@ -36,7 +36,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: 'What if the work is not right?', a: 'Tell us in the app. You can raise a problem with a job or a project stage, and our team looks at the messages, photos and timeline from both sides before deciding. You can appeal a decision once.' },
   { q: 'How are professionals checked?', a: 'Our team reviews each professional’s ID and a selfie before they can receive jobs. Where a service needs a licence or insurance, that document is checked too. Reviews come only from people who actually booked them.' },
   { q: 'What happens in an emergency?', a: 'The SOS button shows your local emergency numbers and, for urgent home problems such as a gas or water leak, alerts the nearest professional first. If anyone is in danger, always call emergency services yourself.' },
-  { q: 'Which languages does it support?', a: 'English and Urdu today. This site’s legal pages are also available in Urdu.' },
+  { q: 'Which languages does it support?', a: 'English, Urdu and Arabic in the app. This site’s legal pages are also available in Urdu.' },
   { q: 'I am a professional. How do I join?', a: 'Download the app, choose the professional account, add your services and area, and upload your documents. Our team reviews them, and you can take jobs once you are approved.' },
   { q: 'How do I delete my account?', a: 'Open Account, then Security, then Delete account in the app. The page “Delete your account” explains what is deleted and what is kept.' },
 ]

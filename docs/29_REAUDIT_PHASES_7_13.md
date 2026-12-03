@@ -265,3 +265,5 @@ Deploy: apply migration `20261204000000_ai_operations`; set `AI_PRICES` for cost
 
 
 **Website, full overview (2026-12-02):** the site is now nine pages (home, services, how it works, projects, for professionals, safety, prices and payments, help with FAQ, contact), using `#/` addresses so any static host works. Text only states what the app does; no prices are quoted. Legal pages are unchanged.
+
+**Website brand redesign (2026-12-03):** real logo (from the brand sheet and mobile assets), self-hosted Inter, brand colours from the app theme, audience tab on the home page, seven app-screen illustrations (sample data, labelled as such) in `apps/web/src/screens.tsx`. Real device screenshots can replace them later.
