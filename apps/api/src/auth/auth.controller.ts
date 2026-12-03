@@ -2,7 +2,7 @@ import { Controller, Post, Get, Delete, Body, Param, HttpCode, HttpStatus, Req }
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
-import { AdminLoginDto, ChangePasswordDto, CodeLoginDto, LoginDto, RefreshDto, ResetPasswordDto, SignupDto, StartPhoneDto, TotpActivateDto, TotpSetupDto, VerifyPhoneDto } from './dto/auth.dto';
+import { AdminLoginDto, ChangePasswordDto, CodeLoginDto, LoginDto, RefreshDto, ResetPasswordDto, SignupDto, StartPhoneDto, TotpActivateDto, TotpEnableDto, TotpSetupDto, VerifyPhoneDto } from './dto/auth.dto';
 import { StaffTwoFactorService } from './staff-two-factor.service';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -96,7 +96,7 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('admin/totp/setup')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Staff: start authenticator setup (after a TOTP_SETUP_REQUIRED login)' })
+  @ApiOperation({ summary: 'Staff: start authenticator setup with a one-time setup token (legacy login path)' })
   beginTotp(@Body() dto: TotpSetupDto) {
     return this.twoFactor.begin(dto.setupToken);
   }
@@ -105,9 +105,27 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('admin/totp/activate')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Staff: confirm the first code; signs in and returns one-time recovery codes' })
+  @ApiOperation({ summary: 'Staff: confirm the first code with a setup token; signs in and returns recovery codes' })
   activateTotp(@Body() dto: TotpActivateDto) {
     return this.authService.activateStaffTwoFactor(dto);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('admin/totp/enable/start')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Staff: start authenticator setup from Account settings' })
+  beginTotpWhileSignedIn(@CurrentUser('id') userId: string) {
+    return this.twoFactor.beginForUserId(userId);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('admin/totp/enable')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Staff: confirm authenticator setup from Account settings; returns recovery codes once' })
+  enableTotpWhileSignedIn(@CurrentUser('id') userId: string, @Body() dto: TotpEnableDto) {
+    return this.twoFactor.activateForUserId(userId, dto.code);
   }
 
   @Public()

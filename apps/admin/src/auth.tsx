@@ -5,7 +5,6 @@ interface AuthValue {
   user: api.AdminUser | null;
   ready: boolean;
   signIn: (email: string, password: string, code?: string) => Promise<void>;
-  /** After authenticator setup, which signs in by itself. */
   signedIn: (user: api.AdminUser) => void;
   signOut: () => Promise<void>;
 }

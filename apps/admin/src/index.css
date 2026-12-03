@@ -1,64 +1,58 @@
 :root {
-  /* Color Palette - Premium Light Mode First */
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --success: #1F9D55;
+  --warning: #E08600;
+  --danger: #E5392F;
+  --info: #007BFF;
+}
+
+/* Light (default). Driven by data-theme from ThemeProvider / index.html boot script. */
+:root,
+[data-theme="light"] {
   --bg-primary: #F2F2F7;
   --bg-secondary: #E5E5EA;
   --bg-card: #FFFFFF;
   --bg-card-elevated: #FFFFFF;
   --glass: rgba(255, 255, 255, 0.92);
   --glow: #DCE6F5;
-  
   --text-primary: #1C1C1E;
   --text-secondary: #4A628A;
   --text-muted: #8E8E93;
-  
   --accent-primary: #0A7EA4;
   --accent-primary-hover: #086180;
   --accent-secondary: #4A628A;
-  
-  --success: #1F9D55;
-  --warning: #E08600;
-  --danger: #E5392F;
-  --info: #007BFF;
-  
   --border-color: rgba(60, 60, 67, 0.18);
   --border-light: rgba(60, 60, 67, 0.08);
-  
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
   --shadow-glow: 0 0 15px rgba(0, 123, 255, 0.15);
-  
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  
-  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-primary: #0A1228;
-    --bg-secondary: #1E293B;
-    --bg-card: #121B33;
-    --bg-card-elevated: #1A2440;
-    --glass: rgba(26, 26, 46, 0.65);
-    --glow: #1a1a3a;
-    
-    --text-primary: #F5F7FB;
-    --text-secondary: #A9B3C9;
-    --text-muted: #64748B;
-    
-    --accent-primary: #2E94FF;
-    --accent-primary-hover: #1A7FEB;
-    --accent-secondary: #FFAA33;
-    
-    --border-color: rgba(255, 255, 255, 0.12);
-    --border-light: rgba(255, 255, 255, 0.08);
-    --shadow-glow: 0 0 15px rgba(46, 148, 255, 0.3);
-  }
+[data-theme="dark"] {
+  --bg-primary: #0A1228;
+  --bg-secondary: #1E293B;
+  --bg-card: #121B33;
+  --bg-card-elevated: #1A2440;
+  --glass: rgba(26, 26, 46, 0.65);
+  --glow: #1a1a3a;
+  --text-primary: #F5F7FB;
+  --text-secondary: #A9B3C9;
+  --text-muted: #64748B;
+  --accent-primary: #2E94FF;
+  --accent-primary-hover: #1A7FEB;
+  --accent-secondary: #FFAA33;
+  --border-color: rgba(255, 255, 255, 0.12);
+  --border-light: rgba(255, 255, 255, 0.08);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.35), 0 2px 4px -1px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.45), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+  --shadow-glow: 0 0 15px rgba(46, 148, 255, 0.3);
 }
 
 * {
@@ -166,4 +160,27 @@ button {
   background-color: rgba(59, 130, 246, 0.15);
   color: var(--info);
   border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+.theme-toggle:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-primary);
+}
+.theme-toggle-label { line-height: 1; }
+
+@media (max-width: 720px) {
+  .theme-toggle-label { display: none; }
 }

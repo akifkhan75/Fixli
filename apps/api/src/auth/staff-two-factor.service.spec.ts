@@ -15,9 +15,9 @@ describe('StaffTwoFactorService', () => {
   beforeEach(() => jest.resetAllMocks());
 
   describe('check (sign-in)', () => {
-    it('no authenticator yet: setup is demanded with a short-lived setup token (or skipped when not required)', async () => {
+    it('no authenticator yet: password-only sign-in is allowed (setup is done later in settings)', async () => {
       prisma.user.findUniqueOrThrow.mockResolvedValue({ totpSecret: null, totpEnabledAt: null });
-      await expect(make().check('u')).rejects.toMatchObject({ response: { code: 'TOTP_SETUP_REQUIRED', details: { setupToken: expect.any(String) } } });
+      await expect(make().check('u')).resolves.toBeUndefined();
       await expect(make(false).check('u')).resolves.toBeUndefined();
     });
 

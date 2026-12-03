@@ -91,16 +91,21 @@ function QuestionRow({ c, q, onSaved }: { c: AdminCategory; q?: AdminQuestion; o
   );
 }
 
-export function Questions({ c, onSaved }: { c: AdminCategory; onSaved: () => void }) {
+export function Questions({ c, onSaved, embedded = false }: { c: AdminCategory; onSaved: () => void; embedded?: boolean }) {
   const { can } = useStaff();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(embedded);
+  const body = (
+    <>
+      {!c.questions.length && !can('catalog.edit') ? <p className="text-muted">No questions yet.</p> : null}
+      {c.questions.map((q) => <QuestionRow key={q.id} c={c} q={q} onSaved={onSaved} />)}
+      {can('catalog.edit') ? <QuestionRow c={c} onSaved={onSaved} /> : null}
+    </>
+  );
+  if (embedded) return body;
   return (
     <>
       <button className="btn btn-sm btn-ghost" aria-expanded={open} onClick={() => setOpen(!open)}>Questions when requesting ({c.questions.length})</button>
-      {open ? <>
-        {c.questions.map((q) => <QuestionRow key={q.id} c={c} q={q} onSaved={onSaved} />)}
-        {can('catalog.edit') ? <QuestionRow c={c} onSaved={onSaved} /> : null}
-      </> : null}
+      {open ? body : null}
     </>
   );
 }

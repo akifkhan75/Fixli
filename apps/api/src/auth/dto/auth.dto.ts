@@ -86,7 +86,7 @@ export class AdminLoginDto extends DeviceDto {
 }
 
 export class TotpSetupDto {
-  /** Short-lived token from a TOTP_SETUP_REQUIRED login response. */
+  /** Short-lived setup token (legacy login enrolment path). */
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(2000)
   setupToken: string;
 }
@@ -95,6 +95,12 @@ export class TotpActivateDto extends DeviceDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(2000)
   setupToken: string;
 
+  @ApiProperty() @IsString() @Length(6, 6)
+  code: string;
+}
+
+/** Confirm authenticator setup while already signed in (Account settings). */
+export class TotpEnableDto {
   @ApiProperty() @IsString() @Length(6, 6)
   code: string;
 }

@@ -18,6 +18,7 @@ import Login from './pages/Login';
 import { AuthProvider, useAuth } from './auth';
 import { StaffProvider, useStaff } from './staff';
 import { DialogProvider } from './dialog';
+import { ThemeProvider } from './theme';
 import Projects from './pages/Projects';
 import Recurring from './pages/Recurring';
 import ServiceAreas from './pages/ServiceAreas';
@@ -60,14 +61,16 @@ function Gate() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <StaffProvider>
-        <DialogProvider>
-          <Router>
-            <Gate />
-          </Router>
-        </DialogProvider>
-      </StaffProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <StaffProvider>
+          <DialogProvider>
+            <Router>
+              <Gate />
+            </Router>
+          </DialogProvider>
+        </StaffProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

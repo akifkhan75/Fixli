@@ -1,13 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { addService, adminCatalog, createCategory, listPriceBands, money, parseMajor, saveIssue, savePriceBand, updateCategoryContent, updateService, type AdminCategory, type AdminIssue } from '../api';
 import { useLoad } from '../hooks';
 import { useStaff } from '../staff';
-import { errText, Failed, Loading, Section } from '../ui';
+import { Badge, errText, Failed, Loading, Section } from '../ui';
 import { Controls, Questions } from './CategoryControls';
 import './Pages.css';
 
 const LANGS = [['en', 'English'], ['ur', 'Urdu'], ['ar', 'Arabic']] as const;
 type Tr = Record<string, { name?: string }>;
+type MainTab = 'categories' | 'prices';
+type DetailTab = 'names' | 'controls' | 'services' | 'problems' | 'questions';
+
+const DETAIL_TABS: { id: DetailTab; label: string; count?: (c: AdminCategory) => number }[] = [
+  { id: 'names', label: 'Names' },
+  { id: 'controls', label: 'Who gets work' },
+  { id: 'services', label: 'Services', count: (c) => c.services.length },
+  { id: 'problems', label: 'Problems', count: (c) => c.issues.length },
+  { id: 'questions', label: 'Questions', count: (c) => c.questions.length },
+];
 
 function Names({ value, onChange }: { value: Tr; onChange: (v: Tr) => void }) {
   return (
@@ -32,7 +42,7 @@ function IssueRow({ categoryId, issue, onSaved }: { categoryId: string; issue?: 
     try { await saveIssue(categoryId, { code: code.trim(), name, translations: tr, isActive: active }); setMsg('Saved'); if (!issue) { setCode(''); setTr({}); } onSaved(); } catch (e) { setMsg(errText(e)); }
   };
   return (
-    <div className="row-actions" style={{ alignItems: 'center', marginBottom: 8 }}>
+    <div className="catalog-edit-row">
       <input className="reason-input mono" style={{ width: 170 }} placeholder="code, e.g. leaking_tap" value={code} disabled={!!issue} onChange={(e) => setCode(e.target.value.toLowerCase())} />
       <Names value={tr} onChange={setTr} />
       <label className="text-muted"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> shown</label>
@@ -58,7 +68,7 @@ function ServiceRow({ categoryId, service, onSaved }: { categoryId: string; serv
     } catch (e) { setMsg(errText(e)); }
   };
   return (
-    <div className="row-actions" style={{ alignItems: 'center', marginBottom: 8 }}>
+    <div className="catalog-edit-row">
       <Names value={tr} onChange={setTr} />
       <input className="reason-input" style={{ width: 70 }} inputMode="numeric" aria-label="Order" title="Order" value={order} onChange={(e) => setOrder(e.target.value)} />
       {can('catalog.edit') ? <button className="btn btn-sm btn-primary" onClick={() => save()}>{service ? 'Save' : 'Add service'}</button> : null}
@@ -69,46 +79,112 @@ function ServiceRow({ categoryId, service, onSaved }: { categoryId: string; serv
   );
 }
 
-function NewCategory({ onSaved }: { onSaved: () => void }) {
+function NewCategory({ onSaved, onCancel }: { onSaved: (id: string) => void; onCancel: () => void }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [msg, setMsg] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
   return (
-    <Section title="Add a category">
-      <form className="row-actions" onSubmit={async (e) => {
-        e.preventDefault();
-        if (name.trim().length < 2) return setMsg('Give it a name.');
-        try { await createCategory({ name: name.trim(), description: description.trim() || undefined }); setName(''); setDescription(''); setMsg('Added. Fill in its names and problems below.'); onSaved(); } catch (x) { setMsg(errText(x)); }
-      }}>
-        <input className="reason-input" placeholder="Name, e.g. PEST_CONTROL" aria-label="Category name" value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="reason-input" style={{ flex: 1, minWidth: 200 }} placeholder="Description" aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
-        <button className="btn btn-primary">Add category</button>
-        {msg ? <span className="text-muted">{msg}</span> : null}
-      </form>
-    </Section>
+    <form className="catalog-new-category" onSubmit={async (e) => {
+      e.preventDefault();
+      if (name.trim().length < 2) return setMsg('Give it a name.');
+      setBusy(true); setMsg(undefined);
+      try {
+        const created = await createCategory({ name: name.trim(), description: description.trim() || undefined });
+        onSaved(created.id);
+      } catch (x) { setMsg(errText(x)); setBusy(false); }
+    }}>
+      <h3>Add a category</h3>
+      <input className="reason-input" placeholder="Name, e.g. PEST_CONTROL" aria-label="Category name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+      <input className="reason-input" placeholder="Description" aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+      {msg ? <p className="form-error" role="alert">{msg}</p> : null}
+      <div className="row-actions">
+        <button className="btn btn-primary" disabled={busy}>{busy ? 'Adding…' : 'Add category'}</button>
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
   );
 }
 
-function CategoryEditor({ c, onSaved }: { c: AdminCategory; onSaved: () => void }) {
+function CategoryDetail({ c, onSaved }: { c: AdminCategory; onSaved: () => void }) {
   const { can } = useStaff();
+  const [tab, setTab] = useState<DetailTab>('names');
   const [tr, setTr] = useState<Tr>(c.translations ?? { en: { name: c.name } });
   const [msg, setMsg] = useState<string | undefined>();
+
+  useEffect(() => {
+    setTab('names');
+    setTr(c.translations ?? { en: { name: c.name } });
+    setMsg(undefined);
+  }, [c.id, c.translations, c.name]);
+
   const save = async (body: Parameters<typeof updateCategoryContent>[1]) => {
     try { await updateCategoryContent(c.id, body); setMsg('Saved'); onSaved(); } catch (e) { setMsg(errText(e)); }
   };
+
   return (
-    <Section title={c.translations?.en?.name ?? c.name} actions={can('catalog.edit') ? <button className="btn btn-sm btn-ghost" onClick={() => save({ isActive: !c.isActive })}>{c.isActive ? 'Hide category' : 'Show category'}</button> : null}>
+    <div className="catalog-detail">
+      <div className="catalog-detail-header">
+        <div>
+          <h2>{c.translations?.en?.name ?? c.name}</h2>
+          <p className="text-muted mono">{c.name}</p>
+        </div>
+        <div className="row-actions">
+          {!c.isActive ? <Badge value="HIDDEN" /> : <Badge value={c.riskLevel} />}
+          {can('catalog.edit') ? (
+            <button className="btn btn-sm btn-ghost" onClick={() => save({ isActive: !c.isActive })}>
+              {c.isActive ? 'Hide category' : 'Show category'}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
       {!c.isActive ? <p className="form-error">Hidden from customers and workers.</p> : null}
-      <p className="text-muted">Name in each language</p>
-      <div className="row-actions"><Names value={tr} onChange={setTr} />{can('catalog.edit') ? <button className="btn btn-sm btn-primary" onClick={() => save({ translations: tr })}>Save names</button> : null}{msg ? <span className="text-muted">{msg}</span> : null}</div>
-      <div style={{ marginTop: 16 }}><Controls c={c} onSaved={onSaved} /><Questions c={c} onSaved={onSaved} /></div>
-      <p className="text-muted" style={{ marginTop: 16 }}>Services</p>
-      {c.services.map((s) => <ServiceRow key={s.id} categoryId={c.id} service={s} onSaved={onSaved} />)}
-      {can('catalog.edit') ? <ServiceRow categoryId={c.id} onSaved={onSaved} /> : null}
-      <p className="text-muted" style={{ marginTop: 16 }}>Common problems (what customers pick when they ask for help)</p>
-      {c.issues.map((i) => <IssueRow key={i.id} categoryId={c.id} issue={i} onSaved={onSaved} />)}
-      {can('catalog.edit') ? <IssueRow categoryId={c.id} onSaved={onSaved} /> : null}
-    </Section>
+
+      <div className="row-actions catalog-subtabs" role="tablist" aria-label="Category sections">
+        {DETAIL_TABS.map((t) => {
+          const count = t.count?.(c);
+          return (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
+              className={`btn btn-sm ${tab === t.id ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => setTab(t.id)}>
+              {t.label}{count != null ? ` (${count})` : ''}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="catalog-detail-body">
+        {tab === 'names' ? (
+          <>
+            <p className="text-muted">Name in each language</p>
+            <div className="row-actions" style={{ alignItems: 'center' }}>
+              <Names value={tr} onChange={setTr} />
+              {can('catalog.edit') ? <button className="btn btn-sm btn-primary" onClick={() => save({ translations: tr })}>Save names</button> : null}
+              {msg ? <span className="text-muted">{msg}</span> : null}
+            </div>
+          </>
+        ) : null}
+        {tab === 'controls' ? <Controls c={c} onSaved={onSaved} /> : null}
+        {tab === 'services' ? (
+          <>
+            <p className="text-muted">Services customers can pick under this category.</p>
+            {c.services.map((s) => <ServiceRow key={s.id} categoryId={c.id} service={s} onSaved={onSaved} />)}
+            {can('catalog.edit') ? <ServiceRow categoryId={c.id} onSaved={onSaved} /> : null}
+            {!c.services.length && !can('catalog.edit') ? <p className="text-muted">No services yet.</p> : null}
+          </>
+        ) : null}
+        {tab === 'problems' ? (
+          <>
+            <p className="text-muted">Common problems customers pick when they ask for help.</p>
+            {c.issues.map((i) => <IssueRow key={i.id} categoryId={c.id} issue={i} onSaved={onSaved} />)}
+            {can('catalog.edit') ? <IssueRow categoryId={c.id} onSaved={onSaved} /> : null}
+            {!c.issues.length && !can('catalog.edit') ? <p className="text-muted">No problems yet.</p> : null}
+          </>
+        ) : null}
+        {tab === 'questions' ? <Questions c={c} onSaved={onSaved} embedded /> : null}
+      </div>
+    </div>
   );
 }
 
@@ -156,15 +232,98 @@ function PriceBands({ cats }: { cats: AdminCategory[] }) {
 export default function Catalogue() {
   const { can } = useStaff();
   const { data, loading, error, reload } = useLoad(adminCatalog);
+  const [mainTab, setMainTab] = useState<MainTab>('categories');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [showHidden, setShowHidden] = useState(true);
+
+  const sorted = useMemo(() => {
+    const list = [...(data ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+    const q = query.trim().toLowerCase();
+    return list.filter((c) => {
+      if (!showHidden && !c.isActive) return false;
+      if (!q) return true;
+      const label = (c.translations?.en?.name ?? c.name).toLowerCase();
+      return label.includes(q) || c.name.toLowerCase().includes(q);
+    });
+  }, [data, query, showHidden]);
+
+  useEffect(() => {
+    if (!sorted.length) { setSelectedId(null); return; }
+    if (!selectedId || !sorted.some((c) => c.id === selectedId)) setSelectedId(sorted[0].id);
+  }, [sorted, selectedId]);
+
+  const selected = data?.find((c) => c.id === selectedId) ?? null;
+
   if (loading && !data) return <Loading />;
   if (error && !data) return <Failed message={error} retry={reload} />;
+
   return (
     <div className="page-container">
-      <div className="page-header"><h1 className="page-title">Service catalogue</h1></div>
-      {!data?.length ? <div className="state-box">The catalogue is empty. Run the catalogue seed (pnpm --filter @fixli/api db:seed:catalog).</div> : null}
-      {can('catalog.edit') ? <NewCategory onSaved={reload} /> : null}
-      {data?.map((c) => <CategoryEditor key={c.id} c={c} onSaved={reload} />)}
-      {data?.length ? <PriceBands cats={data} /> : null}
+      <div className="page-header">
+        <h1 className="page-title">Service catalogue</h1>
+        <div className="row-actions">
+          <button className={`btn btn-sm ${mainTab === 'categories' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMainTab('categories')}>Categories</button>
+          <button className={`btn btn-sm ${mainTab === 'prices' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setMainTab('prices')} disabled={!data?.length}>Price ranges</button>
+        </div>
+      </div>
+
+      {mainTab === 'prices' && data?.length ? <PriceBands cats={data} /> : null}
+
+      {mainTab === 'categories' ? (
+        !data?.length && !adding ? (
+          <div className="state-box">
+            <p>The catalogue is empty. Run the catalogue seed (pnpm --filter @fixli/api db:seed:catalog).</p>
+            {can('catalog.edit') ? <button className="btn btn-primary" onClick={() => setAdding(true)}>Add a category</button> : null}
+          </div>
+        ) : (
+          <div className="catalog-shell card glass-panel">
+            <aside className="catalog-list" aria-label="Categories">
+              <div className="catalog-list-toolbar">
+                <input className="reason-input" placeholder="Search categories" aria-label="Search categories" value={query} onChange={(e) => setQuery(e.target.value)} />
+                <label className="text-muted catalog-filter">
+                  <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} /> show hidden
+                </label>
+                {can('catalog.edit') ? (
+                  <button className="btn btn-sm btn-primary" onClick={() => setAdding(true)} disabled={adding}>Add</button>
+                ) : null}
+              </div>
+              {adding ? (
+                <NewCategory
+                  onCancel={() => setAdding(false)}
+                  onSaved={async (id) => {
+                    setAdding(false);
+                    await reload();
+                    if (id) setSelectedId(id);
+                  }}
+                />
+              ) : null}
+              <ul className="catalog-nav">
+                {sorted.map((c) => {
+                  const label = c.translations?.en?.name ?? c.name;
+                  const active = c.id === selectedId;
+                  return (
+                    <li key={c.id}>
+                      <button type="button" className={`catalog-nav-item ${active ? 'is-active' : ''} ${c.isActive ? '' : 'is-hidden'}`} onClick={() => setSelectedId(c.id)}>
+                        <span className="catalog-nav-title">{label}</span>
+                        <span className="catalog-nav-meta">
+                          {c.services.length} svc · {c.issues.length} problems
+                          {!c.isActive ? ' · hidden' : ''}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+                {!sorted.length ? <li className="text-muted" style={{ padding: '12px 14px' }}>No categories match.</li> : null}
+              </ul>
+            </aside>
+            <section className="catalog-panel">
+              {selected ? <CategoryDetail key={selected.id} c={selected} onSaved={reload} /> : <div className="state-box">Pick a category.</div>}
+            </section>
+          </div>
+        )
+      ) : null}
     </div>
   );
 }

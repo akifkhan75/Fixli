@@ -61,7 +61,7 @@ export class AdminConsoleController {
 
   @Post('staff')
   @RequirePermission('staff.manage')
-  @ApiOperation({ summary: 'Create a staff account (temporary password shown once; authenticator at first sign-in)' })
+  @ApiOperation({ summary: 'Create a staff account (temporary password shown once; authenticator optional from Account settings)' })
   createStaff(@CurrentUser('id') staffId: string, @Body() dto: CreateStaffDto) { return this.c.createStaff(staffId, dto); }
 
   @Get('audit')
