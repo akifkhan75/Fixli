@@ -89,8 +89,8 @@ async function post<T>(path: string, body: object): Promise<T> {
 const device = () => ({ deviceId: deviceId(), deviceName: 'Admin web', platform: 'web' });
 
 /**
- * Staff sign-in: password, then the authenticator code. Throws ApiError with code
- * TOTP_REQUIRED (ask for the code), INVALID_CODE, or TOTP_SETUP_REQUIRED (details.setupToken: enrol).
+ * Staff sign-in: password, then the authenticator code if already enrolled.
+ * Throws ApiError with code TOTP_REQUIRED (ask for the code) or INVALID_CODE.
  */
 export async function login(email: string, password: string, code?: string): Promise<AdminUser> {
   const body = await post<{ user: AdminUser; token: string; refreshToken: string }>('/auth/admin/login', { email, password, ...(code ? { code } : {}), ...device() });
@@ -98,13 +98,12 @@ export async function login(email: string, password: string, code?: string): Pro
   return body.user;
 }
 
-export const beginTotpSetup = (setupToken: string) => post<{ secret: string; otpauthUrl: string }>('/auth/admin/totp/setup', { setupToken });
+/** Start authenticator setup from Account settings (signed in). */
+export const beginTotpEnable = () => request<{ secret: string; otpauthUrl: string }>('/auth/admin/totp/enable/start', { method: 'POST', body: '{}' });
 
-export async function activateTotp(setupToken: string, code: string): Promise<{ user: AdminUser; recoveryCodes: string[] }> {
-  const body = await post<{ user: AdminUser; token: string; refreshToken: string; recoveryCodes: string[] }>('/auth/admin/totp/activate', { setupToken, code, ...device() });
-  save(body);
-  return { user: body.user, recoveryCodes: body.recoveryCodes };
-}
+/** Confirm authenticator setup from Account settings; recovery codes are shown once. */
+export const confirmTotpEnable = (code: string) =>
+  request<{ userId: string; recoveryCodes: string[] }>('/auth/admin/totp/enable', { method: 'POST', body: JSON.stringify({ code }) });
 
 export async function restore(): Promise<AdminUser | null> {
   if (!hasStoredSession()) return null;
@@ -276,7 +275,7 @@ export const toMajor = (minor: number) => (minor / 100).toLocaleString('en-PK', 
 export const money = (minor: number, currency = 'PKR') => `${currency} ${toMajor(minor)}`;
 export const parseMajor = (s: string): number | null => { const v = Number(String(s).replace(/,/g, '')); return Number.isFinite(v) ? Math.round(v * 100) : null; };
 
-export const createCategory = (body: { name: string; description?: string }) => request('/admin/v1/catalog/categories', { method: 'POST', body: JSON.stringify(body) });
+export const createCategory = (body: { name: string; description?: string }) => request<{ id: string; name: string }>('/admin/v1/catalog/categories', { method: 'POST', body: JSON.stringify(body) });
 export const addService = (categoryId: string, body: { name: string; translations?: Record<string, { name?: string }>; sortOrder?: number }) => request(`/admin/v1/catalog/categories/${categoryId}/services`, { method: 'POST', body: JSON.stringify(body) });
 export const updateService = (id: string, body: { name?: string; translations?: Record<string, { name?: string }>; sortOrder?: number; isActive?: boolean }) => request(`/admin/v1/catalog/services/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 

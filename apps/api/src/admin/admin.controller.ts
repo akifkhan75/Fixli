@@ -173,7 +173,7 @@ export class AdminController {
 
   @Post('staff/:id/reset-2fa')
   @RequirePermission('staff.manage')
-  @ApiOperation({ summary: 'Clear a staff member\'s authenticator (they set it up again at next sign-in)' })
+  @ApiOperation({ summary: 'Clear a staff member\'s authenticator (they set it up again from Account settings)' })
   resetTwoFactor(@Param('id') id: string, @CurrentUser('id') adminId: string, @Body() dto: ActionReasonDto) {
     return this.adminService.resetTwoFactor(id, adminId, dto.reason);
   }

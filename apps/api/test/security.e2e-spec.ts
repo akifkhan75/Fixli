@@ -268,7 +268,7 @@ describe('Security (doc 27 F1, e2e)', () => {
   describe('F1.4 staff two-factor sign-in', () => {
     let ip = 0;
     const login = (extra: object = {}) => http().post('/api/auth/admin/login').set('X-Forwarded-For', `10.9.0.${++ip}`).send({ email: `${tag}-twofa@t.com`, password: 'blue-Tiger-42', deviceId: 'admin-browser-1', platform: 'web', ...extra });
-    let setupToken: string;
+    let accessToken: string;
     let secret: string;
     let recovery: string[];
 
@@ -276,27 +276,26 @@ describe('Security (doc 27 F1, e2e)', () => {
       await user('twofa', 'admin', ['Support']);
     });
 
-    it('first sign-in without an authenticator must enrol; the setup token is not an access token', async () => {
-      const r = await login().expect(403);
-      expect(r.body.error.code).toBe('TOTP_SETUP_REQUIRED');
-      setupToken = r.body.error.details.setupToken;
-      await http().get('/api/auth/me').set({ Authorization: `Bearer ${setupToken}` }).expect(401);
+    it('first sign-in without an authenticator is password-only', async () => {
+      const r = await login().expect(200);
+      expect(r.body.token).toBeTruthy();
+      accessToken = r.body.token;
+      await http().get('/api/auth/me').set({ Authorization: `Bearer ${accessToken}` }).expect(200);
     });
 
-    it('setup gives a secret stored encrypted; a wrong first code is refused; the right one signs in with recovery codes', async () => {
-      const s = await http().post('/api/auth/admin/totp/setup').send({ setupToken }).expect(200);
+    it('settings setup stores an encrypted secret; wrong code refused; right code returns recovery codes', async () => {
+      const s = await http().post('/api/auth/admin/totp/enable/start').set({ Authorization: `Bearer ${accessToken}` }).expect(200);
       secret = s.body.secret;
       expect(s.body.otpauthUrl).toMatch(/^otpauth:\/\/totp\//);
       const stored = await prisma.user.findUniqueOrThrow({ where: { id: ids.twofa } });
       expect(stored.totpSecret).not.toContain(secret);
       expect(box.open(stored.totpSecret!)).toBe(secret);
 
-      await http().post('/api/auth/admin/totp/activate').send({ setupToken, code: '000000', deviceId: 'admin-browser-1' }).expect(401);
-      const ok = await http().post('/api/auth/admin/totp/activate').send({ setupToken, code: totp(secret), deviceId: 'admin-browser-1' }).expect(200);
-      expect(ok.body.token).toBeTruthy();
+      await http().post('/api/auth/admin/totp/enable').set({ Authorization: `Bearer ${accessToken}` }).send({ code: '000000' }).expect(401);
+      const ok = await http().post('/api/auth/admin/totp/enable').set({ Authorization: `Bearer ${accessToken}` }).send({ code: totp(secret) }).expect(200);
       expect(ok.body.recoveryCodes).toHaveLength(10);
       recovery = ok.body.recoveryCodes;
-      await http().post('/api/auth/admin/totp/activate').send({ setupToken, code: totp(secret), deviceId: 'admin-browser-1' }).expect(403); // only once
+      await http().post('/api/auth/admin/totp/enable').set({ Authorization: `Bearer ${accessToken}` }).send({ code: totp(secret) }).expect(403); // only once
     });
 
     it('afterwards the password alone is not enough; password + code works', async () => {
@@ -314,9 +313,9 @@ describe('Security (doc 27 F1, e2e)', () => {
       expect((await prisma.user.findUniqueOrThrow({ where: { id: ids.twofa } })).totpRecoveryHashes).toHaveLength(9);
     });
 
-    it('a Super Admin can reset it (audited); the person must enrol again', async () => {
+    it('a Super Admin can reset it (audited); password-only sign-in works again until they enrol in settings', async () => {
       await http().post(`/api/admin/v1/staff/${ids.twofa}/reset-2fa`).set(as('super')).send({ reason: 'lost phone' }).expect(201);
-      expect((await login().expect(403)).body.error.code).toBe('TOTP_SETUP_REQUIRED');
+      await login().expect(200);
     });
   });
 

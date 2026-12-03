@@ -18,9 +18,8 @@ const SETUP_PURPOSE = 'staff-totp-setup';
 
 /**
  * Second factor for staff sign-in (doc 27 F1.4): password, then a 6-digit authenticator code or a
- * one-time recovery code. First sign-in without an authenticator returns TOTP_SETUP_REQUIRED with
- * a 10-minute setup token that can only be used to enrol (it has no session, so it is not an
- * access token).
+ * one-time recovery code when already enrolled. Enrolment is optional at login — staff turn it on
+ * from Account settings after signing in.
  */
 @Injectable()
 export class StaffTwoFactorService {
@@ -37,15 +36,8 @@ export class StaffTwoFactorService {
       select: { totpSecret: true, totpEnabledAt: true, totpRecoveryHashes: true, failedLoginAttempts: true, totpLastStep: true },
     });
 
-    if (!u.totpEnabledAt || !u.totpSecret) {
-      if (!this.security.totpRequired) return;
-      const setupToken = this.jwt.sign({ sub: userId, purpose: SETUP_PURPOSE }, { expiresIn: '10m' });
-      throw new ForbiddenException({
-        code: 'TOTP_SETUP_REQUIRED',
-        message: 'Set up an authenticator app to finish signing in.',
-        details: { setupToken },
-      });
-    }
+    // Not enrolled yet: password is enough. Setup happens later from Account settings.
+    if (!u.totpEnabledAt || !u.totpSecret) return;
 
     if (!code?.trim()) {
       throw new UnauthorizedException({ code: 'TOTP_REQUIRED', message: 'Enter the 6-digit code from your authenticator app.' });
@@ -101,17 +93,48 @@ export class StaffTwoFactorService {
     return user;
   }
 
-  /** Step 1: a new secret (stored encrypted, pending until confirmed) and the link for the QR code. */
+  /** Step 1 (login setup token): a new secret and the link for the QR code. */
   async begin(setupToken: string) {
-    const user = await this.userFromSetupToken(setupToken);
+    return this.beginForUser(await this.userFromSetupToken(setupToken));
+  }
+
+  /** Step 1 (signed-in Account settings): same as begin, using the session user. */
+  async beginForUserId(userId: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, type: 'admin', status: 'ACTIVE' },
+      select: { id: true, email: true, totpSecret: true, totpEnabledAt: true },
+    });
+    if (!user) throw new UnauthorizedException({ code: 'UNAUTHORIZED', message: 'Sign in again.' });
+    if (user.totpEnabledAt) throw new ForbiddenException({ code: 'TOTP_ALREADY_SET', message: 'An authenticator is already set up.' });
+    return this.beginForUser(user);
+  }
+
+  private async beginForUser(user: { id: string; email: string | null }) {
     const secret = generateSecret();
     await this.prisma.user.update({ where: { id: user.id }, data: { totpSecret: this.security.box.seal(secret) } });
     return { secret, otpauthUrl: otpauthUrl(secret, user.email ?? user.id) };
   }
 
-  /** Step 2: the first code proves the app is set up; recovery codes are shown once. */
+  /** Step 2 (login setup token): confirm the first code; recovery codes are shown once. */
   async activate(setupToken: string, code: string): Promise<{ userId: string; recoveryCodes: string[] }> {
-    const user = await this.userFromSetupToken(setupToken);
+    return this.activateForUser(await this.userFromSetupToken(setupToken), code);
+  }
+
+  /** Step 2 (signed-in Account settings). */
+  async activateForUserId(userId: string, code: string): Promise<{ userId: string; recoveryCodes: string[] }> {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, type: 'admin', status: 'ACTIVE' },
+      select: { id: true, email: true, totpSecret: true, totpEnabledAt: true },
+    });
+    if (!user) throw new UnauthorizedException({ code: 'UNAUTHORIZED', message: 'Sign in again.' });
+    if (user.totpEnabledAt) throw new ForbiddenException({ code: 'TOTP_ALREADY_SET', message: 'An authenticator is already set up.' });
+    return this.activateForUser(user, code);
+  }
+
+  private async activateForUser(
+    user: { id: string; totpSecret: string | null },
+    code: string,
+  ): Promise<{ userId: string; recoveryCodes: string[] }> {
     const step = user.totpSecret ? matchTotpStep(this.security.box.open(user.totpSecret), code) : null;
     if (step === null) {
       throw new UnauthorizedException({ code: 'INVALID_CODE', message: 'That code is not right. Scan the QR code again and enter the new code.' });

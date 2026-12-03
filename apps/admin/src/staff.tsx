@@ -6,6 +6,7 @@ import { useAuth } from './auth';
 type FeedKind = 'verification' | 'dispute' | 'incident' | 'settlement';
 interface StaffValue {
   me: api.Me | null;
+  reloadMe: () => Promise<void>;
   can: (permission: string) => boolean;
   /** New items since you last opened that page (from the live staff feed). */
   badges: Record<FeedKind, number>;
@@ -41,11 +42,17 @@ export function StaffProvider({ children }: { children: ReactNode }) {
   const [resync, setResync] = useState(0);
   const socket = useRef<Socket | null>(null);
 
-  useEffect(() => {
+  const reloadMe = useCallback(async () => {
     if (!user) { setMe(null); return; }
-    // No roles (or a refused call) = no permissions: the menu explains, rather than spinning forever.
-    api.getMe().then(setMe).catch(() => setMe({ id: user.id, name: user.name, email: user.email, adminRoles: [], permissions: [], totpEnabledAt: null }));
+    try {
+      setMe(await api.getMe());
+    } catch {
+      // No roles (or a refused call) = no permissions: the menu explains, rather than spinning forever.
+      setMe({ id: user.id, name: user.name, email: user.email, adminRoles: [], permissions: [], totpEnabledAt: null });
+    }
   }, [user]);
+
+  useEffect(() => { void reloadMe(); }, [reloadMe]);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -71,7 +78,7 @@ export function StaffProvider({ children }: { children: ReactNode }) {
   const can = useCallback((p: string) => !!me?.permissions.includes(p), [me]);
   const clearBadge = useCallback((k: FeedKind) => setBadges((b) => ({ ...b, [k]: 0 })), []);
   const dismissToast = useCallback((id: string) => setToasts((t) => t.filter((x) => x.id !== id)), []);
-  return <Ctx.Provider value={{ me, can, badges, clearBadge, toasts, dismissToast, live, resync }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ me, reloadMe, can, badges, clearBadge, toasts, dismissToast, live, resync }}>{children}</Ctx.Provider>;
 }
 
 export function useStaff() {

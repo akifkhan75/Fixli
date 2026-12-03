@@ -4,8 +4,8 @@
  *
  *   pnpm --filter @fixli/api admin:create --email ops@fixli.pk --name "Ops Lead" --roles "Super Admin"
  *
- * Prints a generated password (share it privately; they should change it; the admin portal has no change-password page yet, F6). At
- * first sign-in they must set up an authenticator app.
+ * Prints a generated password (share it privately; they should change it in Account settings).
+ * Authenticator setup is optional from Account after sign-in.
  */
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';

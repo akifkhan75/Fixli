@@ -2,6 +2,7 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, CheckCircle, AlertTriangle, Briefcase, LogOut, Users, Activity, CreditCard, ShieldAlert, Star, Settings, UserCog, ScrollText, KeyRound, Hammer, Repeat, MapPin, Radar, Sparkles } from 'lucide-react';
 import { useAuth } from '../auth';
 import { useStaff } from '../staff';
+import ThemeToggle from './ThemeToggle';
 import './Layout.css';
 
 type Badge = 'verification' | 'dispute' | 'incident' | 'settlement';
@@ -71,6 +72,7 @@ export default function Layout() {
             {live ? 'Live' : 'Reconnecting…'}
           </div>
           <div className="topbar-actions">
+            <ThemeToggle />
             <div className="user-profile">
               <div className="avatar">{(user?.name ?? 'A').charAt(0).toUpperCase()}</div>
               <div className="user-info">

@@ -139,7 +139,7 @@
 }
 
 /* ── Login, states, detail panel ───────────────────────── */
-.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+.login-wrap { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
 .login-card { width: min(420px, 100%); display: flex; flex-direction: column; gap: 1rem; padding: 2rem; }
 .login-card label { display: flex; flex-direction: column; gap: .35rem; font-size: .9rem; color: var(--text-muted); }
 .login-card input, .reason-input { padding: .75rem 1rem; border-radius: 10px; border: 1px solid var(--border-color, rgba(255,255,255,.15)); background: transparent; color: var(--text-primary); font: inherit; }
@@ -150,7 +150,9 @@
 .row-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .clickable { cursor: pointer; }
 .btn-danger { background: var(--danger, #ef4444); color: #fff; }
-.btn-ghost { background: transparent; border: 1px solid rgba(255,255,255,.2); color: var(--text-primary); }
+.btn-ghost { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); }
+
+.login-theme { position: absolute; top: 1rem; right: 1rem; }
 
 .recovery-codes { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; line-height: 1.8; padding: 12px 16px; border-radius: 8px; background: rgba(127, 127, 127, 0.12); user-select: all; }
 .mono code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; }
@@ -181,3 +183,102 @@
 .data-table tbody tr:hover { background: rgba(128, 128, 128, 0.07); }
 
 select { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 8px 10px; font: inherit; }
+
+/* Service catalogue: category list + focused editor */
+.catalog-shell {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  min-height: min(70vh, 820px);
+}
+.catalog-shell:hover { transform: none; }
+.catalog-list {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-color);
+  background: rgba(128, 128, 128, 0.04);
+  min-height: 0;
+}
+.catalog-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+.catalog-list-toolbar .reason-input { flex: 1; min-width: 120px; }
+.catalog-filter { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 0.85rem; }
+.catalog-nav {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  flex: 1;
+}
+.catalog-nav-item {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  color: var(--text-primary);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.catalog-nav-item:hover { background: rgba(128, 128, 128, 0.1); }
+.catalog-nav-item.is-active {
+  background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+}
+.catalog-nav-item.is-hidden .catalog-nav-title { opacity: 0.65; }
+.catalog-nav-title { font-weight: 600; font-size: 0.95rem; }
+.catalog-nav-meta { font-size: 0.78rem; color: var(--text-muted); }
+.catalog-panel {
+  min-width: 0;
+  overflow: auto;
+  padding: 1.25rem 1.5rem;
+}
+.catalog-detail-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+.catalog-detail-header h2 { margin: 0; font-size: 1.25rem; }
+.catalog-subtabs { margin-bottom: 1rem; }
+.catalog-detail-body { display: flex; flex-direction: column; gap: 0.75rem; }
+.catalog-edit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.catalog-new-category {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-card);
+}
+.catalog-new-category h3 { margin: 0; font-size: 0.95rem; }
+
+@media (max-width: 900px) {
+  .catalog-shell {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .catalog-list {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-color);
+    max-height: 280px;
+  }
+}
