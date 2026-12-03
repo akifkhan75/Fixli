@@ -60,3 +60,5 @@ scratch_*
 /metadata.json
 Prolivo_*.zip
 venv/
+.vercel
+.env*

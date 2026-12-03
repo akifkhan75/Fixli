@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 public/*.html
 public/ur
+.vercel
+.env*
