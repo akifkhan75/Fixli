@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { getDashboard, getHealth, money } from '../api';
 import { useLoad } from '../hooks';
-import { Failed, Loading, Section, Stat } from '../ui';
+import { Failed, Loading, PageHeader, Section, Stat } from '../ui';
 import './Pages.css';
 
 const RANGES = { '1': 'Today', '7': 'Last 7 days', '30': 'Last 30 days' } as const;
@@ -19,12 +19,15 @@ export default function Dashboard() {
   const active = ['ACCEPTED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS', 'AWAITING_CONFIRMATION'].reduce((n, s) => n + (d.jobsNow[s] ?? 0), 0);
   return (
     <div className="page-container">
-      <div className="page-header">
-        <h1 className="page-title">Dashboard</h1>
-        <select value={days} onChange={(e) => setDays(e.target.value as keyof typeof RANGES)} aria-label="Period">
-          {Object.entries(RANGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-      </div>
+      <PageHeader
+        title="Dashboard"
+        subtitle="Live marketplace health from the database — no sample figures."
+        actions={
+          <select value={days} onChange={(e) => setDays(e.target.value as keyof typeof RANGES)} aria-label="Period">
+            {Object.entries(RANGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        }
+      />
       <div className="stats-grid">
         <Stat title="Requests" value={d.requests} sub={`${d.booked} booked`} />
         <Stat title="Fill rate" value={d.fillRate == null ? '–' : `${d.fillRate}%`} sub="requests that got booked" />

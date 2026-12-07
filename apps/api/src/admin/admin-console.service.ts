@@ -248,9 +248,11 @@ export class AdminConsoleService {
 
   async createStaff(staffId: string, dto: CreateStaffDto) {
     const email = dto.email.trim().toLowerCase();
+    const roles = [...new Set(dto.roles)];
+    if (!roles.length) throw new BadRequestException({ code: 'ROLES_REQUIRED', message: 'Pick at least one role.' });
     if (await this.prisma.user.findUnique({ where: { email } })) throw new ConflictException({ code: 'EMAIL_TAKEN', message: 'That email already has an account.' });
     const password = randomBytes(12).toString('base64url');
-    const u = await this.prisma.user.create({ data: { email, name: dto.name.trim(), type: 'admin', adminRoles: [...new Set(dto.roles)], password: await bcrypt.hash(password, 12) } });
+    const u = await this.prisma.user.create({ data: { email, name: dto.name.trim(), type: 'admin', adminRoles: roles, password: await bcrypt.hash(password, 12) } });
     await this.audit.record({ actorId: staffId, action: 'staff.created', entityType: 'User', entityId: u.id, after: { email, roles: u.adminRoles } });
     // Shown once to the person who created the account; they share it privately.
     return { id: u.id, email, roles: u.adminRoles, temporaryPassword: password };

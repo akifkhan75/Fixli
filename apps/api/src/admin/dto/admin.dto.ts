@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { ADMIN_ROLES, AdminRole } from '../../common/auth/permissions';
 
 export class VerificationQueryDto {
@@ -52,6 +52,6 @@ export class IncidentQueryDto extends PageQueryDto {
 }
 
 export class SetRolesDto {
-  @IsArray() @ArrayMaxSize(ADMIN_ROLES.length) @IsIn(ADMIN_ROLES, { each: true })
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(ADMIN_ROLES.length) @IsIn(ADMIN_ROLES, { each: true })
   roles: AdminRole[];
 }

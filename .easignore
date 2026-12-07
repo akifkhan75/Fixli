@@ -1,0 +1,54 @@
+# Dependencies & package managers (EAS installs fresh)
+node_modules/
+**/node_modules/
+.pnpm-store/
+**/.pnpm-store/
+.yarn/
+**/.yarn/
+
+# Local env & secrets
+.env
+.env.*
+!**/.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Build / cache / test artifacts
+.expo/
+**/.expo/
+.turbo/
+**/.turbo/
+dist/
+**/dist/
+coverage/
+**/coverage/
+test-results/
+**/*.tsbuildinfo
+.vercel/
+**/.vercel/
+.next/
+**/.next/
+
+# Native local folders (EAS generates these)
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/dist/
+
+# Docs, agent, and local tooling noise
+.pnpm-store/
+.cursor/
+.claude/
+agent-transcripts/
+**/*.log
+logs/
+postgres_data/
+pgadmin_data/
+.DS_Store
+**/.DS_Store
+
+# Other apps not needed for mobile native build context
+# Keep packages/shared and apps/mobile; exclude large unrelated trees when possible
+apps/admin/dist/
+apps/web/dist/
+apps/api/dist/

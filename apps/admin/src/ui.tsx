@@ -9,14 +9,29 @@ export function Failed({ message, retry }: { message: string; retry: () => void 
   return <div className="state-box"><p>{message}</p><button className="btn btn-primary" onClick={retry}>Try again</button></div>;
 }
 
-const TONE: Record<string, string> = {
-  COMPLETED: 'var(--success)', CONFIRMED: 'var(--success)', RESOLVED: 'var(--success)', ACTIVE: 'var(--success)', APPROVED: 'var(--success)', PUBLISHED: 'var(--success)',
-  CANCELLED: 'var(--danger)', DISPUTED: 'var(--danger)', SUSPENDED: 'var(--danger)', LIFE_THREATENING: 'var(--danger)', FAILED: 'var(--danger)', HIDDEN: 'var(--danger)', REJECTED: 'var(--danger)', VOIDED: 'var(--danger)', BLOCKED: 'var(--danger)', CRITICAL: 'var(--danger)', HIGH: 'var(--danger)',
-  OPEN: 'var(--warning)', PENDING: 'var(--warning)', MARKED_BY_WORKER: 'var(--warning)', INVESTIGATING: 'var(--warning)', IN_REVIEW: 'var(--warning)',
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="page-header">
+      <div className="page-header-copy">
+        <h1 className="page-title">{title}</h1>
+        {subtitle ? <p className="page-subtitle">{subtitle}</p> : null}
+      </div>
+      {actions ? <div className="page-header-actions">{actions}</div> : null}
+    </div>
+  );
+}
+
+const TONE: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'neutral'> = {
+  COMPLETED: 'success', CONFIRMED: 'success', RESOLVED: 'success', ACTIVE: 'success', APPROVED: 'success', PUBLISHED: 'success',
+  CANCELLED: 'danger', DISPUTED: 'danger', SUSPENDED: 'danger', LIFE_THREATENING: 'danger', FAILED: 'danger', HIDDEN: 'danger', REJECTED: 'danger', VOIDED: 'danger', BLOCKED: 'danger', CRITICAL: 'danger', HIGH: 'danger', DELETED: 'danger',
+  OPEN: 'warning', PENDING: 'warning', MARKED_BY_WORKER: 'warning', INVESTIGATING: 'warning', IN_REVIEW: 'warning',
+  customer: 'info', worker: 'info', admin: 'neutral',
 };
+
 export function Badge({ value }: { value: string | null | undefined }) {
   if (!value) return null;
-  return <span className="badge" style={{ backgroundColor: TONE[value] ?? 'var(--info)' }}>{value.replace(/_/g, ' ').toLowerCase()}</span>;
+  const tone = TONE[value] ?? 'info';
+  return <span className={`badge badge-tone-${tone}`}>{value.replace(/_/g, ' ').toLowerCase()}</span>;
 }
 
 export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' }) : '–');
@@ -47,8 +62,8 @@ export function LoadMore({ list }: { list: { hasMore: boolean; more: () => void;
 
 export function Section({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className="card glass-panel" style={{ marginBottom: 20 }}>
-      <div className="page-header" style={{ marginBottom: 12 }}><h2 style={{ fontSize: '1.1rem', margin: 0 }}>{title}</h2>{actions}</div>
+    <div className="card glass-panel section-card">
+      <div className="section-header"><h2 className="section-title">{title}</h2>{actions}</div>
       {children}
     </div>
   );
@@ -56,11 +71,11 @@ export function Section({ title, actions, children }: { title: string; actions?:
 
 export function Stat({ title, value, sub }: { title: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="stat-card glass-panel">
+    <div className="stat-card">
       <div className="stat-content">
         <p className="stat-title">{title}</p>
         <div className="stat-value-row"><h3 className="stat-value">{value}</h3></div>
-        {sub ? <p className="text-muted" style={{ margin: 0, fontSize: '0.85rem' }}>{sub}</p> : null}
+        {sub ? <p className="text-muted stat-sub">{sub}</p> : null}
       </div>
     </div>
   );
@@ -76,8 +91,8 @@ export function ChatSection({ load }: { load: () => Promise<Transcript> }) {
       {err ? <p className="form-error">{err}</p> : null}
       {chat && !chat.messages.length ? <p className="text-muted">No messages.</p> : null}
       {chat?.messages.map((m) => (
-        <p key={m.id} style={{ margin: '4px 0' }}>
-          <span className="text-muted">{when(m.createdAt)} · {m.isSystem ? 'Fixli' : name(m.senderId)}:</span> {m.text}{m.imageUrl ? <a href={m.imageUrl} target="_blank" rel="noreferrer"> [photo]</a> : null}{m.isFlagged ? <strong style={{ color: 'var(--warning)' }}> (contact info)</strong> : null}
+        <p key={m.id} className="chat-line">
+          <span className="text-muted">{when(m.createdAt)} · {m.isSystem ? 'Fixli' : name(m.senderId)}:</span> {m.text}{m.imageUrl ? <a href={m.imageUrl} target="_blank" rel="noreferrer"> [photo]</a> : null}{m.isFlagged ? <strong className="chat-flag"> (contact info)</strong> : null}
         </p>
       ))}
     </Section>

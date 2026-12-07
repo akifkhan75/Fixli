@@ -15,7 +15,7 @@ describe('masking', () => {
 
 describe('AdminService', () => {
   const prisma: any = {
-    user: { findMany: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+    user: { findMany: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn(), count: jest.fn() },
     jobRequest: { findMany: jest.fn(), count: jest.fn() }, dispute: { findMany: jest.fn() }, auditLog: { findMany: jest.fn() }, incident: { findMany: jest.fn() }, payment: { findMany: jest.fn() },
     serviceCategory: { findMany: jest.fn() }, countryConfig: { findMany: jest.fn() }, review: { findMany: jest.fn() },
   };
@@ -66,12 +66,14 @@ describe('AdminService', () => {
     await expect(svc.userDetail('x', 'a')).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('suspend: signs them out everywhere, audits, refuses self and unknown', async () => {
+  it('suspend: signs them out everywhere, audits, refuses self, staff, and unknown', async () => {
     prisma.user.findUnique.mockResolvedValue({ id: 'u', status: 'ACTIVE', type: 'customer' });
     await expect(svc.suspendUser('a', 'a', 'x')).rejects.toBeInstanceOf(BadRequestException);
     expect(await svc.suspendUser('u', 'a', 'abuse')).toEqual({ id: 'u', status: 'SUSPENDED' });
     expect(sessions.revokeAllExcept).toHaveBeenCalledWith('u');
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'user.suspended' }));
+    prisma.user.findUnique.mockResolvedValue({ id: 's', status: 'ACTIVE', type: 'admin' });
+    await expect(svc.suspendUser('s', 'a', 'x')).rejects.toBeInstanceOf(BadRequestException);
     prisma.user.findUnique.mockResolvedValue(null);
     await expect(svc.suspendUser('x', 'a', 'r')).rejects.toBeInstanceOf(NotFoundException);
   });
@@ -126,6 +128,14 @@ describe('AdminService', () => {
       await expect(svc.setRoles('x', 'a', [] as any)).rejects.toBeInstanceOf(NotFoundException);
     });
 
+    it('roles: refuses emptying roles and demoting the last Super Admin', async () => {
+      prisma.user.findFirst.mockResolvedValue({ id: 'u', adminRoles: ['Support'] });
+      await expect(svc.setRoles('u', 'a', [] as any)).rejects.toBeInstanceOf(BadRequestException);
+      prisma.user.findFirst.mockResolvedValue({ id: 'u', adminRoles: ['Super Admin'] });
+      prisma.user.count.mockResolvedValue(0);
+      await expect(svc.setRoles('u', 'a', ['Support'] as any)).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
     it('2FA reset wipes the secret and codes, signs them out, audits', async () => {
       prisma.user.findFirst.mockResolvedValue({ id: 'u' });
       expect(await svc.resetTwoFactor('u', 'a', 'lost phone')).toEqual({ id: 'u', twoFactor: 'reset' });
@@ -133,6 +143,24 @@ describe('AdminService', () => {
       expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'staff.2fa_reset' }));
       prisma.user.findFirst.mockResolvedValue(null);
       await expect(svc.resetTwoFactor('x', 'a', 'r')).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('suspend staff: refuses self and last Super Admin; audits', async () => {
+      prisma.user.findFirst.mockResolvedValue({ id: 'u', status: 'ACTIVE', adminRoles: ['Support'] });
+      await expect(svc.suspendStaff('a', 'a', 'x')).rejects.toBeInstanceOf(BadRequestException);
+      expect(await svc.suspendStaff('u', 'a', 'left company')).toEqual({ id: 'u', status: 'SUSPENDED' });
+      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'staff.suspended' }));
+      prisma.user.findFirst.mockResolvedValue({ id: 'u', status: 'ACTIVE', adminRoles: ['Super Admin'] });
+      prisma.user.count.mockResolvedValue(0);
+      await expect(svc.suspendStaff('u', 'a', 'x')).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('reactivate staff: only when suspended', async () => {
+      prisma.user.findFirst.mockResolvedValue({ id: 'u', status: 'ACTIVE' });
+      await expect(svc.reactivateStaff('u', 'a', 'ok')).rejects.toBeInstanceOf(BadRequestException);
+      prisma.user.findFirst.mockResolvedValue({ id: 'u', status: 'SUSPENDED' });
+      expect(await svc.reactivateStaff('u', 'a', 'back')).toEqual({ id: 'u', status: 'ACTIVE' });
+      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'staff.reactivated' }));
     });
   });
 });

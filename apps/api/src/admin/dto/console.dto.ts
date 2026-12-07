@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsDefined, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsDefined, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 import { ADMIN_ROLES, AdminRole } from '../../common/auth/permissions';
 
@@ -159,5 +159,5 @@ export class FlagPreviewQuery {
 export class CreateStaffDto {
   @IsEmail() @MaxLength(254) email: string;
   @IsString() @MinLength(2) @MaxLength(80) name: string;
-  @IsArray() @ArrayMaxSize(ADMIN_ROLES.length) @IsIn(ADMIN_ROLES, { each: true }) roles: AdminRole[];
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(ADMIN_ROLES.length) @IsIn(ADMIN_ROLES, { each: true }) roles: AdminRole[];
 }

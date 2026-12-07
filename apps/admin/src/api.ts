@@ -201,11 +201,16 @@ export const getTranscript = (id: string) => request<Transcript>(`/admin/v1/jobs
 export const reassignJob = (id: string, reason: string) => request(`/admin/v1/jobs/${id}/reassign`, { method: 'POST', body: JSON.stringify({ reason }) });
 export const reactivateUser = (id: string, reason: string) => request(`/admin/v1/users/${id}/reactivate`, { method: 'POST', body: JSON.stringify({ reason }) });
 
-export interface StaffRow { id: string; name: string; email: string | null; status: string; adminRoles: string[]; totpEnabledAt: string | null; lastLoginAt: string | null }
+export interface StaffRow { id: string; name: string; email: string | null; status: string; adminRoles: string[]; totpEnabledAt: string | null; lastLoginAt: string | null; createdAt?: string }
+export interface RbacRole { id: string; description: string; permissions: string[] }
+export interface RbacCatalog { roles: RbacRole[]; permissions: string[] }
+export const getRbac = () => request<RbacCatalog>('/admin/v1/rbac');
 export const listStaff = () => request<StaffRow[]>('/admin/v1/staff');
 export const createStaff = (email: string, name: string, roles: string[]) => request<{ id: string; temporaryPassword: string }>('/admin/v1/staff', { method: 'POST', body: JSON.stringify({ email, name, roles }) });
 export const setStaffRoles = (id: string, roles: string[]) => request(`/admin/v1/staff/${id}/roles`, { method: 'PATCH', body: JSON.stringify({ roles }) });
 export const resetStaff2fa = (id: string, reason: string) => request(`/admin/v1/staff/${id}/reset-2fa`, { method: 'POST', body: JSON.stringify({ reason }) });
+export const suspendStaff = (id: string, reason: string) => request<{ id: string; status: string }>(`/admin/v1/staff/${id}/suspend`, { method: 'POST', body: JSON.stringify({ reason }) });
+export const reactivateStaff = (id: string, reason: string) => request<{ id: string; status: string }>(`/admin/v1/staff/${id}/reactivate`, { method: 'POST', body: JSON.stringify({ reason }) });
 
 export interface AuditRow { id: string; actorId: string | null; action: string; entityType: string; entityId: string | null; before: unknown; after: unknown; createdAt: string }
 export const getAudit = (f: { actorId?: string; entityType?: string; entityId?: string; action?: string; from?: string; to?: string; cursor?: string }) => request<Paged<AuditRow>>(`/admin/v1/audit?${qs(f)}`);

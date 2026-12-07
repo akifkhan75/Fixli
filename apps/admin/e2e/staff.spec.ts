@@ -94,5 +94,5 @@ test('a menu link a role does not have is not offered (Finance cannot see docume
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('link', { name: 'Finance' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Verifications' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Staff' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Staff & access' })).toHaveCount(0);
 });

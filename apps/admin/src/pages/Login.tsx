@@ -37,9 +37,14 @@ export default function Login() {
   return (
     <div className="login-wrap">
       <div className="login-theme"><ThemeToggle /></div>
-      <form className="card glass-panel login-card" onSubmit={submit}>
-        <img src="/logo-mark.png" alt="Fixli" width={56} height={56} />
-        <h1 className="page-title">Fixli staff sign in</h1>
+      <form className="card login-card" onSubmit={submit}>
+        <div className="login-brand">
+          <img src="/logo-mark.png" alt="Fixli" width={48} height={48} />
+          <div>
+            <h1 className="page-title">Fixli staff</h1>
+            <p className="page-subtitle">Sign in to the operations console</p>
+          </div>
+        </div>
         {step.kind === 'password' ? (
           <>
             <label>Email<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -54,7 +59,7 @@ export default function Login() {
         ) : null}
         {error ? <p className="form-error" role="alert">{error}</p> : null}
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Checking…' : step.kind === 'password' ? 'Sign in' : 'Continue'}</button>
-        {step.kind !== 'password' ? <button type="button" className="btn" onClick={() => { setStep({ kind: 'password' }); setCode(''); }}>Back</button> : null}
+        {step.kind !== 'password' ? <button type="button" className="btn btn-ghost" onClick={() => { setStep({ kind: 'password' }); setCode(''); }}>Back</button> : null}
       </form>
     </div>
   );

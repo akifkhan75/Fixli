@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ShieldCheck, Siren, Banknote, Wrench, Camera, MessageSquare, Star, MapPin, Clock, Users, FileCheck, HandCoins, Layers, ChevronDown, Menu, X, Smartphone, CheckCircle2, Wallet } from 'lucide-react'
-import { CATEGORIES, FAQ } from './content'
-import { CustomerHome, Earnings, Offers, Phone, ProjectStages, Sos, Tracking, WorkerToday } from './screens'
+import { ShieldCheck, Siren, Banknote, Wrench, Camera, MessageSquare, Star, MapPin, Clock, Users, FileCheck, HandCoins, Layers, ChevronDown, Menu, X, Smartphone, CheckCircle2, Wallet, BadgeCheck, ClipboardList } from 'lucide-react'
+import { CATEGORIES, FAQ, HOW_STEPS, PROJECT_STEPS, PRO_STEPS, SAFETY_LAYERS, SERVICE_GROUPS } from './content'
+import { ChatThread, CustomerHome, Earnings, Offers, Phone, ProjectQuotes, ProjectStages, RequestJob, Sos, Tracking, VerifyDocs, WorkerToday } from './screens'
 import './brand.css'
 
 // Everything on this site describes what the app does today. The store buttons appear only when the
@@ -95,9 +95,19 @@ function Footer() {
   )
 }
 
-function PageHead({ title, lead }: { title: string; lead: string }) {
+function PageHead({ title, lead, image, imageAlt }: { title: string; lead: string; image?: string; imageAlt?: string }) {
   useEffect(() => { document.title = `${title} | Fixli` }, [title])
-  return <header className="pagehead"><div className="container"><h1>{title}</h1><p>{lead}</p></div></header>
+  if (!image) {
+    return <header className="pagehead"><div className="container"><h1>{title}</h1><p>{lead}</p></div></header>
+  }
+  return (
+    <header className="pagehead has-scene">
+      <div className="container pagehead-grid">
+        <div className="pagehead-copy"><h1>{title}</h1><p>{lead}</p></div>
+        <div className="pagehead-visual"><img src={image} alt={imageAlt ?? ''} width={960} height={540} /></div>
+      </div>
+    </header>
+  )
 }
 
 const Band = ({ children, tone = '' }: { children: ReactNode; tone?: '' | 'white' | 'dark' }) => <section className={`band ${tone}`}><div className="container">{children}</div></section>
@@ -118,6 +128,15 @@ const Cta = ({ title, text = 'Free to ask. Nothing is charged until you agree on
   <section className="cta"><div className="container"><h2>{title}</h2><p>{text}</p><div className="actions"><Stores dark /></div></div></section>
 )
 const Illustration = () => <p className="fine">App screens are illustrations with sample names and prices.</p>
+const Scene = ({ src, alt, caption }: { src: string; alt: string; caption: string }) => (
+  <figure className="scene"><img src={src} alt={alt} width={1200} height={675} loading="lazy" /><figcaption>{caption}</figcaption></figure>
+)
+const Flow = ({ items }: { items: { title: string; text: string }[] }) => (
+  <div className="flow-steps">{items.map((s, i) => (
+    <div className="flow-step" key={s.title}><span className="flow-num">{i + 1}</span><div><h3>{s.title}</h3><p>{s.text}</p></div></div>
+  ))}</div>
+)
+const HOW_SCREEN = { request: <RequestJob />, offers: <Offers />, tracking: <Tracking />, chat: <ChatThread /> } as const
 
 function Home() {
   const [who, setWho] = useState<'customer' | 'pro'>('customer')
@@ -202,11 +221,66 @@ function Home() {
 }
 
 function Services() {
+  const listed = CATEGORIES.filter((c) => c.name !== 'Photo or voice, not forms')
   return (
     <>
-      <PageHead title="Services" lead="Every kind of home and building job, in one app. Examples of what you can ask for:" />
-      <Band tone="white"><div className="cards3" style={{ marginTop: 0 }}>{CATEGORIES.filter((c) => c.name !== 'Photo or voice, not forms').map((c) => <Card key={c.name} icon={<c.icon size={22} />} title={c.name}>{c.examples}</Card>)}</div>
-        <p className="note">Not sure what to choose? Describe the problem with a photo, a voice note or a few words and the app suggests the right service.</p></Band>
+      <PageHead
+        title="Services"
+        lead="Every kind of home and building job in one app — from a leaking tap to a full build. Pick a trade or describe the problem with a photo or voice note."
+        image="/scenes/services.jpg"
+        imageAlt="Electrician working on a residential switchboard"
+      />
+      <Band tone="white">
+        <Reveal>
+          <div className="scene-pair">
+            <Scene src="/scenes/services.jpg" alt="Professional electrical work in a home" caption="Trades you actually need at the door: electrical, plumbing, AC, gas, cleaning, construction and more." />
+            <div className="screen-rail"><Phone label="Fixli app: choose a service"><CustomerHome /></Phone></div>
+          </div>
+        </Reveal>
+        <Reveal>
+          <div className="pill-row">
+            <span className="pill"><CheckCircle2 size={15} /> Photo or voice — no long forms</span>
+            <span className="pill"><CheckCircle2 size={15} /> Prices before you agree</span>
+            <span className="pill"><CheckCircle2 size={15} /> Favourites for next time</span>
+          </div>
+        </Reveal>
+      </Band>
+      <Band>
+        <Reveal><Heading kicker="Catalogue" title="Browse by kind of work" sub="Examples of what people ask for. The live list in the app can grow as more services open in your city." /></Reveal>
+        {SERVICE_GROUPS.map((group) => {
+          const items = listed.filter((c) => c.group === group)
+          if (!items.length) return null
+          return (
+            <Reveal key={group}>
+              <div className="service-group">
+                <h3>{group}</h3>
+                <div className="service-grid">
+                  {items.map((c) => (
+                    <div className="service-card" key={c.name}>
+                      <span className="tile-i"><c.icon size={22} /></span>
+                      <b>{c.name}</b>
+                      <small>{c.examples}</small>
+                      <p className="detail">{c.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
+          )
+        })}
+        <p className="note">Not sure what to choose? Describe the problem with a photo, a voice note or a few words and the app suggests the right service.</p>
+      </Band>
+      <Band tone="white">
+        <Split
+          copy={<>
+            <Heading kicker="In the app" title="Ask once, get several prices" sub="Nearby professionals see your request and send their price and how soon they can come. You compare rating, reviews and jobs done, then choose." />
+            <Ticks items={['Nothing charged until you agree', 'Chat stays in the app as a record', 'For renovations and builds, use Projects']} />
+            <div className="actions" style={{ marginTop: 28 }}><a className="btn btn-primary" href="#/how-it-works">See how a booking works</a></div>
+          </>}
+          art={<Phone label="Fixli app: compare prices"><Offers /></Phone>}
+        />
+        <Illustration />
+      </Band>
       <Cta title="Ask for a price in minutes" />
     </>
   )
@@ -215,15 +289,44 @@ function Services() {
 function HowItWorks() {
   return (
     <>
-      <PageHead title="How it works" lead="For customers: from the problem to a finished job." />
-      <Band tone="white"><Split copy={<><Heading title="A repair or visit" /><Ticks items={['Pick the service and the problem, add a photo or a voice note, set your address and when. Some services ask a few short questions so professionals arrive prepared.', 'Nearby professionals send a price and how soon they can come, with rating and reviews.', 'Choose one. You can save favourites and ask for them again.', 'See them on the way, chat in the app and share a photo. Both of you confirm when work starts and finishes.', 'Pay the agreed price to the professional in cash and confirm it in the app. Then leave a review.']} /></>} art={<Phone label="Fixli app: job tracking"><Tracking /></Phone>} /><Illustration /></Band>
+      <PageHead
+        title="How it works"
+        lead="From the problem to a finished job — without phone-tag or guessing the price. Here is the full path for a repair or visit."
+        image="/scenes/how-it-works.jpg"
+        imageAlt="Customer booking help on a phone as a professional arrives"
+      />
+      <Band tone="white">
+        <Reveal>
+          <div className="scene-pair">
+            <Scene src="/scenes/how-it-works.jpg" alt="Booking Fixli while a professional arrives" caption="Say what you need, compare prices nearby, then follow the job in the app until it is done and paid." />
+            <div className="screen-rail"><Phone label="Fixli app: new request"><RequestJob /></Phone></div>
+          </div>
+        </Reveal>
+      </Band>
       <Band>
-        <Reveal><Heading kicker="If something goes wrong" title="We help you sort it out" /></Reveal>
+        <Reveal><Heading center kicker="Step by step" title="A repair or visit, end to end" sub="The same flow whether it is a fan, a leak or an AC that will not cool." /></Reveal>
+        <Reveal><Flow items={HOW_STEPS} /></Reveal>
+      </Band>
+      <Band tone="white">
+        {HOW_STEPS.map((step, i) => (
+          <div key={step.title} style={{ marginBottom: i === HOW_STEPS.length - 1 ? 0 : 56 }}>
+            <Split
+              flip={i % 2 === 1}
+              copy={<><Heading kicker={`Step ${i + 1}`} title={step.title} sub={step.text} /></>}
+              art={<Phone label={`Fixli app: ${step.title}`}>{HOW_SCREEN[step.screen]}</Phone>}
+            />
+          </div>
+        ))}
+        <Illustration />
+      </Band>
+      <Band>
+        <Reveal><Heading kicker="If something goes wrong" title="We help you sort it out" sub="Jobs do not always go perfectly. The app keeps the evidence so support can decide fairly." /></Reveal>
         <Reveal><div className="cards3">
-          <Card icon={<Clock size={22} />} title="Late or no-show">If the professional does not come, tell us and we help you find someone else.</Card>
-          <Card icon={<MessageSquare size={22} />} title="Raise a problem">Open a dispute in the app. Our team reads the chat, looks at the photos and the timeline from both sides and decides. You can appeal once.</Card>
+          <Card icon={<Clock size={22} />} title="Late or no-show">If the professional does not come, tell us in the app and we help you find someone else.</Card>
+          <Card icon={<MessageSquare size={22} />} title="Raise a problem">Open a dispute. Our team reads the chat, photos and timeline from both sides and decides. You can appeal once.</Card>
           <Card icon={<Star size={22} />} title="Honest reviews">Only people who actually booked a professional can review them.</Card>
         </div></Reveal>
+        <p className="note">Bigger work like renovations uses <a href="#/projects">Projects</a> — quotes with stages, photo approvals and pay-for-progress.</p>
       </Band>
       <Cta title="Try it when the app launches" />
     </>
@@ -233,17 +336,53 @@ function HowItWorks() {
 function Projects() {
   return (
     <>
-      <PageHead title="Projects" lead="For bigger work: renovation, building, fit-out. Compare quotes and pay stage by stage." />
-      <Band tone="white"><Split copy={<><Heading title="From a plan to a finished build" /><Ticks items={['Post your project: describe the work, add photos or a voice note and your location.', 'Professionals and companies send a price, the stages they propose and how long it takes. You can invite people you trust.', 'Compare, chat, then award it. The stages and amounts are written down.', 'When a stage is done the professional uploads photos. You approve it or ask for changes. No response in seven days and it is approved automatically.', 'Pay each stage directly to the professional after you approve it, or, where card payments are on, by card before the stage starts. Fixli holds a card payment and releases it when you approve.']} /></>} art={<Phone label="Fixli app: project stages"><ProjectStages /></Phone>} /><Illustration /></Band>
+      <PageHead
+        title="Projects"
+        lead="For renovations, builds and fit-outs. Compare detailed quotes, lock a written scope, then pay stage by stage as work is approved."
+        image="/scenes/projects.jpg"
+        imageAlt="Kitchen renovation in progress"
+      />
+      <Band tone="white">
+        <Reveal>
+          <div className="scene-pair">
+            <Scene src="/scenes/projects.jpg" alt="Kitchen renovation stages underway" caption="Grey structure, tiling, electrical and finishing — each stage has photos, an amount and your approval." />
+            <div className="screen-rail"><Phone label="Fixli app: project stages"><ProjectStages /></Phone></div>
+          </div>
+        </Reveal>
+      </Band>
+      <Band>
+        <Reveal><Heading center kicker="The flow" title="From a plan to a finished build" /></Reveal>
+        <Reveal><Flow items={PROJECT_STEPS} /></Reveal>
+      </Band>
+      <Band tone="white">
+        <Split
+          copy={<>
+            <Heading kicker="Quotes" title="Compare more than a single number" sub="Each quote shows the total, the stages proposed and how long the work should take. Invite people you already trust, or wait for nearby companies and professionals to respond." />
+            <Ticks items={['Stages and amounts written before work starts', 'Chat before you award', 'Companies and solo professionals can quote']} />
+          </>}
+          art={<Phone label="Fixli app: project quotes"><ProjectQuotes /></Phone>}
+        />
+        <div style={{ marginTop: 64 }}>
+          <Split
+            flip
+            copy={<>
+              <Heading kicker="Approvals" title="See the work before you pay for it" sub="When a stage is done, the professional uploads photos. You approve or ask for changes. If you do not respond in seven days, the stage is approved automatically so the job does not stall." />
+              <Ticks items={['Photo proof on every stage', 'Ask for changes in the app', 'Pay after approval — or held card release where enabled']} />
+            </>}
+            art={<Phone label="Fixli app: approve a stage"><ProjectStages /></Phone>}
+          />
+        </div>
+        <Illustration />
+      </Band>
       <Band>
         <Reveal><Heading kicker="Protection" title="Built in, not bolted on" /></Reveal>
         <Reveal><div className="cards3">
           <Card icon={<FileCheck size={22} />} title="A written scope">Stages, amounts and what is included are agreed in the app before work starts.</Card>
           <Card icon={<HandCoins size={22} />} title="Pay for progress">You pay for one stage at a time, not the whole project at once.</Card>
-          <Card icon={<ShieldCheck size={22} />} title="If a stage is disputed">Raise it in the app. Our team looks at the photos, messages and timeline and decides; a card payment that is held can be refunded.</Card>
+          <Card icon={<ShieldCheck size={22} />} title="If a stage is disputed">Raise it in the app. Our team looks at the photos, messages and timeline; a held card payment can be refunded.</Card>
         </div></Reveal>
       </Band>
-      <Cta title="Post your first project" />
+      <Cta title="Post your first project" text="Free to post. You only pay when stages are agreed and approved." />
     </>
   )
 }
@@ -251,25 +390,53 @@ function Projects() {
 function Professionals() {
   return (
     <>
-      <PageHead title="For professionals" lead="Get requests near you, set your own price and keep your own schedule." />
-      <Band tone="dark"><Split copy={<><Heading kicker="Why Fixli" title="More work, on your terms" sub="Go online when you want work, offline when you do not." /><Ticks items={['Receive requests for the services and area you choose', 'Send your own price and how soon you can come', 'Ratings and a verified badge build your reputation', 'Quote on projects with stage-by-stage payments']} /></>} art={<div className="hero-art" style={{ height: 600, width: 440 }}><Phone label="Fixli app: a new request"><WorkerToday /></Phone><Phone label="Fixli app: earnings"><Earnings /></Phone></div>} /><Illustration /></Band>
+      <PageHead
+        title="For professionals"
+        lead="Get requests near you, set your own price and keep your own schedule. Get checked once, then go online when you want work."
+        image="/scenes/professionals.jpg"
+        imageAlt="Professional checking job requests on a phone"
+      />
+      <Band tone="dark">
+        <Split
+          copy={<>
+            <Heading kicker="Why Fixli" title="More work, on your terms" sub="Go online when you want jobs, offline when you do not. Customers see your price first — you are not undercut in silence." />
+            <Ticks items={['Requests for your services and area only', 'Commission shown before you accept', 'Verified badge after documents are approved', 'Quote on projects with stage payments']} />
+          </>}
+          art={<div className="duo-phones"><Phone label="Fixli app: a new request"><WorkerToday /></Phone><Phone label="Fixli app: earnings"><Earnings /></Phone></div>}
+        />
+        <Illustration />
+      </Band>
       <Band tone="white">
+        <Reveal>
+          <div className="scene-pair">
+            <Scene src="/scenes/professionals.jpg" alt="Tradesperson reviewing nearby job requests" caption="Stay in your area, send prices on jobs that fit your skills, and track what you keep after commission." />
+            <div className="screen-rail"><Phone label="Fixli app: verification"><VerifyDocs /></Phone></div>
+          </div>
+        </Reveal>
+      </Band>
+      <Band>
         <Reveal><Heading center kicker="Benefits" title="Built for people who do the work" /></Reveal>
         <Reveal><div className="cards3">
           <Card icon={<MapPin size={22} />} title="Work near you">Requests for your services and area, nothing else.</Card>
           <Card icon={<Banknote size={22} />} title="You set your price">The customer sees it before they choose you.</Card>
-          <Card icon={<Star size={22} />} title="Build a reputation">Reviews from real customers and a verified badge.</Card>
-          <Card icon={<Users size={22} />} title="Companies welcome">Small teams and businesses can quote on projects too.</Card>
-          <Card icon={<Layers size={22} />} title="Bigger jobs">Each stage is agreed before you start.</Card>
+          <Card icon={<BadgeCheck size={22} />} title="Verified badge">ID, selfie and any required licence reviewed by our team.</Card>
+          <Card icon={<Star size={22} />} title="Build a reputation">Reviews only from customers who booked you.</Card>
+          <Card icon={<Layers size={22} />} title="Bigger jobs">Quote on projects with stages agreed before you start.</Card>
           <Card icon={<Siren size={22} />} title="Emergency work">Urgent home problems alert the nearest qualified professional first.</Card>
         </div></Reveal>
       </Band>
-      <Band>
+      <Band tone="white">
         <Reveal><Heading center kicker="Get started" title="Four steps to your first job" /></Reveal>
-        <Reveal><div className="steps3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))' }}>
-          {[['Sign up', 'Download the app and choose the professional account.'], ['Add your services and area', 'Pick what you do and where. Add photos of past work.'], ['Upload your documents', 'Your ID and a selfie. Some services also need a licence or insurance.'], ['Get approved', 'Our team reviews them. Then you can receive requests and send prices.']].map(([t, x]) => <div className="step" key={t}><h3>{t}</h3><p>{x}</p></div>)}
-        </div></Reveal>
-        <p className="note">Fixli charges a small commission on each completed job. You see it in the app before you accept the job.</p>
+        <Reveal><Flow items={PRO_STEPS} /></Reveal>
+        <Split
+          copy={<>
+            <Heading kicker="Documents" title="Get checked once" sub="Upload your ID and a selfie in the app. Some services also need a licence or insurance. When they expire, we ask again so your verified badge stays meaningful." />
+            <Ticks items={['Clear status for each document', 'Companies and small teams can quote on projects', 'Earnings view shows cash jobs and commission']} />
+          </>}
+          art={<div className="duo-phones"><Phone label="Fixli app: documents"><VerifyDocs /></Phone><Phone label="Fixli app: earnings"><Earnings /></Phone></div>}
+        />
+        <p className="note">Fixli charges a small commission on each completed job. You see it in the app before you accept.</p>
+        <Illustration />
       </Band>
       <Cta title="Start earning with Fixli" text="Get checked once, then take jobs on your own schedule." />
     </>
@@ -277,19 +444,55 @@ function Professionals() {
 }
 
 function Safety() {
+  const icons = [ShieldCheck, FileCheck, Siren, Users, Star, ClipboardList]
   return (
     <>
-      <PageHead title="Safety and trust" lead="Letting someone into your home takes trust. Here is what we do about it." />
-      <Band tone="white"><div className="cards3" style={{ marginTop: 0 }}>
-        <Card icon={<ShieldCheck size={22} />} title="ID and selfie reviewed">Our team checks each professional's ID and a selfie before they can receive jobs. Documents are checked again when they expire.</Card>
-        <Card icon={<FileCheck size={22} />} title="Licences where needed">Work such as electrical or gas can require a licence or insurance to be checked first.</Card>
-        <Card icon={<Siren size={22} />} title="SOS button">Shows local emergency numbers and, for urgent home problems, alerts the nearest professional first. Always call emergency services if anyone is in danger.</Card>
-        <Card icon={<Users size={22} />} title="Trusted contacts">Add people you trust to your account for safety situations.</Card>
-        <Card icon={<Star size={22} />} title="Real reviews">Only people who booked a professional can review them.</Card>
-        <Card icon={<MessageSquare size={22} />} title="A record of everything">Chat, photos and the timeline stay in the app. Sharing phone numbers in chat is flagged.</Card>
-      </div></Band>
-      <Band><Split copy={<><Heading kicker="Report" title="Tell us, any time" sub="You can report a person or a job from inside the app. Our team reviews safety reports, can suspend an account, and keeps a record of every decision." /><p className="note">Your data: we collect only what the app needs and you can delete your account in the app. Read the <a href="/privacy.html">Privacy Policy</a>.</p></>} art={<Phone label="Fixli app: SOS"><Sos /></Phone>} /><Illustration /></Band>
-      <Cta title="Get the app" />
+      <PageHead
+        title="Safety and trust"
+        lead="Letting someone into your home takes trust. Fixli checks professionals, keeps a record of every job, and puts SOS within one tap."
+        image="/scenes/safety.jpg"
+        imageAlt="Keys and phone ready for a trusted home visit"
+      />
+      <Band tone="white">
+        <Reveal>
+          <div className="scene-pair">
+            <Scene src="/scenes/safety.jpg" alt="Home keys and safety essentials" caption="ID checks, real reviews, in-app chat records and SOS — so help at your door is never a blank cheque." />
+            <div className="screen-rail"><Phone label="Fixli app: SOS"><Sos /></Phone></div>
+          </div>
+        </Reveal>
+      </Band>
+      <Band>
+        <Reveal><Heading center kicker="Layers of trust" title="What we put between you and a stranger at the door" /></Reveal>
+        <Reveal><div className="cards3">
+          {SAFETY_LAYERS.map((layer, i) => {
+            const Icon = icons[i] ?? ShieldCheck
+            return <Card key={layer.title} icon={<Icon size={22} />} title={layer.title}>{layer.text}</Card>
+          })}
+        </div></Reveal>
+      </Band>
+      <Band tone="white">
+        <Split
+          copy={<>
+            <Heading kicker="Emergencies" title="Help when it cannot wait" sub="The SOS button shows local emergency numbers. For urgent home problems such as a gas or water leak, it also alerts the nearest qualified professional first." />
+            <Ticks items={['Police, ambulance and fire numbers on screen', 'Nearest pro alert for urgent home faults', 'Always call emergency services yourself if anyone is in danger']} />
+            <p className="note" style={{ marginTop: 20 }}>Fixli is not an emergency service.</p>
+          </>}
+          art={<Phone label="Fixli app: SOS"><Sos /></Phone>}
+        />
+        <div style={{ marginTop: 64 }}>
+          <Split
+            flip
+            copy={<>
+              <Heading kicker="Report" title="Tell us, any time" sub="You can report a person or a job from inside the app. Our team reviews safety reports, can suspend an account, and keeps a record of every decision." />
+              <Ticks items={['Report from the job or profile', 'Accounts can be suspended', 'Decisions are audited']} />
+              <p className="note" style={{ marginTop: 20 }}>Your data: we collect only what the app needs and you can delete your account in the app. Read the <a href="/privacy.html">Privacy Policy</a>.</p>
+            </>}
+            art={<Phone label="Fixli app: verification status"><VerifyDocs /></Phone>}
+          />
+        </div>
+        <Illustration />
+      </Band>
+      <Cta title="Get the app" text="ID-checked professionals, real reviews and SOS when you need it." />
     </>
   )
 }

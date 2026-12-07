@@ -19,10 +19,15 @@
     "production": {
       "channel": "production",
       "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.fixli.pk/api",
-        "EXPO_PUBLIC_WEB_URL": "https://fixli.pk",
-        "EXPO_PUBLIC_APP_ENV": "production"
+        "EXPO_PUBLIC_API_URL": "https://api-production-d8c52c84.up.railway.app/api",
+        "EXPO_PUBLIC_WEB_URL": "https://fixli-web.vercel.app",
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "SENTRY_ALLOW_FAILURE": "true"
       }
     }
   },

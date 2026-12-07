@@ -70,6 +70,27 @@ const ROLE_PERMISSIONS: Record<Exclude<AdminRole, 'Super Admin'>, Permission[]> 
   Auditor: ['dashboard.view', 'audit.read'],
 };
 
+const ROLE_DESCRIPTIONS: Record<AdminRole, string> = {
+  'Super Admin': 'Full access: staff, config, verification reveal, and every other permission.',
+  Operations: 'Day-to-day ops across users, jobs, projects, safety, disputes, and catalogue (read).',
+  Verification: 'Review and decide worker identity documents.',
+  Support: 'Help customers and professionals with jobs, chat, and disputes (read).',
+  Safety: 'Handle incidents, suspend abusive accounts, moderate reviews.',
+  Finance: 'Settlements, ledger adjustments, and dispute money decisions.',
+  Content: 'Edit service catalogue and moderate reviews.',
+  Analytics: 'Dashboard metrics and AI usage insights.',
+  Auditor: 'Read-only audit log access.',
+};
+
+/** Role → permission catalogue for the staff portal RBAC UI (single source of truth). */
+export function roleCatalog() {
+  return ADMIN_ROLES.map((role) => ({
+    id: role,
+    description: ROLE_DESCRIPTIONS[role],
+    permissions: role === 'Super Admin' ? ALL_PERMISSIONS : ROLE_PERMISSIONS[role],
+  }));
+}
+
 /** Everything a set of roles may do (for the portal's menu). */
 export function permissionsFor(roles: readonly string[] | null | undefined): Permission[] {
   if (!roles?.length) return [];

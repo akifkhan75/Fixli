@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AdminVerificationService } from './admin-verification.service';
 import { AdminService } from './admin.service';
@@ -156,7 +156,14 @@ export class AdminController {
     return this.adminService.getAuditLogs(q.skip ?? 0);
   }
 
-  // --- Staff ---
+  // --- Staff & RBAC ---
+  @Get('rbac')
+  @RequirePermission('staff.manage')
+  @ApiOperation({ summary: 'Role → permission catalogue for the staff access UI' })
+  rbac() {
+    return this.adminService.rbacCatalog();
+  }
+
   @Get('staff')
   @RequirePermission('staff.manage')
   @ApiOperation({ summary: 'Staff accounts, roles and two-factor status' })
@@ -176,5 +183,21 @@ export class AdminController {
   @ApiOperation({ summary: 'Clear a staff member\'s authenticator (they set it up again from Account settings)' })
   resetTwoFactor(@Param('id') id: string, @CurrentUser('id') adminId: string, @Body() dto: ActionReasonDto) {
     return this.adminService.resetTwoFactor(id, adminId, dto.reason);
+  }
+
+  @Post('staff/:id/suspend')
+  @HttpCode(200)
+  @RequirePermission('staff.manage')
+  @ApiOperation({ summary: 'Suspend a staff account (signed out everywhere; protects last Super Admin)' })
+  suspendStaff(@Param('id') id: string, @CurrentUser('id') adminId: string, @Body() dto: ActionReasonDto) {
+    return this.adminService.suspendStaff(id, adminId, dto.reason);
+  }
+
+  @Post('staff/:id/reactivate')
+  @HttpCode(200)
+  @RequirePermission('staff.manage')
+  @ApiOperation({ summary: 'Reactivate a suspended staff account' })
+  reactivateStaff(@Param('id') id: string, @CurrentUser('id') adminId: string, @Body() dto: ActionReasonDto) {
+    return this.adminService.reactivateStaff(id, adminId, dto.reason);
   }
 }

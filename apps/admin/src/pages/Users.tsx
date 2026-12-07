@@ -5,7 +5,7 @@ import { RevealPhone } from '../contact';
 import { useDialog } from '../dialog';
 import { useLoad, usePaged } from '../hooks';
 import { useStaff } from '../staff';
-import { Badge, errText, Failed, Loading, LoadMore, Section, when } from '../ui';
+import { Badge, errText, Failed, Loading, LoadMore, PageHeader, Section, when } from '../ui';
 import './Pages.css';
 
 const label = (v: string) => v.replace(/_/g, ' ').toLowerCase();
@@ -43,15 +43,23 @@ function Person({ id, onChanged }: { id: string; onChanged: () => void }) {
   const w = u.worker;
   return (
     <div>
-      <div className="page-header">
-        <div><h2 style={{ margin: 0 }}>{u.name}</h2><p className="text-muted mono" style={{ margin: 0 }}>{u.id}</p></div>
+      <div className="page-header compact">
+        <div>
+          <h2 className="detail-title">{u.name}</h2>
+          <p className="text-muted mono">{u.id}</p>
+        </div>
         <div className="row-actions">
           <Badge value={u.status} />
-          {can('users.suspend') && u.type !== 'admin' && u.status !== 'DELETED' ? <button className={`btn btn-sm ${suspended ? 'btn-ghost' : 'btn-danger'}`} disabled={busy} onClick={toggle}>{busy ? '…' : suspended ? 'Reactivate' : 'Suspend'}</button> : null}
+          {can('users.suspend') && u.type !== 'admin' && u.status !== 'DELETED' ? (
+            <button className={`btn btn-sm ${suspended ? 'btn-ghost' : 'btn-danger'}`} disabled={busy} onClick={toggle}>
+              {busy ? '…' : suspended ? 'Reactivate' : 'Suspend'}
+            </button>
+          ) : null}
+          {u.type === 'admin' ? <span className="text-muted">Staff lifecycle is managed under Staff & access</span> : null}
         </div>
       </div>
       <div className="detail-grid">
-        <div><p className="text-muted">Type</p><p>{u.type}</p></div>
+        <div><p className="text-muted">Type</p><p><Badge value={u.type} /></p></div>
         <div><p className="text-muted">Phone</p><p>{u.phone ?? '–'}</p>{u.phone ? <RevealPhone userId={u.id} /> : null}</div>
         <div><p className="text-muted">Email</p><p>{u.email ?? '–'}</p></div>
         <div><p className="text-muted">Joined</p><p>{when(u.createdAt)}</p></div>
@@ -95,24 +103,43 @@ export default function Users() {
 
   return (
     <div className="page-container">
-      <div className="page-header"><h1 className="page-title">Users</h1></div>
-      <form className="row-actions" onSubmit={(e) => { e.preventDefault(); setQ(text.trim()); }}>
+      <PageHeader
+        title="Users"
+        subtitle="Customers and professionals on the marketplace. Staff accounts are managed under Staff & access."
+      />
+      <form className="toolbar filters-bar" onSubmit={(e) => { e.preventDefault(); setQ(text.trim()); }}>
         <input className="reason-input" style={{ flex: 1, minWidth: 220 }} placeholder="Search by name, email, or phone..." aria-label="Search users" value={text} onChange={(e) => setText(e.target.value)} />
-        <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Type"><option value="">Everyone</option><option value="customer">Customers</option><option value="worker">Professionals</option><option value="admin">Staff</option></select>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Account status"><option value="">Any status</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="DELETED">Deleted</option></select>
+        <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Type">
+          <option value="">Everyone</option>
+          <option value="customer">Customers</option>
+          <option value="worker">Professionals</option>
+          <option value="admin">Staff</option>
+        </select>
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Account status">
+          <option value="">Any status</option>
+          <option value="ACTIVE">Active</option>
+          <option value="SUSPENDED">Suspended</option>
+          <option value="DELETED">Deleted</option>
+        </select>
         <button className="btn btn-primary">Search</button>
       </form>
-      {open ? <Section title="Account" actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}><Person key={open} id={open} onChanged={reload} /></Section> : null}
+      {open ? (
+        <Section title="Account" actions={<button className="btn btn-ghost btn-sm" onClick={() => setOpen(null)}>Close</button>}>
+          <Person key={open} id={open} onChanged={reload} />
+        </Section>
+      ) : null}
       {loading && !data ? <Loading /> : error && !data ? <Failed message={error} retry={reload} /> : (
-        <div className="card glass-panel">
+        <div className="card glass-panel table-card">
           <table className="data-table">
             <thead><tr><th>Name</th><th>Contact</th><th>Type</th><th>Status</th><th>Joined</th></tr></thead>
             <tbody>
-              {!items.length ? <tr><td colSpan={5} style={{ textAlign: 'center', padding: 32 }}>No users found.</td></tr> : items.map((u: SearchUserRow) => (
+              {!items.length ? (
+                <tr><td colSpan={5} className="empty-cell">No users found.</td></tr>
+              ) : items.map((u: SearchUserRow) => (
                 <tr key={u.id} className="clickable" onClick={() => setOpen(u.id)}>
                   <td><button className="link-button" onClick={() => setOpen(u.id)}>{u.name}</button></td>
                   <td><div>{u.email || '–'}</div><div className="text-muted">{u.phone || '–'}</div></td>
-                  <td>{u.type}</td>
+                  <td><Badge value={u.type} /></td>
                   <td><Badge value={u.status} />{u.worker ? <div className="text-muted">{label(u.worker.activationStatus)}</div> : null}</td>
                   <td>{when(u.createdAt)}</td>
                 </tr>

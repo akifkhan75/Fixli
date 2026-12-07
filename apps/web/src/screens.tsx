@@ -152,3 +152,82 @@ export function Sos() {
     </div>
   )
 }
+
+export function RequestJob() {
+  return (
+    <div className="app">
+      <div className="app-pad">
+        <p className="app-hi">New request</p>
+        <h4 className="app-h">AC not cooling</h4>
+        <div className="req">
+          <div className="req-top"><span className="tile-i"><Wind size={18} /></span><div><b>AC and cooling</b><small>Gulshan-e-Iqbal · Today</small></div></div>
+          <p>Split AC, 1.5 ton. Starts but blows warm air. Outdoor unit photo attached.</p>
+          <div className="photo-strip"><span /><span /><span /></div>
+          <div className="req-meta"><span>Voice note · 0:12</span><span>2 short answers filled</span></div>
+        </div>
+        <div className="btn-wide">Ask for prices</div>
+        <p className="app-foot">Nearby professionals see this and send their price.</p>
+      </div>
+      <Tabs items={customerTabs} active={1} />
+    </div>
+  )
+}
+
+export function ChatThread() {
+  return (
+    <div className="app">
+      <div className="app-pad chat-screen">
+        <p className="app-hi">Usman A. · AC repair</p>
+        <h4 className="app-h">Chat</h4>
+        <div className="bubble them">I am 10 minutes away. Is parking available on your street?</div>
+        <div className="bubble me">Yes, gate 3. Outdoor unit is on the balcony.</div>
+        <div className="bubble them">Got it — bringing a gas gauge and spare capacitor.</div>
+        <div className="bubble me photo">Photo shared</div>
+        <p className="app-foot">Messages stay in the app as a record.</p>
+      </div>
+      <Tabs items={customerTabs} active={2} />
+    </div>
+  )
+}
+
+export function VerifyDocs() {
+  return (
+    <div className="app">
+      <div className="app-pad">
+        <p className="app-hi">Your documents</p>
+        <h4 className="app-h">Get verified</h4>
+        <div className="stage done"><span className="dot"><Check size={12} /></span><div><b>National ID</b><small>Approved</small></div><BadgeCheck size={16} className="verified" /></div>
+        <div className="stage done"><span className="dot"><Check size={12} /></span><div><b>Selfie match</b><small>Approved</small></div><BadgeCheck size={16} className="verified" /></div>
+        <div className="stage now"><span className="dot" /><div><b>Trade licence</b><small>Needed for electrical jobs · under review</small></div></div>
+        <div className="stage next"><span className="dot" /><div><b>Insurance</b><small>Optional for some services</small></div></div>
+        <p className="app-foot">Our team reviews these before you receive jobs.</p>
+      </div>
+      <Tabs items={workerTabs} active={3} />
+    </div>
+  )
+}
+
+export function ProjectQuotes() {
+  const rows = [
+    ['BuildRight Co.', 'Rs 350,000', '4 stages · 18 days', true],
+    ['Karim M.', 'Rs 328,000', '4 stages · 21 days', true],
+    ['Studio North', 'Rs 372,000', '5 stages · 16 days', false],
+  ] as const
+  return (
+    <div className="app">
+      <div className="app-pad">
+        <p className="app-hi">Kitchen renovation</p>
+        <h4 className="app-h">3 quotes</h4>
+        {rows.map(([n, p, meta, v], i) => (
+          <div key={n} className={`offer ${i === 1 ? 'best' : ''}`}>
+            <div className="avatar">{n[0]}</div>
+            <div className="offer-main"><b>{n} {v ? <BadgeCheck size={14} className="verified" /> : null}</b><small>{meta}</small></div>
+            <div className="offer-price"><b>{p}</b><span className="btn-mini">Open</span></div>
+          </div>
+        ))}
+        <p className="app-foot">Compare stages before you award.</p>
+      </div>
+      <Tabs items={customerTabs} active={1} />
+    </div>
+  )
+}

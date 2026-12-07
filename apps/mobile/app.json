@@ -7,7 +7,6 @@
     "icon": "./assets/icon.png",
     "scheme": "fixli",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "splash": {
       "image": "./assets/images/logo-light.png",
       "resizeMode": "contain",

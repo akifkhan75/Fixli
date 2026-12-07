@@ -4,7 +4,7 @@ import { delayReason } from './job-delays';
 import { PrismaService } from '../database/prisma.service';
 import { AuditService } from '../common/audit/audit.service';
 import { SessionService } from '../auth/session.service';
-import { AdminRole } from '../common/auth/permissions';
+import { AdminRole, ALL_PERMISSIONS, roleCatalog } from '../common/auth/permissions';
 
 /** "0300 1234567" -> "03•••••567". Staff without pii.view never get full contact details. */
 export function maskPhone(phone: string | null | undefined): string | null {
@@ -109,6 +109,12 @@ export class AdminService {
     const user = await this.prisma.user.findUnique({ where: { id }, select: { id: true, status: true, type: true } });
     if (!user) throw new NotFoundException('User not found');
     if (id === adminId) throw new BadRequestException({ code: 'CANNOT_SUSPEND_SELF', message: 'You cannot suspend your own account.' });
+    if (user.type === 'admin') {
+      throw new BadRequestException({
+        code: 'USE_STAFF_SUSPEND',
+        message: 'Staff accounts are suspended from Staff & access, not Users.',
+      });
+    }
 
     await this.prisma.user.update({ where: { id }, data: { status: 'SUSPENDED' } });
     // Out everywhere at once: sessions, live connections and push tokens.
@@ -118,6 +124,19 @@ export class AdminService {
       before: { status: user.status }, after: { status: 'SUSPENDED', reason },
     });
     return { id, status: 'SUSPENDED' };
+  }
+
+  /** Prevent locking the portal by removing or suspending the last active Super Admin. */
+  private async assertNotLastActiveSuperAdmin(id: string) {
+    const others = await this.prisma.user.count({
+      where: { type: 'admin', status: 'ACTIVE', id: { not: id }, adminRoles: { has: 'Super Admin' } },
+    });
+    if (!others) {
+      throw new ForbiddenException({
+        code: 'LAST_SUPER_ADMIN',
+        message: 'Cannot remove or suspend the last active Super Admin.',
+      });
+    }
   }
 
   // Jobs
@@ -222,18 +241,29 @@ export class AdminService {
   async listStaff() {
     return this.prisma.user.findMany({
       where: { type: 'admin' },
-      select: { id: true, name: true, email: true, status: true, adminRoles: true, totpEnabledAt: true, lastLoginAt: true },
+      select: { id: true, name: true, email: true, status: true, adminRoles: true, totpEnabledAt: true, lastLoginAt: true, createdAt: true },
       orderBy: { createdAt: 'asc' },
     });
+  }
+
+  /** Role → permission matrix for the Staff & access UI. */
+  rbacCatalog() {
+    return { roles: roleCatalog(), permissions: ALL_PERMISSIONS };
   }
 
   async setRoles(id: string, adminId: string, roles: AdminRole[]) {
     const staff = await this.prisma.user.findFirst({ where: { id, type: 'admin' }, select: { id: true, adminRoles: true } });
     if (!staff) throw new NotFoundException('Staff member not found');
     const unique = [...new Set(roles)];
+    if (!unique.length) {
+      throw new BadRequestException({ code: 'ROLES_REQUIRED', message: 'Pick at least one role.' });
+    }
     if (id === adminId && !unique.includes('Super Admin')) {
       // Prevents locking everyone out of staff management by accident.
       throw new ForbiddenException({ code: 'CANNOT_DEMOTE_SELF', message: 'Ask another Super Admin to change your own roles.' });
+    }
+    if (staff.adminRoles.includes('Super Admin') && !unique.includes('Super Admin')) {
+      await this.assertNotLastActiveSuperAdmin(id);
     }
     await this.prisma.user.update({ where: { id }, data: { adminRoles: unique } });
     // Live feeds and open pages re-authorise with the new roles.
@@ -249,5 +279,44 @@ export class AdminService {
     await this.sessions.revokeAllExcept(id);
     await this.audit.record({ actorId: adminId, action: 'staff.2fa_reset', entityType: 'User', entityId: id, after: { reason } });
     return { id, twoFactor: 'reset' };
+  }
+
+  async suspendStaff(id: string, adminId: string, reason: string) {
+    const staff = await this.prisma.user.findFirst({
+      where: { id, type: 'admin' },
+      select: { id: true, status: true, adminRoles: true },
+    });
+    if (!staff) throw new NotFoundException('Staff member not found');
+    if (id === adminId) throw new BadRequestException({ code: 'CANNOT_SUSPEND_SELF', message: 'You cannot suspend your own account.' });
+    if (staff.status === 'SUSPENDED') return { id, status: 'SUSPENDED' as const };
+    if (staff.adminRoles.includes('Super Admin')) await this.assertNotLastActiveSuperAdmin(id);
+
+    await this.prisma.user.update({ where: { id }, data: { status: 'SUSPENDED' } });
+    await this.sessions.revokeAllExcept(id);
+    await this.audit.record({
+      actorId: adminId, action: 'staff.suspended', entityType: 'User', entityId: id,
+      before: { status: staff.status }, after: { status: 'SUSPENDED', reason },
+    });
+    return { id, status: 'SUSPENDED' as const };
+  }
+
+  async reactivateStaff(id: string, adminId: string, reason: string) {
+    const staff = await this.prisma.user.findFirst({
+      where: { id, type: 'admin' },
+      select: { id: true, status: true },
+    });
+    if (!staff) throw new NotFoundException('Staff member not found');
+    if (staff.status !== 'SUSPENDED') {
+      throw new BadRequestException({ code: 'NOT_SUSPENDED', message: 'This staff account is not suspended.' });
+    }
+    await this.prisma.user.update({
+      where: { id },
+      data: { status: 'ACTIVE', failedLoginAttempts: 0, lockoutUntil: null },
+    });
+    await this.audit.record({
+      actorId: adminId, action: 'staff.reactivated', entityType: 'User', entityId: id,
+      before: { status: 'SUSPENDED' }, after: { status: 'ACTIVE', reason },
+    });
+    return { id, status: 'ACTIVE' as const };
   }
 }

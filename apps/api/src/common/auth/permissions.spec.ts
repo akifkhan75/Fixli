@@ -1,4 +1,4 @@
-import { ADMIN_ROLES, ALL_PERMISSIONS, hasPermission, permissionsFor } from './permissions';
+import { ADMIN_ROLES, ALL_PERMISSIONS, hasPermission, permissionsFor, roleCatalog } from './permissions';
 
 describe('staff permissions', () => {
   it('Super Admin has everything; no role has a permission missing from the full list', () => {
@@ -13,5 +13,14 @@ describe('staff permissions', () => {
     expect(hasPermission(['Support'], 'jobs.manage')).toBe(true);
     expect(hasPermission(['Safety'], 'safety.manage')).toBe(true);
     expect(hasPermission([], 'dashboard.view')).toBe(false);
+  });
+  it('role catalog lists every role with permissions for the staff UI', () => {
+    const catalog = roleCatalog();
+    expect(catalog.map((r) => r.id)).toEqual([...ADMIN_ROLES]);
+    expect(catalog.find((r) => r.id === 'Super Admin')?.permissions).toEqual(ALL_PERMISSIONS);
+    for (const role of catalog) {
+      expect(role.description.length).toBeGreaterThan(10);
+      expect(role.permissions.length).toBeGreaterThan(0);
+    }
   });
 });
