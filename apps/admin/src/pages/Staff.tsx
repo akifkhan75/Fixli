@@ -4,6 +4,7 @@ import {
   type RbacRole, type StaffRow,
 } from '../api';
 import { useLoad } from '../hooks';
+import { rolesOrFallback } from '../roles';
 import { useStaff } from '../staff';
 import { Badge, errText, Failed, Loading, PageHeader, ReasonButton, Section, when } from '../ui';
 import './Pages.css';
@@ -58,23 +59,61 @@ function EditRoles({
   );
 }
 
+function AddStaffForm({
+  roles, onCreated, onCancel,
+}: {
+  roles: RbacRole[];
+  onCreated: (created: { email: string; password: string }) => void;
+  onCancel: () => void;
+}) {
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [err, setErr] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!picked.length) return setErr('Pick at least one role.');
+    setBusy(true); setErr(undefined);
+    try {
+      const r = await createStaff(email.trim(), name.trim(), picked);
+      onCreated({ email: email.trim(), password: r.temporaryPassword });
+    } catch (x) { setErr(errText(x)); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <form onSubmit={submit} className="staff-form">
+      <p className="text-muted section-lead">Creates a staff account immediately and shows a one-time temporary password to share privately.</p>
+      <div className="toolbar">
+        <input className="reason-input" type="email" placeholder="Work email" value={email} onChange={(e) => setEmail(e.target.value)} required aria-label="Work email" />
+        <input className="reason-input" placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} aria-label="Full name" />
+      </div>
+      <p className="field-label">Roles</p>
+      <RolePicker roles={roles} value={picked} onChange={setPicked} />
+      <div className="row-actions">
+        <button className="btn btn-primary" disabled={busy}>{busy ? 'Creating…' : 'Create staff account'}</button>
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+      </div>
+      {err ? <p className="form-error" role="alert">{err}</p> : null}
+    </form>
+  );
+}
+
 export default function Staff() {
   const { me } = useStaff();
   const staff = useLoad(listStaff);
   const rbac = useLoad(getRbac);
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [roles, setRoles] = useState<string[]>([]);
+  const [adding, setAdding] = useState(false);
   const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [err, setErr] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [tab, setTab] = useState<'people' | 'matrix'>('people');
 
-  const roleCatalog = rbac.data?.roles ?? [];
+  const roleCatalog = rolesOrFallback(rbac.data);
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return (staff.data ?? []).filter((s) => {
@@ -85,78 +124,75 @@ export default function Staff() {
     });
   }, [staff.data, q, roleFilter, statusFilter]);
 
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!roles.length) return setErr('Pick at least one role.');
-    setBusy(true); setErr(undefined);
-    try {
-      const r = await createStaff(email.trim(), name.trim(), roles);
-      setCreated({ email: email.trim(), password: r.temporaryPassword });
-      setEmail(''); setName(''); setRoles([]);
-      await staff.reload();
-    } catch (x) { setErr(errText(x)); }
-    finally { setBusy(false); }
-  };
-
-  const loading = (staff.loading && !staff.data) || (rbac.loading && !rbac.data);
-  const error = staff.error || rbac.error;
+  if (staff.loading && !staff.data) return <div className="page-container"><Loading /></div>;
+  if (staff.error && !staff.data) {
+    return (
+      <div className="page-container">
+        <PageHeader title="Staff & access" subtitle="Create staff accounts, assign roles, and review permissions." />
+        <Failed message={staff.error} retry={staff.reload} />
+      </div>
+    );
+  }
 
   return (
     <div className="page-container">
       <PageHeader
         title="Staff & access"
-        subtitle="Invite operators, assign roles, and review what each role can do."
+        subtitle="Create staff accounts, assign roles, and review what each role can do."
         actions={
-          <div className="segmented" role="tablist" aria-label="Staff views">
-            <button type="button" className={tab === 'people' ? 'is-on' : ''} onClick={() => setTab('people')}>People</button>
-            <button type="button" className={tab === 'matrix' ? 'is-on' : ''} onClick={() => setTab('matrix')}>Role matrix</button>
+          <div className="row-actions">
+            {tab === 'people' && !adding && !created ? (
+              <button className="btn btn-primary" onClick={() => setAdding(true)}>Add staff</button>
+            ) : null}
+            <div className="segmented" role="tablist" aria-label="Staff views">
+              <button type="button" className={tab === 'people' ? 'is-on' : ''} onClick={() => setTab('people')}>People</button>
+              <button type="button" className={tab === 'matrix' ? 'is-on' : ''} onClick={() => setTab('matrix')}>Role matrix</button>
+            </div>
           </div>
         }
       />
 
-      {loading ? <Loading /> : error && !staff.data && !rbac.data ? (
-        <Failed message={error} retry={() => { void staff.reload(); void rbac.reload(); }} />
-      ) : tab === 'matrix' ? (
+      {tab === 'matrix' ? (
         <Section title="Roles and permissions">
           <p className="text-muted section-lead">Permissions are assigned only through roles. Super Admin receives every permission.</p>
+          {rbac.error ? <p className="text-muted">Showing the built-in role list ({rbac.error}).</p> : null}
           <div className="rbac-grid">
             {roleCatalog.map((role) => (
               <article key={role.id} className="rbac-card">
                 <header>
                   <h3>{role.id}</h3>
-                  <span className="rbac-count">{role.permissions.length} permissions</span>
+                  <span className="rbac-count">{role.permissions.length ? `${role.permissions.length} permissions` : 'Staff role'}</span>
                 </header>
                 <p>{role.description}</p>
-                <ul>
-                  {role.permissions.map((p) => <li key={p}><code>{p}</code></li>)}
-                </ul>
+                {role.permissions.length ? (
+                  <ul>{role.permissions.map((p) => <li key={p}><code>{p}</code></li>)}</ul>
+                ) : null}
               </article>
             ))}
           </div>
         </Section>
       ) : (
         <>
-          <Section title="Invite staff">
-            {created ? (
-              <div className="state-box credential-box">
-                <p>Give <strong>{created.email}</strong> this temporary password in person or by phone. It is shown <strong>once</strong>. They should set up two-step sign-in from My account, then change the password.</p>
-                <div className="recovery-codes">{created.password}</div>
-                <button className="btn btn-ghost btn-sm" onClick={() => setCreated(null)}>I've passed it on</button>
-              </div>
-            ) : (
-              <form onSubmit={add} className="staff-form">
-                <div className="toolbar">
-                  <input className="reason-input" type="email" placeholder="Work email" value={email} onChange={(e) => setEmail(e.target.value)} required aria-label="Work email" />
-                  <input className="reason-input" placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} aria-label="Full name" />
+          {adding || created ? (
+            <Section title="Add staff" actions={!created ? <button className="btn btn-ghost btn-sm" onClick={() => setAdding(false)}>Close</button> : null}>
+              {created ? (
+                <div className="state-box credential-box">
+                  <p>Staff account created for <strong>{created.email}</strong>. Share this temporary password in person or by phone — it is shown <strong>once</strong>. They should set up two-step sign-in from My account, then change the password.</p>
+                  <div className="recovery-codes">{created.password}</div>
+                  <div className="row-actions">
+                    <button className="btn btn-primary btn-sm" onClick={() => { setCreated(null); setAdding(true); }}>Add another</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => { setCreated(null); setAdding(false); }}>Done</button>
+                  </div>
                 </div>
-                {roleCatalog.length ? <RolePicker roles={roleCatalog} value={roles} onChange={setRoles} /> : <p className="text-muted">Loading roles…</p>}
-                <div className="row-actions">
-                  <button className="btn btn-primary" disabled={busy}>{busy ? 'Adding…' : 'Add staff member'}</button>
-                </div>
-                {err ? <p className="form-error" role="alert">{err}</p> : null}
-              </form>
-            )}
-          </Section>
+              ) : (
+                <AddStaffForm
+                  roles={roleCatalog}
+                  onCancel={() => setAdding(false)}
+                  onCreated={(c) => { setCreated(c); setAdding(false); void staff.reload(); }}
+                />
+              )}
+            </Section>
+          ) : null}
 
           <div className="toolbar filters-bar">
             <input className="reason-input" style={{ flex: 1, minWidth: 200 }} placeholder="Search name or email…" aria-label="Search staff" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -169,6 +205,7 @@ export default function Staff() {
               <option value="ACTIVE">Active</option>
               <option value="SUSPENDED">Suspended</option>
             </select>
+            {!adding && !created ? <button className="btn btn-primary" onClick={() => setAdding(true)}>Add staff</button> : null}
           </div>
 
           <div className="card glass-panel table-card">
@@ -193,10 +230,12 @@ export default function Staff() {
                       <div className="row-actions" style={{ marginTop: 4 }}><Badge value={s.status} /></div>
                     </td>
                     <td>
-                      {editing === s.id && roleCatalog.length ? (
+                      {editing === s.id ? (
                         <EditRoles s={s} roles={roleCatalog} onDone={() => { setEditing(null); void staff.reload(); }} />
-                      ) : (
+                      ) : s.adminRoles?.length ? (
                         <div className="role-tags">{s.adminRoles.map((r) => <span key={r} className="role-tag">{r}</span>)}</div>
+                      ) : (
+                        <span className="text-muted">No roles</span>
                       )}
                     </td>
                     <td>{s.totpEnabledAt ? <span className="role-tag">On</span> : <span className="text-muted">Not set up</span>}</td>
