@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ShieldCheck, Siren, Banknote, Zap, Wrench, Camera, MessageSquare, Star, MapPin, Clock, Users, FileCheck, HandCoins, Layers, ChevronDown, Menu, X, Smartphone, CheckCircle2, BadgeCheck, Wallet } from 'lucide-react'
+import { ShieldCheck, Siren, Banknote, Wrench, Camera, MessageSquare, Star, MapPin, Clock, Users, FileCheck, HandCoins, Layers, ChevronDown, Menu, X, Smartphone, CheckCircle2, Wallet } from 'lucide-react'
 import { CATEGORIES, FAQ } from './content'
 import { CustomerHome, Earnings, Offers, Phone, ProjectStages, Sos, Tracking, WorkerToday } from './screens'
 import './brand.css'
@@ -71,7 +71,8 @@ function Header({ route }: { route: string }) {
       <div className="container nav-content">
         <Logo />
         <div className={`nav-links ${open ? 'open' : ''}`}>
-          {PAGES.map((p) => <a key={p.path} href={`#${p.path}`} className={`nav-link ${route === p.path ? 'active' : ''}`}>{p.label}</a>)}
+          {PAGES.map((p) => <a key={p.path} href={`#${p.path}`} className={`nav-link ${route === p.path ? 'active' : ''}`} onClick={() => setOpen(false)}>{p.label}</a>)}
+          <a className="btn btn-dark btn-sm nav-mobile-cta" href="#/professionals" onClick={() => setOpen(false)}>Earn with Fixli</a>
         </div>
         <div className="nav-cta"><a className="btn btn-dark btn-sm" href="#/professionals">Earn with Fixli</a></div>
         <button className="nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={26} /> : <Menu size={26} />}</button>
@@ -125,8 +126,8 @@ function Home() {
     <>
       <section className="hero">
         <div className="container hero-grid">
-          <div>
-            <p className="eyebrow"><Zap size={14} /> Repairs, installation and building work in Pakistan</p>
+          <div className="hero-copy">
+            <img className="hero-brand" src="/brand/logo-light.png" alt="Fixli" width="168" height="56" />
             <div className="seg" role="tablist" aria-label="I am a">
               <button role="tab" aria-selected={who === 'customer'} className={who === 'customer' ? 'on' : ''} onClick={() => setWho('customer')}>I need help</button>
               <button role="tab" aria-selected={who === 'pro'} className={who === 'pro' ? 'on' : ''} onClick={() => setWho('pro')}>I am a professional</button>
@@ -145,10 +146,8 @@ function Home() {
             <div className="actions"><Stores />{who === 'pro' ? <a className="btn btn-ghost" href="#/professionals">How it works for professionals</a> : <a className="btn btn-ghost" href="#/how-it-works">See how it works</a>}</div>
             <div className="trust"><span><CheckCircle2 size={17} /> ID-checked professionals</span><span><CheckCircle2 size={17} /> Prices before you agree</span><span><CheckCircle2 size={17} /> SOS for emergencies</span></div>
           </div>
-          <div className="hero-art">
-            {who === 'customer' ? <><Phone label="Fixli app: choose a service" ><CustomerHome /></Phone><Phone label="Fixli app: compare prices"><Offers /></Phone></> : <><Phone label="Fixli app: earnings"><Earnings /></Phone><Phone label="Fixli app: a new request"><WorkerToday /></Phone></>}
-            <div className="float a"><span className="ico g"><BadgeCheck size={18} /></span><div><b>ID verified</b><small>Checked by our team</small></div></div>
-            <div className="float b"><span className="ico"><Clock size={18} /></span><div><b>On the way</b><small>12 min away</small></div></div>
+          <div className="hero-art" aria-hidden={false}>
+            {who === 'customer' ? <><Phone label="Fixli app: choose a service"><CustomerHome /></Phone><Phone label="Fixli app: compare prices"><Offers /></Phone></> : <><Phone label="Fixli app: earnings"><Earnings /></Phone><Phone label="Fixli app: a new request"><WorkerToday /></Phone></>}
           </div>
         </div>
       </section>
