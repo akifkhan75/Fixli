@@ -14,13 +14,11 @@ COPY apps/api apps/api
 RUN pnpm --filter @fixli/shared build \
  && pnpm --filter @fixli/api db:generate && pnpm --filter @fixli/api build
 # Self-contained production bundle (prod deps only, workspace links resolved).
-# Prisma CLI is a devDependency, so add the pinned CLI into /out for generate + migrate.
+# `prisma` is a runtime dependency so migrate/generate work in the image.
 RUN pnpm --filter @fixli/api deploy --prod /out \
  && cp -r apps/api/dist /out/dist \
  && cp -r apps/api/prisma /out/prisma \
- && cd /out \
- && npm install --no-save --no-package-lock prisma@5.22.0 \
- && ./node_modules/.bin/prisma generate
+ && cd /out && ./node_modules/.bin/prisma generate
 
 FROM node:22-alpine AS production
 RUN apk add --no-cache openssl tini
