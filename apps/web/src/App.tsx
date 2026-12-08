@@ -72,9 +72,8 @@ function Header({ route }: { route: string }) {
         <Logo />
         <div className={`nav-links ${open ? 'open' : ''}`}>
           {PAGES.map((p) => <a key={p.path} href={`#${p.path}`} className={`nav-link ${route === p.path ? 'active' : ''}`} onClick={() => setOpen(false)}>{p.label}</a>)}
-          <a className="btn btn-dark btn-sm nav-mobile-cta" href="#/professionals" onClick={() => setOpen(false)}>Earn with Fixli</a>
         </div>
-        <div className="nav-cta"><a className="btn btn-dark btn-sm" href="#/professionals">Earn with Fixli</a></div>
+        <div className="nav-cta"><a className="btn btn-accent btn-sm" href="#/professionals">Earn with Fixli</a></div>
         <button className="nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={26} /> : <Menu size={26} />}</button>
       </div>
     </nav>

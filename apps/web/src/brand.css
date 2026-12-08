@@ -92,7 +92,6 @@ h1, h2, h3, h4 {
 .nav-link:hover { background: rgba(10, 18, 40, 0.05); color: var(--ink); }
 .nav-link.active { color: var(--ink); background: rgba(10, 18, 40, 0.07); }
 .nav-cta { display: flex; gap: var(--space-2); align-items: center; flex: none; }
-.nav-mobile-cta { display: none; }
 .nav-toggle {
   display: none;
   background: none;
@@ -128,6 +127,16 @@ h1, h2, h3, h4 {
 .btn-dark:hover { box-shadow: var(--shadow-sm); }
 .btn-primary { background: var(--blue); color: #fff; }
 .btn-primary:hover { background: #0054b0; box-shadow: 0 10px 28px -12px rgba(0, 98, 204, 0.55); }
+.btn-accent {
+  background: linear-gradient(135deg, #FFB020 0%, var(--orange) 55%, #F07300 100%);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 8px 20px -12px rgba(255, 149, 0, 0.7);
+}
+.btn-accent:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 12px 28px -12px rgba(255, 149, 0, 0.75);
+}
 .btn-ghost { background: transparent; border-color: rgba(10, 18, 40, 0.16); color: var(--ink); }
 .btn-ghost:hover { background: rgba(10, 18, 40, 0.04); border-color: rgba(10, 18, 40, 0.28); }
 .btn-light { background: #fff; color: var(--navy); }
@@ -1015,7 +1024,6 @@ h1, h2, h3, h4 {
 
 @media (max-width: 900px) {
   .nav-toggle { display: grid; place-items: center; }
-  .nav-cta { display: none; }
   .nav-links {
     display: none;
     position: absolute;
@@ -1033,7 +1041,6 @@ h1, h2, h3, h4 {
   }
   .nav-links.open { display: flex; }
   .nav-link { padding: 13px 14px; font-size: 1.02rem; border-radius: 10px; }
-  .nav-mobile-cta { display: inline-flex; margin-top: 10px; width: 100%; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
 }
 
