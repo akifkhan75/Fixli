@@ -474,7 +474,7 @@ describe('Admin console (doc 27 F6, e2e)', () => {
     await http().post(`/api/admin/v1/users/${ids.pro2}/reactivate`).set(as('ops')).send({ reason: 'Cleared' }).expect(200);
   });
 
-  it('the older staff actions are audited too: documents, roles, two-step reset, disputes, settlements, catalogue', async () => {
+  it('the older staff actions are audited too: documents, roles, two-step reset, suspend, disputes, settlements, catalogue', async () => {
     await user('pro3', 'worker', [], { lat: 24.9, lng: 67.0 });
     await user('temp', 'admin', ['Support']);
     const vc = await prisma.verificationCase.create({ data: { workerId: ids.pro3, type: 'ID', documentKeys: [] } });
@@ -488,6 +488,10 @@ describe('Admin console (doc 27 F6, e2e)', () => {
     await http().patch(`/api/admin/v1/staff/${ids.temp}/roles`).set(as('super')).send({ roles: ['Analytics'] }).expect(200);
     await prisma.user.update({ where: { id: ids.temp }, data: { totpEnabledAt: new Date() } });
     await http().post(`/api/admin/v1/staff/${ids.temp}/reset-2fa`).set(as('super')).send({ reason: 'Lost phone' }).expect(201);
+    await http().post(`/api/admin/v1/staff/${ids.temp}/suspend`).set(as('super')).send({ reason: 'Left the company' }).expect(200);
+    expect(await audited('staff.suspended', ids.temp)).toBe(1);
+    await http().post(`/api/admin/v1/staff/${ids.temp}/reactivate`).set(as('super')).send({ reason: 'Back on the team' }).expect(200);
+    expect(await audited('staff.reactivated', ids.temp)).toBe(1);
 
     const j = await booked('AWAITING_CONFIRMATION', 'pro3');
     const d = await prisma.dispute.create({ data: { jobRequestId: j.id, raisedById: ids.cust, reason: 'Left a mess', evidenceKeys: [] } });

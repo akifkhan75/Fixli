@@ -5,7 +5,8 @@ import './Pages.css';
 
 /** Read-only: what the recurring-jobs runner should create now. A long list means it is not running. */
 export default function Recurring() {
-  const { data, loading, error, reload } = useLoad(listDueRecurring);
+  const { data, loading, error, errorStatus, reload } = useLoad(listDueRecurring);
+  const featureOff = errorStatus === 404;
   return (
     <div className="page-container">
       <PageHeader
@@ -13,11 +14,12 @@ export default function Recurring() {
         subtitle="Schedules the runner should create now. An empty list is healthy when nothing is due."
         actions={<button className="btn btn-ghost" onClick={reload}>Refresh</button>}
       />
-      {loading && !data ? <Loading /> : error && !data ? (
-        <Failed
-          message={`${error} — the recurring-jobs feature flag may be switched off in Settings.`}
-          retry={reload}
-        />
+      {loading && !data ? <Loading /> : featureOff ? (
+        <div className="state-box">
+          <p>Recurring jobs are switched off on this API (<code>ENABLED_FEATURES</code> must include <code>recurring_jobs</code>).</p>
+        </div>
+      ) : error && !data ? (
+        <Failed message={error} retry={reload} />
       ) : (
         <div className="card glass-panel table-card">
           <table className="data-table">

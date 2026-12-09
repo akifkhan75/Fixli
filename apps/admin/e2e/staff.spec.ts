@@ -65,7 +65,7 @@ test('staff actions ask in a dialog, which can be cancelled', async ({ page }) =
     await page.getByRole('link', { name, exact: true }).click();
     await expect(page.locator('.page-title')).toBeVisible();
     await page.waitForLoadState('networkidle');
-    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(name === 'Recurring jobs' ? 1 : 0);
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   }
   // Staff-only AI and signals pages load, and the signal search runs (login is limited to 5 a minute, so this shares the session).
   await page.getByRole('link', { name: 'AI', exact: true }).click();

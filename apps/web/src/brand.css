@@ -159,7 +159,7 @@ h1, h2, h3, h4 {
 .hero {
   position: relative;
   overflow: hidden;
-  padding: clamp(32px, 5vw, 56px) 0 0;
+  padding: clamp(12px, 2vw, 24px) 0 0;
   background:
     radial-gradient(980px 520px at 92% 0%, rgba(0, 123, 255, 0.14), transparent 58%),
     radial-gradient(640px 420px at -8% 88%, rgba(255, 149, 0, 0.09), transparent 55%),
@@ -171,13 +171,6 @@ h1, h2, h3, h4 {
   gap: clamp(32px, 5vw, 64px);
   align-items: end;
   min-height: min(720px, calc(100svh - var(--nav-h)));
-}
-.hero-brand {
-  display: block;
-  height: clamp(44px, 5.5vw, 56px);
-  width: auto;
-  margin-bottom: var(--space-5);
-  animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .hero-copy { padding-bottom: clamp(40px, 6vw, 72px); }
 .hero-copy > * { animation: rise 0.75s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -274,7 +267,6 @@ h1, h2, h3, h4 {
   50% { translate: 0 -10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-brand,
   .hero-copy > *,
   .hero-art,
   .hero-art .phone:first-child,
@@ -1046,8 +1038,7 @@ h1, h2, h3, h4 {
 
 @media (max-width: 640px) {
   .container { width: calc(100% - 32px); }
-  .hero { padding-top: 20px; }
-  .hero-brand { height: 36px; margin-bottom: 16px; }
+  .hero { padding-top: 8px; }
   .hero-copy { padding-bottom: 12px; }
   .hero h1 { font-size: clamp(2.05rem, 9vw, 2.45rem); }
   .hero p.lead { font-size: 1.02rem; margin: 12px 0 20px; }
