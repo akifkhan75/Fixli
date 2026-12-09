@@ -6,7 +6,6 @@ import {
   View,
   StyleSheet,
   Animated,
-  Platform,
   StyleProp,
   ViewStyle,
 } from 'react-native';
@@ -43,10 +42,10 @@ export const TextInput = ({
   useEffect(() => {
     Animated.timing(focusAnim, {
       toValue: isFocused ? 1 : 0,
-      duration: reduceMotion ? 0 : 200,
+      duration: reduceMotion ? 0 : theme.motion.duration.fast,
       useNativeDriver: false,
     }).start();
-  }, [isFocused, reduceMotion]);
+  }, [isFocused, reduceMotion, focusAnim, theme.motion.duration.fast]);
 
   const handleFocus = (e: any) => {
     setIsFocused(true);
@@ -75,7 +74,7 @@ export const TextInput = ({
           {label}
         </Text>
       )}
-      
+
       <Animated.View
         style={[
           styles.inputWrapper,
@@ -83,19 +82,21 @@ export const TextInput = ({
             borderColor,
             backgroundColor,
             borderRadius: theme.borderRadius.lg,
-            borderWidth: 1.5,
+            borderWidth: theme.control.borderWidth,
+            minHeight: theme.control.height,
           },
         ]}
       >
-        {leftIcon && <View style={styles.iconLeft}>{leftIcon}</View>}
-        
+        {leftIcon && <View style={[styles.iconLeft, { paddingLeft: theme.control.iconGap }]}>{leftIcon}</View>}
+
         <RNTextInput
           style={[
             styles.input,
             {
               color: theme.colors.textPrimary,
-              fontSize: theme.fontSize.base,
-              paddingVertical: Platform.OS === 'ios' ? theme.spacing.md : theme.spacing.sm,
+              fontSize: theme.control.fontSize,
+              paddingHorizontal: theme.control.paddingHorizontal,
+              lineHeight: theme.control.fontSize + 4,
             },
             style,
           ]}
@@ -108,8 +109,8 @@ export const TextInput = ({
           accessibilityHint={error ? t('textInput.error', { error }) : props.accessibilityHint}
           {...props}
         />
-        
-        {rightIcon && <View style={styles.iconRight}>{rightIcon}</View>}
+
+        {rightIcon && <View style={[styles.iconRight, { paddingRight: theme.control.iconGap }]}>{rightIcon}</View>}
       </Animated.View>
 
       {error && (
@@ -132,12 +133,10 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingVertical: 0,
+    margin: 0,
+    alignSelf: 'stretch',
   },
-  iconLeft: {
-    paddingLeft: 16,
-  },
-  iconRight: {
-    paddingRight: 16,
-  },
+  iconLeft: {},
+  iconRight: {},
 });

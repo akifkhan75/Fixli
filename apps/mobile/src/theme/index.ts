@@ -220,6 +220,15 @@ export const motion = {
   maxStaggerItems: 8,
 };
 
+/** Shared text-field chrome — phone, password, OTP, and plain inputs use the same box. */
+export const control = {
+  height: 56,
+  borderWidth: 1.5,
+  paddingHorizontal: 16,
+  fontSize: fontSize.base,
+  iconGap: 16,
+};
+
 export type ThemeMode = 'dark' | 'light';
 export type ThemeColors = typeof colors.light;
 
@@ -231,6 +240,7 @@ export const getTheme = (mode: ThemeMode) => ({
   fontWeight,
   shadows,
   motion,
+  control,
   gradients: colors.gradients,
   categoryColors: colors.category,
 });

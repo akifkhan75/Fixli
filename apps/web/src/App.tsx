@@ -145,7 +145,6 @@ function Home() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <img className="hero-brand" src="/brand/logo-light.png" alt="Fixli" width="168" height="56" />
             <div className="seg" role="tablist" aria-label="I am a">
               <button role="tab" aria-selected={who === 'customer'} className={who === 'customer' ? 'on' : ''} onClick={() => setWho('customer')}>I need help</button>
               <button role="tab" aria-selected={who === 'pro'} className={who === 'pro' ? 'on' : ''} onClick={() => setWho('pro')}>I am a professional</button>
