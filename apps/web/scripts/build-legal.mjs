@@ -42,7 +42,7 @@ const page = (title, body, lang) => `<!doctype html>
 <html lang="${lang}" dir="${lang === 'ur' ? 'rtl' : 'ltr'}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} | Fixli</title>
+<title>${esc(title)} | Trova</title>
 <style>
   :root { color-scheme: light dark; }
   body { font: 17px/1.6 -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", sans-serif; max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
@@ -53,7 +53,7 @@ const page = (title, body, lang) => `<!doctype html>
 </style>
 </head>
 <body>
-<nav><a href="/">Fixli</a><a href="${lang === 'ur' ? '/ur' : ''}/privacy.html">${lang === 'ur' ? 'پرائیویسی' : 'Privacy'}</a><a href="${lang === 'ur' ? '/ur' : ''}/terms.html">${lang === 'ur' ? 'شرائط' : 'Terms'}</a><a href="${lang === 'ur' ? '/ur' : ''}/delete-account.html">${lang === 'ur' ? 'اکاؤنٹ حذف کریں' : 'Delete your account'}</a><a href="${lang === 'ur' ? '' : '/ur'}/privacy.html" lang="${lang === 'ur' ? 'en' : 'ur'}">${lang === 'ur' ? 'English' : 'اردو'}</a></nav>
+<nav><a href="/">Trova</a><a href="${lang === 'ur' ? '/ur' : ''}/privacy.html">${lang === 'ur' ? 'پرائیویسی' : 'Privacy'}</a><a href="${lang === 'ur' ? '/ur' : ''}/terms.html">${lang === 'ur' ? 'شرائط' : 'Terms'}</a><a href="${lang === 'ur' ? '/ur' : ''}/delete-account.html">${lang === 'ur' ? 'اکاؤنٹ حذف کریں' : 'Delete your account'}</a><a href="${lang === 'ur' ? '' : '/ur'}/privacy.html" lang="${lang === 'ur' ? 'en' : 'ur'}">${lang === 'ur' ? 'English' : 'اردو'}</a></nav>
 ${body}
 </body></html>`;
 

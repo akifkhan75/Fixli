@@ -45,7 +45,7 @@ export interface OutboxHandler<P = any> {
 
 type Event = { type: 'changed' } | { type: 'sent'; item: OutboxItem; result: unknown };
 
-const KEY = '@fixli_outbox';
+const KEY = '@trova_outbox';
 const BASE_DELAY = 2_000;
 const MAX_DELAY = 60_000;
 

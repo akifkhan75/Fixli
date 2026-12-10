@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { sanitizeEvent, type AnalyticsEventName, type AnalyticsProps } from '@fixli/shared';
+import { sanitizeEvent, type AnalyticsEventName, type AnalyticsProps } from '@trova/shared';
 
 /**
  * Anonymous product analytics (doc 16, doc 27 F7.2).
  *  - Only events on the shared allow-list are sent, with only their listed properties
  *    (`sanitizeEvent`), so no phone, address, location or message text can leave the phone.
  *  - Identified by a random id made on this phone, never the account, so events can't be tied to a person.
- *  - Off until the person agrees (Language & appearance > Help improve Fixli), and off in tests.
+ *  - Off until the person agrees (Language & appearance > Help improve Trova), and off in tests.
  *  - Nothing is sent until a provider is configured (D-F7): set EXPO_PUBLIC_ANALYTICS_HOST and
  *    EXPO_PUBLIC_ANALYTICS_KEY (PostHog-compatible capture API, e.g. https://eu.i.posthog.com).
  */
@@ -26,8 +26,8 @@ export class HttpProvider implements AnalyticsProvider {
   }
 }
 
-const CONSENT_KEY = '@fixli_analytics_consent';
-const ID_KEY = '@fixli_analytics_id';
+const CONSENT_KEY = '@trova_analytics_consent';
+const ID_KEY = '@trova_analytics_id';
 const newId = () => `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
 
 export class Analytics {

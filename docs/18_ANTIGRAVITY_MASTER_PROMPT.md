@@ -1,6 +1,6 @@
-# Fixli — Master Antigravity / Gemini Implementation Prompt
+# Trova — Master Antigravity / Gemini Implementation Prompt
 
-You are the lead product engineer and software architect for Fixli.
+You are the lead product engineer and software architect for Trova.
 
 Build a production-grade global local-services marketplace from the attached product documentation.
 

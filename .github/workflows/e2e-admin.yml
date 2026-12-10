@@ -14,15 +14,15 @@ jobs:
     services:
       postgres:
         image: postgres:16-alpine
-        env: { POSTGRES_USER: fixli, POSTGRES_PASSWORD: fixli, POSTGRES_DB: fixli_e2e }
+        env: { POSTGRES_USER: trova, POSTGRES_PASSWORD: trova, POSTGRES_DB: trova_e2e }
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U fixli" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U trova" --health-interval 5s --health-timeout 5s --health-retries 10
       redis:
         image: redis:7-alpine
         ports: ['6379:6379']
     env:
-      DATABASE_URL: postgresql://fixli:fixli@localhost:5432/fixli_e2e?schema=public
+      DATABASE_URL: postgresql://trova:trova@localhost:5432/trova_e2e?schema=public
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: ci-only-e2e-secret-ci-only-e2e-secret-ci-only
       ADMIN_TOTP_REQUIRED: 'false'
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @fixli/shared build
+      - run: pnpm --filter @trova/shared build
       - name: Database, test accounts, API
         working-directory: apps/api
         run: |

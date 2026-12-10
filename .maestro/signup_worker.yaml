@@ -1,6 +1,6 @@
 # A new professional creates an account and is taken to the profile checklist (documents come next,
 # and a person approves them in the admin portal: that part is checked in apps/admin/e2e).
-appId: com.fixli.app
+appId: com.trova.app
 env:
   API: http://10.0.2.2:3002/api
 ---

@@ -1,5 +1,5 @@
 # A new customer creates an account and lands on the home screen. A different number every run.
-appId: com.fixli.app
+appId: com.trova.app
 env:
   API: http://10.0.2.2:3002/api
 ---
@@ -10,7 +10,7 @@ env:
     visible: "Welcome back"
     timeout: 20000
 - tapOn: "Create account"
-- assertVisible: "How will you use Fixli?"
+- assertVisible: "How will you use Trova?"
 - tapOn: "I need work done.*"
 - assertVisible: "Your details"
 - tapOn:

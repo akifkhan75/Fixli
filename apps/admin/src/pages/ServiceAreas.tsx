@@ -67,7 +67,7 @@ export default function ServiceAreas() {
       <div className="card glass-panel">
         <table className="data-table">
           <thead><tr><th>Area</th><th>City</th><th>Radius</th><th>Services</th><th>Active</th><th /></tr></thead>
-          <tbody>{!areas.data.length ? <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32 }}>No areas: Fixli is open everywhere.</td></tr> : areas.data.map((a) => (
+          <tbody>{!areas.data.length ? <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32 }}>No areas: Trova is open everywhere.</td></tr> : areas.data.map((a) => (
             <tr key={a.id}><td>{a.name}<div className="text-muted">{a.countryCode}</div></td><td>{a.city}</td><td>{a.radiusKm} km</td><td>{a.categoryIds.length || 'all'}</td><td>{a.isActive ? 'Yes' : 'No'}</td>
               <td>{can('config.edit') ? <button className="btn btn-sm btn-ghost" onClick={() => setEditing(a)}>Edit</button> : null}</td></tr>
           ))}</tbody>

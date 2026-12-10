@@ -1,6 +1,6 @@
 // ============================================================
 // Every safety sentence in the app, in one file for legal review (doc 24 Phase 10, legal L10).
-// Rules: never say Fixli called the police or emergency services; no medical advice beyond basic
+// Rules: never say Trova called the police or emergency services; no medical advice beyond basic
 // "get to safety" steps; numbers come from the country configuration, never typed here.
 // Urdu and Arabic are machine-drafted and MUST be reviewed by native speakers and counsel before
 // release (O13, L10). The same rules are checked in every language (src/__tests__/safety.test.ts).

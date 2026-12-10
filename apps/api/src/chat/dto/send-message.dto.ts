@@ -3,7 +3,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
  * What a person may send. Deliberately no `isSystem`, sender or receiver: those come from the
- * server (unknown fields are rejected), so nobody can post a fake "Fixli" message.
+ * server (unknown fields are rejected), so nobody can post a fake "Trova" message.
  */
 export class SendMessageDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(4000)

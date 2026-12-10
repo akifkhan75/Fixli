@@ -4,10 +4,10 @@ import { getLocales } from 'expo-localization';
 import {
   ALL_COUNTRY_CODES, COUNTRIES, DEFAULT_COUNTRY, isCountryCode,
   type CountryCode, type CountryConfig, type CountryListItem,
-} from '@fixli/shared';
+} from '@trova/shared';
 import * as api from '../services/api';
 
-const STORAGE_KEY = '@fixli/country';
+const STORAGE_KEY = '@trova/country';
 
 // Used until (or if) the server list can't be fetched. Only the launch country is open.
 const BUNDLED: CountryListItem[] = ALL_COUNTRY_CODES.map((c) => ({ ...COUNTRIES[c], enabled: c === DEFAULT_COUNTRY }));

@@ -2,7 +2,7 @@
  * Accounts for the end-to-end flows (Maestro on a phone emulator, Playwright on the admin portal).
  * Safe to run again: it resets what the flows leave behind. NEVER run this against production.
  *
- *   pnpm --filter @fixli/api db:seed:catalog && pnpm --filter @fixli/api seed:e2e
+ *   pnpm --filter @trova/api db:seed:catalog && pnpm --filter @trova/api seed:e2e
  *
  * Start the API with ADMIN_TOTP_REQUIRED=false for the admin sign-in used by Playwright.
  */
@@ -15,7 +15,7 @@ export const E2E = {
   worker: { phone: '+923009990002', national: '3009990002', name: 'Maestro Worker' },
   worker2: { phone: '+923009990003', national: '3009990003', name: 'Maestro Worker Two' },
   pending: { phone: '+923009990004', national: '3009990004', name: 'Pending Pro Pending' },
-  admin: { email: 'maestro-admin@fixli.test', name: 'E2E Admin' },
+  admin: { email: 'maestro-admin@trova.test', name: 'E2E Admin' },
 };
 
 async function main() {
@@ -23,7 +23,7 @@ async function main() {
   const prisma = new PrismaClient();
   try {
     const plumbing = await prisma.serviceCategory.findUnique({ where: { name: 'PLUMBING' } });
-    if (!plumbing) throw new Error('Run the catalogue seed first: pnpm --filter @fixli/api db:seed:catalog');
+    if (!plumbing) throw new Error('Run the catalogue seed first: pnpm --filter @trova/api db:seed:catalog');
     const password = await bcrypt.hash(E2E.password, 10);
 
     const user = async (a: { phone: string; name: string }, type: 'customer' | 'worker') =>

@@ -59,7 +59,7 @@ function Stores({ dark }: { dark?: boolean }) {
 }
 
 const Logo = ({ dark }: { dark?: boolean }) => (
-  <a href="#/" className="logo" aria-label="Fixli home"><img src={dark ? '/brand/logo-dark.png' : '/brand/logo-light.png'} alt="Fixli" width="94" height="34" /></a>
+  <a href="#/" className="logo" aria-label="Trova home"><img src={dark ? '/brand/logo-dark.png' : '/brand/logo-light.png'} alt="Trova" width="94" height="34" /></a>
 )
 
 function Header({ route }: { route: string }) {
@@ -73,7 +73,7 @@ function Header({ route }: { route: string }) {
         <div className={`nav-links ${open ? 'open' : ''}`}>
           {PAGES.map((p) => <a key={p.path} href={`#${p.path}`} className={`nav-link ${route === p.path ? 'active' : ''}`} onClick={() => setOpen(false)}>{p.label}</a>)}
         </div>
-        <div className="nav-cta"><a className="btn btn-accent btn-sm" href="#/professionals">Earn with Fixli</a></div>
+        <div className="nav-cta"><a className="btn btn-accent btn-sm" href="#/professionals">Earn with Trova</a></div>
         <button className="nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={26} /> : <Menu size={26} />}</button>
       </div>
     </nav>
@@ -84,18 +84,18 @@ function Footer() {
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
-        <div><Logo dark /><p>Get skilled help. Done right. Repairs, installation and building work in Pakistan.</p></div>
+        <div><Logo dark /><p>Find the right pro. Repairs, installation and building work in Pakistan.</p></div>
         <div><h4>Explore</h4>{PAGES.map((p) => <a key={p.path} href={`#${p.path}`}>{p.label}</a>)}<a href="#/pricing">Prices and payments</a></div>
         <div><h4>Company</h4><a href="#/contact">Contact</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/delete-account.html">Delete your account</a><a href="/ur/privacy.html" lang="ur">اردو</a></div>
         <div><h4>Get the app</h4><Stores dark /></div>
       </div>
-      <p className="container footer-note">&copy; Fixli. Fixli connects you with skilled professionals. It is not an emergency service: in danger, call your local emergency number first.</p>
+      <p className="container footer-note">&copy; Trova. Trova connects you with skilled professionals. It is not an emergency service: in danger, call your local emergency number first.</p>
     </footer>
   )
 }
 
 function PageHead({ title, lead, image, imageAlt }: { title: string; lead: string; image?: string; imageAlt?: string }) {
-  useEffect(() => { document.title = `${title} | Fixli` }, [title])
+  useEffect(() => { document.title = `${title} | Trova` }, [title])
   if (!image) {
     return <header className="pagehead"><div className="container"><h1>{title}</h1><p>{lead}</p></div></header>
   }
@@ -139,7 +139,7 @@ const HOW_SCREEN = { request: <RequestJob />, offers: <Offers />, tracking: <Tra
 
 function Home() {
   const [who, setWho] = useState<'customer' | 'pro'>('customer')
-  useEffect(() => { document.title = 'Fixli | Get skilled help. Done right.' }, [])
+  useEffect(() => { document.title = 'Trova | Find the right pro' }, [])
   return (
     <>
       <section className="hero">
@@ -151,7 +151,7 @@ function Home() {
             </div>
             {who === 'customer' ? (
               <>
-                <h1>Get skilled help. <em>Done right.</em></h1>
+                <h1>Find the right <em>pro.</em></h1>
                 <p className="lead">Say what you need, see prices from nearby professionals, then choose. From a leaking tap to wiring a new house.</p>
               </>
             ) : (
@@ -164,7 +164,7 @@ function Home() {
             <div className="trust"><span><CheckCircle2 size={17} /> ID-checked professionals</span><span><CheckCircle2 size={17} /> Prices before you agree</span><span><CheckCircle2 size={17} /> SOS for emergencies</span></div>
           </div>
           <div className="hero-art" aria-hidden={false}>
-            {who === 'customer' ? <><Phone label="Fixli app: choose a service"><CustomerHome /></Phone><Phone label="Fixli app: compare prices"><Offers /></Phone></> : <><Phone label="Fixli app: earnings"><Earnings /></Phone><Phone label="Fixli app: a new request"><WorkerToday /></Phone></>}
+            {who === 'customer' ? <><Phone label="Trova app: choose a service"><CustomerHome /></Phone><Phone label="Trova app: compare prices"><Offers /></Phone></> : <><Phone label="Trova app: earnings"><Earnings /></Phone><Phone label="Trova app: a new request"><WorkerToday /></Phone></>}
           </div>
         </div>
       </section>
@@ -187,19 +187,19 @@ function Home() {
       </Band>
 
       <Band tone="white">
-        <Split copy={<><Heading kicker="Compare" title="See the price before you decide" sub="Professionals near you send their price and how soon they can come. You see their rating, reviews and number of jobs, then pick who you like." /><Ticks items={['Prices from several professionals', 'Ratings from people who really booked them', 'Nothing charged until you choose']} /></>} art={<Phone label="Fixli app: compare prices from professionals"><Offers /></Phone>} />
+        <Split copy={<><Heading kicker="Compare" title="See the price before you decide" sub="Professionals near you send their price and how soon they can come. You see their rating, reviews and number of jobs, then pick who you like." /><Ticks items={['Prices from several professionals', 'Ratings from people who really booked them', 'Nothing charged until you choose']} /></>} art={<Phone label="Trova app: compare prices from professionals"><Offers /></Phone>} />
       </Band>
 
       <Band>
-        <Split flip copy={<><Heading kicker="Follow" title="Know when they arrive" sub="See the professional on the way, chat in the app and share a photo if it helps. Chat, photos and the timeline stay in the app, so there is always a record." /><Ticks items={['Live status from agreed to finished', 'Chat and calls inside the app', 'A record if anything goes wrong']} /></>} art={<Phone label="Fixli app: job tracking"><Tracking /></Phone>} />
+        <Split flip copy={<><Heading kicker="Follow" title="Know when they arrive" sub="See the professional on the way, chat in the app and share a photo if it helps. Chat, photos and the timeline stay in the app, so there is always a record." /><Ticks items={['Live status from agreed to finished', 'Chat and calls inside the app', 'A record if anything goes wrong']} /></>} art={<Phone label="Trova app: job tracking"><Tracking /></Phone>} />
       </Band>
 
       <Band tone="white">
-        <Split copy={<><Heading kicker="Projects" title="Big jobs, paid stage by stage" sub="Post a renovation or build, compare quotes from professionals and companies, then pay one stage at a time as each is approved." /><Ticks items={['Stages and amounts agreed before work starts', 'Photos for every stage', 'Approve, or ask for changes. Auto-approved after 7 days']} /><div className="actions" style={{ marginTop: 28 }}><a className="btn btn-primary" href="#/projects">How projects work</a></div></>} art={<Phone label="Fixli app: project stages"><ProjectStages /></Phone>} />
+        <Split copy={<><Heading kicker="Projects" title="Big jobs, paid stage by stage" sub="Post a renovation or build, compare quotes from professionals and companies, then pay one stage at a time as each is approved." /><Ticks items={['Stages and amounts agreed before work starts', 'Photos for every stage', 'Approve, or ask for changes. Auto-approved after 7 days']} /><div className="actions" style={{ marginTop: 28 }}><a className="btn btn-primary" href="#/projects">How projects work</a></div></>} art={<Phone label="Trova app: project stages"><ProjectStages /></Phone>} />
       </Band>
 
       <Band tone="dark">
-        <Split flip copy={<><Heading kicker="For professionals" title="The best way to find your next job" sub="Go online, get requests near you, send your own price. Keep your own schedule and see your earnings at a glance." /><Ticks items={['You set the price, the customer sees it first', 'Verified badge once your documents are approved', 'Commission shown before you accept a job']} /><div className="actions" style={{ marginTop: 28 }}><a className="btn btn-light" href="#/professionals">Start earning</a></div></>} art={<div className="hero-art" style={{ height: 600, width: 440 }}><Phone label="Fixli app: a new request"><WorkerToday /></Phone><Phone label="Fixli app: earnings"><Earnings /></Phone></div>} />
+        <Split flip copy={<><Heading kicker="For professionals" title="The best way to find your next job" sub="Go online, get requests near you, send your own price. Keep your own schedule and see your earnings at a glance." /><Ticks items={['You set the price, the customer sees it first', 'Verified badge once your documents are approved', 'Commission shown before you accept a job']} /><div className="actions" style={{ marginTop: 28 }}><a className="btn btn-light" href="#/professionals">Start earning</a></div></>} art={<div className="hero-art" style={{ height: 600, width: 440 }}><Phone label="Trova app: a new request"><WorkerToday /></Phone><Phone label="Trova app: earnings"><Earnings /></Phone></div>} />
       </Band>
 
       <Band tone="white">
@@ -209,11 +209,11 @@ function Home() {
           <Card icon={<Star size={22} />} title="Real reviews only">Only people who actually booked a professional can review them.</Card>
           <Card icon={<Siren size={22} />} title="SOS in one tap">Local emergency numbers, and for urgent home problems the nearest professional is alerted first.</Card>
         </div></Reveal>
-        <Reveal><div className="split" style={{ marginTop: 72 }}><div className="art"><Phone label="Fixli app: SOS"><Sos /></Phone></div><div className="copy"><Heading kicker="Emergencies" title="Help when it cannot wait" sub="For a gas or water leak, one tap alerts the nearest qualified professional first. Always call emergency services yourself if anyone is in danger." /><div className="actions" style={{ marginTop: 28 }}><a className="btn btn-ghost" href="#/safety">All about safety</a></div></div></div></Reveal>
+        <Reveal><div className="split" style={{ marginTop: 72 }}><div className="art"><Phone label="Trova app: SOS"><Sos /></Phone></div><div className="copy"><Heading kicker="Emergencies" title="Help when it cannot wait" sub="For a gas or water leak, one tap alerts the nearest qualified professional first. Always call emergency services yourself if anyone is in danger." /><div className="actions" style={{ marginTop: 28 }}><a className="btn btn-ghost" href="#/safety">All about safety</a></div></div></div></Reveal>
         <Illustration />
       </Band>
 
-      <Cta title="Get skilled help. Done right." />
+      <Cta title="Find the right pro." />
     </>
   )
 }
@@ -232,7 +232,7 @@ function Services() {
         <Reveal>
           <div className="scene-pair">
             <Scene src="/scenes/services.jpg" alt="Professional electrical work in a home" caption="Trades you actually need at the door: electrical, plumbing, AC, gas, cleaning, construction and more." />
-            <div className="screen-rail"><Phone label="Fixli app: choose a service"><CustomerHome /></Phone></div>
+            <div className="screen-rail"><Phone label="Trova app: choose a service"><CustomerHome /></Phone></div>
           </div>
         </Reveal>
         <Reveal>
@@ -275,7 +275,7 @@ function Services() {
             <Ticks items={['Nothing charged until you agree', 'Chat stays in the app as a record', 'For renovations and builds, use Projects']} />
             <div className="actions" style={{ marginTop: 28 }}><a className="btn btn-primary" href="#/how-it-works">See how a booking works</a></div>
           </>}
-          art={<Phone label="Fixli app: compare prices"><Offers /></Phone>}
+          art={<Phone label="Trova app: compare prices"><Offers /></Phone>}
         />
         <Illustration />
       </Band>
@@ -296,8 +296,8 @@ function HowItWorks() {
       <Band tone="white">
         <Reveal>
           <div className="scene-pair">
-            <Scene src="/scenes/how-it-works.jpg" alt="Booking Fixli while a professional arrives" caption="Say what you need, compare prices nearby, then follow the job in the app until it is done and paid." />
-            <div className="screen-rail"><Phone label="Fixli app: new request"><RequestJob /></Phone></div>
+            <Scene src="/scenes/how-it-works.jpg" alt="Booking Trova while a professional arrives" caption="Say what you need, compare prices nearby, then follow the job in the app until it is done and paid." />
+            <div className="screen-rail"><Phone label="Trova app: new request"><RequestJob /></Phone></div>
           </div>
         </Reveal>
       </Band>
@@ -311,7 +311,7 @@ function HowItWorks() {
             <Split
               flip={i % 2 === 1}
               copy={<><Heading kicker={`Step ${i + 1}`} title={step.title} sub={step.text} /></>}
-              art={<Phone label={`Fixli app: ${step.title}`}>{HOW_SCREEN[step.screen]}</Phone>}
+              art={<Phone label={`Trova app: ${step.title}`}>{HOW_SCREEN[step.screen]}</Phone>}
             />
           </div>
         ))}
@@ -344,7 +344,7 @@ function Projects() {
         <Reveal>
           <div className="scene-pair">
             <Scene src="/scenes/projects.jpg" alt="Kitchen renovation stages underway" caption="Grey structure, tiling, electrical and finishing — each stage has photos, an amount and your approval." />
-            <div className="screen-rail"><Phone label="Fixli app: project stages"><ProjectStages /></Phone></div>
+            <div className="screen-rail"><Phone label="Trova app: project stages"><ProjectStages /></Phone></div>
           </div>
         </Reveal>
       </Band>
@@ -358,7 +358,7 @@ function Projects() {
             <Heading kicker="Quotes" title="Compare more than a single number" sub="Each quote shows the total, the stages proposed and how long the work should take. Invite people you already trust, or wait for nearby companies and professionals to respond." />
             <Ticks items={['Stages and amounts written before work starts', 'Chat before you award', 'Companies and solo professionals can quote']} />
           </>}
-          art={<Phone label="Fixli app: project quotes"><ProjectQuotes /></Phone>}
+          art={<Phone label="Trova app: project quotes"><ProjectQuotes /></Phone>}
         />
         <div style={{ marginTop: 64 }}>
           <Split
@@ -367,7 +367,7 @@ function Projects() {
               <Heading kicker="Approvals" title="See the work before you pay for it" sub="When a stage is done, the professional uploads photos. You approve or ask for changes. If you do not respond in seven days, the stage is approved automatically so the job does not stall." />
               <Ticks items={['Photo proof on every stage', 'Ask for changes in the app', 'Pay after approval — or held card release where enabled']} />
             </>}
-            art={<Phone label="Fixli app: approve a stage"><ProjectStages /></Phone>}
+            art={<Phone label="Trova app: approve a stage"><ProjectStages /></Phone>}
           />
         </div>
         <Illustration />
@@ -397,10 +397,10 @@ function Professionals() {
       <Band tone="dark">
         <Split
           copy={<>
-            <Heading kicker="Why Fixli" title="More work, on your terms" sub="Go online when you want jobs, offline when you do not. Customers see your price first — you are not undercut in silence." />
+            <Heading kicker="Why Trova" title="More work, on your terms" sub="Go online when you want jobs, offline when you do not. Customers see your price first — you are not undercut in silence." />
             <Ticks items={['Requests for your services and area only', 'Commission shown before you accept', 'Verified badge after documents are approved', 'Quote on projects with stage payments']} />
           </>}
-          art={<div className="duo-phones"><Phone label="Fixli app: a new request"><WorkerToday /></Phone><Phone label="Fixli app: earnings"><Earnings /></Phone></div>}
+          art={<div className="duo-phones"><Phone label="Trova app: a new request"><WorkerToday /></Phone><Phone label="Trova app: earnings"><Earnings /></Phone></div>}
         />
         <Illustration />
       </Band>
@@ -408,7 +408,7 @@ function Professionals() {
         <Reveal>
           <div className="scene-pair">
             <Scene src="/scenes/professionals.jpg" alt="Tradesperson reviewing nearby job requests" caption="Stay in your area, send prices on jobs that fit your skills, and track what you keep after commission." />
-            <div className="screen-rail"><Phone label="Fixli app: verification"><VerifyDocs /></Phone></div>
+            <div className="screen-rail"><Phone label="Trova app: verification"><VerifyDocs /></Phone></div>
           </div>
         </Reveal>
       </Band>
@@ -431,12 +431,12 @@ function Professionals() {
             <Heading kicker="Documents" title="Get checked once" sub="Upload your ID and a selfie in the app. Some services also need a licence or insurance. When they expire, we ask again so your verified badge stays meaningful." />
             <Ticks items={['Clear status for each document', 'Companies and small teams can quote on projects', 'Earnings view shows cash jobs and commission']} />
           </>}
-          art={<div className="duo-phones"><Phone label="Fixli app: documents"><VerifyDocs /></Phone><Phone label="Fixli app: earnings"><Earnings /></Phone></div>}
+          art={<div className="duo-phones"><Phone label="Trova app: documents"><VerifyDocs /></Phone><Phone label="Trova app: earnings"><Earnings /></Phone></div>}
         />
-        <p className="note">Fixli charges a small commission on each completed job. You see it in the app before you accept.</p>
+        <p className="note">Trova charges a small commission on each completed job. You see it in the app before you accept.</p>
         <Illustration />
       </Band>
-      <Cta title="Start earning with Fixli" text="Get checked once, then take jobs on your own schedule." />
+      <Cta title="Start earning with Trova" text="Get checked once, then take jobs on your own schedule." />
     </>
   )
 }
@@ -447,7 +447,7 @@ function Safety() {
     <>
       <PageHead
         title="Safety and trust"
-        lead="Letting someone into your home takes trust. Fixli checks professionals, keeps a record of every job, and puts SOS within one tap."
+        lead="Letting someone into your home takes trust. Trova checks professionals, keeps a record of every job, and puts SOS within one tap."
         image="/scenes/safety.jpg"
         imageAlt="Keys and phone ready for a trusted home visit"
       />
@@ -455,7 +455,7 @@ function Safety() {
         <Reveal>
           <div className="scene-pair">
             <Scene src="/scenes/safety.jpg" alt="Home keys and safety essentials" caption="ID checks, real reviews, in-app chat records and SOS — so help at your door is never a blank cheque." />
-            <div className="screen-rail"><Phone label="Fixli app: SOS"><Sos /></Phone></div>
+            <div className="screen-rail"><Phone label="Trova app: SOS"><Sos /></Phone></div>
           </div>
         </Reveal>
       </Band>
@@ -473,9 +473,9 @@ function Safety() {
           copy={<>
             <Heading kicker="Emergencies" title="Help when it cannot wait" sub="The SOS button shows local emergency numbers. For urgent home problems such as a gas or water leak, it also alerts the nearest qualified professional first." />
             <Ticks items={['Police, ambulance and fire numbers on screen', 'Nearest pro alert for urgent home faults', 'Always call emergency services yourself if anyone is in danger']} />
-            <p className="note" style={{ marginTop: 20 }}>Fixli is not an emergency service.</p>
+            <p className="note" style={{ marginTop: 20 }}>Trova is not an emergency service.</p>
           </>}
-          art={<Phone label="Fixli app: SOS"><Sos /></Phone>}
+          art={<Phone label="Trova app: SOS"><Sos /></Phone>}
         />
         <div style={{ marginTop: 64 }}>
           <Split
@@ -485,7 +485,7 @@ function Safety() {
               <Ticks items={['Report from the job or profile', 'Accounts can be suspended', 'Decisions are audited']} />
               <p className="note" style={{ marginTop: 20 }}>Your data: we collect only what the app needs and you can delete your account in the app. Read the <a href="/privacy.html">Privacy Policy</a>.</p>
             </>}
-            art={<Phone label="Fixli app: verification status"><VerifyDocs /></Phone>}
+            art={<Phone label="Trova app: verification status"><VerifyDocs /></Phone>}
           />
         </div>
         <Illustration />
@@ -503,7 +503,7 @@ function Pricing() {
         <Card icon={<Banknote size={22} />} title="Asking is free">Ask for prices and compare them at no cost. Nothing is charged until you agree.</Card>
         <Card icon={<Wrench size={22} />} title="Repairs: pay in cash">Pay the agreed price to the professional and confirm it in the app. There are no card payments for repairs.</Card>
         <Card icon={<Layers size={22} />} title="Projects: stage by stage">Pay each stage directly after you approve it, or, where card payments are on, by card before the stage starts, released to the professional when you approve it.</Card>
-        <Card icon={<Wallet size={22} />} title="Fees">Professionals set their own prices. Fixli charges the professional a small commission on completed jobs, shown to them before they accept.</Card>
+        <Card icon={<Wallet size={22} />} title="Fees">Professionals set their own prices. Trova charges the professional a small commission on completed jobs, shown to them before they accept.</Card>
       </div>
         <p className="note">Prices depend on the work and the professional, so this site does not quote them. You always see the price in the app first.</p></Band>
       <Cta title="See prices near you" />
@@ -535,7 +535,7 @@ function Contact() {
       <PageHead title="Contact" lead="We are here to help." />
       <Band tone="white"><div className="cards3" style={{ marginTop: 0 }}>
         <Card icon={<MessageSquare size={22} />} title="Help with a job">Open the job in the app and use Help. We can see the chat and timeline, which is the fastest way to sort a problem out.</Card>
-        <Card icon={<ShieldCheck size={22} />} title="Privacy and your data">Write to <a href="mailto:privacy@fixli.pk">privacy@fixli.pk</a> for access, correction or deletion, including if you cannot open the app.</Card>
+        <Card icon={<ShieldCheck size={22} />} title="Privacy and your data">Write to <a href="mailto:privacy@trova.pk">privacy@trova.pk</a> for access, correction or deletion, including if you cannot open the app.</Card>
         <Card icon={<Camera size={22} />} title="Legal">Read the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>, or see how to <a href="/delete-account.html">delete your account</a>.</Card>
       </div></Band>
     </>

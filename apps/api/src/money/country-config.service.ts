@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { COUNTRIES, isCountryCode, type CommissionRule } from '@fixli/shared';
+import { COUNTRIES, isCountryCode, type CommissionRule } from '@trova/shared';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 

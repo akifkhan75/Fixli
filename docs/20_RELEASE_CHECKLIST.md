@@ -1,4 +1,4 @@
-# Fixli — Production Release Checklist
+# Trova — Production Release Checklist
 
 > Status key: `[x]` verified (evidence given), `[~]` partly done or verified only in tests, `[n/a]` not applicable to the cash-only launch, `[ ]` not done. Last reviewed 2026-11-18 (doc 27 R7). Nothing here has been verified on a physical device or against production. Projects, code sign-in, SMS and card payments (2026-11-27) and the owner actions they need are in [doc 30](30_PROJECTS_AND_GO_LIVE.md).
 

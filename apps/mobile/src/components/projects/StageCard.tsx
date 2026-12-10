@@ -136,7 +136,7 @@ export function StageCard({ project, stage, current, onChanged, index }: {
             <TextInput label={t('stage.whatWrong')} value={text} onChangeText={setText} maxLength={120} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}><Button title={t('authSignup.back')} variant="secondary" onPress={() => setForm(null)} /></View>
-              <View style={{ flex: 1 }}><Button title={t('cashConfirmCard.tellFixli')} variant="danger" loading={busy} disabled={busy || text.trim().length < 3} onPress={() => run(() => api.disputeStage(stage.id, text.trim()))} /></View>
+              <View style={{ flex: 1 }}><Button title={t('cashConfirmCard.tellTrova')} variant="danger" loading={busy} disabled={busy || text.trim().length < 3} onPress={() => run(() => api.disputeStage(stage.id, text.trim()))} /></View>
             </View>
           </View>
         ) : <Button title={t('stage.problem')} variant="ghost" onPress={() => { setForm('problem'); setText(''); }} style={{ marginTop: 6 }} />) : null}

@@ -41,7 +41,7 @@ export function CashConfirmCard({ payment, locale, onDone }: { payment: api.Paym
           <TextInput label={t('cashConfirmCard.whatsWrong')} value={reason} onChangeText={setReason} placeholder={t('cashConfirmCard.eGIPaid')} maxLength={500} />
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1 }}><Button title={t('authSignup.back')} variant="secondary" disabled={busy} onPress={() => setDisputing(false)} /></View>
-            <View style={{ flex: 1 }}><Button title={t('cashConfirmCard.tellFixli')} variant="danger" loading={busy} disabled={busy || reason.trim().length < 3} onPress={act(() => api.disputePayment(payment.id, reason.trim(), parseMajorToMinor(paid, payment.currency) ?? undefined))} /></View>
+            <View style={{ flex: 1 }}><Button title={t('cashConfirmCard.tellTrova')} variant="danger" loading={busy} disabled={busy || reason.trim().length < 3} onPress={act(() => api.disputePayment(payment.id, reason.trim(), parseMajorToMinor(paid, payment.currency) ?? undefined))} /></View>
           </View>
         </>
       )}

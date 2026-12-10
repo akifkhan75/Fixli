@@ -1,4 +1,4 @@
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
@@ -6,10 +6,10 @@ import { CashLimits, CountryConfigService } from './country-config.service';
 import { NotificationService } from '../notifications/notifications.service';
 
 /**
- * Always "change in what the professional owes": + they owe more, − less (or Fixli owes them).
+ * Always "change in what the professional owes": + they owe more, − less (or Trova owes them).
  *  ESCROW_CREDIT (−)    money held for a project stage, now theirs
- *  TAX (+)              tax on Fixli's fee
- *  PAYOUT (+)           Fixli paid them what it owed
+ *  TAX (+)              tax on Trova's fee
+ *  PAYOUT (+)           Trova paid them what it owed
  *  PAYOUT_REVERSAL (−)  that payment failed
  *  REFUND (+)           released money sent back to the customer
  *  CHARGEBACK (+)       released money the customer's bank took back, charged to them

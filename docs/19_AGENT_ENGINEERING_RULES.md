@@ -1,4 +1,4 @@
-# Fixli — AI Agent Engineering Rules
+# Trova — AI Agent Engineering Rules
 
 ## Never
 - hardcode secrets

@@ -1,4 +1,4 @@
-import { isCountryCode } from '@fixli/shared';
+import { isCountryCode } from '@trova/shared';
 
 // Validates environment variables once at boot. Missing or weak critical config
 // fails fast instead of silently running with fake defaults (doc 21 §20.2).

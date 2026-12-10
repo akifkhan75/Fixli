@@ -1,6 +1,6 @@
 import { BlocksService } from '../blocks/blocks.service';
 import { MarketplaceService } from '../marketplace/marketplace.service';
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';

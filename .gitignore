@@ -64,3 +64,7 @@ venv/
 .env*
 !.env.example
 !**/.env.example
+
+# Local brand asset scratch
+.brand-build/
+.pnpm-store/

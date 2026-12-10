@@ -30,7 +30,7 @@ export const CATEGORIES: Category[] = [
   { name: 'Automotive', icon: Car, group: 'Everyday help', examples: 'Mechanic visit, battery, tyres and punctures', detail: 'A mechanic at your place for battery, puncture or a no-start. Share the make, model and location.' },
   { name: 'Movers', icon: Truck, group: 'Everyday help', examples: 'House and office shifting, labour and loading', detail: 'House or office moves with labour and loading. List floors, lift access and packing needs.' },
   { name: 'Gardening', icon: Leaf, group: 'Everyday help', examples: 'Lawn mowing, tree and hedge cutting, planting', detail: 'Lawn care, hedges, trees and planting. Approximate garden size helps prices stay accurate.' },
-  { name: 'Healthcare at home', icon: HeartPulse, group: 'Specialist', examples: 'Attendant and elderly care, physiotherapy', detail: 'Attendant care and physiotherapy visits. Fixli is not an emergency medical service.' },
+  { name: 'Healthcare at home', icon: HeartPulse, group: 'Specialist', examples: 'Attendant and elderly care, physiotherapy', detail: 'Attendant care and physiotherapy visits. Trova is not an emergency medical service.' },
   { name: 'General handyman', icon: Home, group: 'Everyday help', examples: 'Small repairs, furniture assembly', detail: 'Odd jobs and furniture assembly when you are not sure which trade to pick.' },
   { name: 'Photo or voice, not forms', icon: Camera, group: 'Everyday help', examples: 'Describe the problem by photo, voice note or text', detail: 'Not sure of the category? Describe it with a photo, voice note or a few words and the app suggests the right service.' },
 ]
@@ -65,7 +65,7 @@ export const PROJECT_STEPS = [
   { title: 'Collect quotes', text: 'Professionals and companies send a total, the stages they propose, and how long it takes. Chat before you decide.' },
   { title: 'Award with a written scope', text: 'Stages, amounts and what is included are locked in the app before anyone starts.' },
   { title: 'Approve each stage', text: 'When a stage is done they upload photos. You approve or ask for changes. No reply in seven days and it is approved automatically.' },
-  { title: 'Pay for progress', text: 'Pay each stage directly after you approve it, or, where card payments are on, by card before the stage starts — Fixli holds it and releases it when you approve.' },
+  { title: 'Pay for progress', text: 'Pay each stage directly after you approve it, or, where card payments are on, by card before the stage starts — Trova holds it and releases it when you approve.' },
 ]
 
 export const PRO_STEPS = [
@@ -85,10 +85,10 @@ export const SAFETY_LAYERS = [
 ]
 
 export const FAQ: { q: string; a: string }[] = [
-  { q: 'Is Fixli available yet?', a: 'The app is coming soon to the App Store and Google Play. This site will link to both as soon as they are live.' },
+  { q: 'Is Trova available yet?', a: 'The app is coming soon to the App Store and Google Play. This site will link to both as soon as they are live.' },
   { q: 'How much does it cost to use?', a: 'Asking for prices is free and nothing is charged until you agree on one. Each professional sets their own price, and you see it in the app before you decide.' },
-  { q: 'How do I pay for a repair?', a: 'For a repair or visit, you pay the agreed price to the professional, in cash, and confirm it in the app. Fixli does not take card payments for repairs.' },
-  { q: 'How are bigger projects paid?', a: 'Larger work is split into stages. You pay stage by stage: directly to the professional after you approve each stage, or, where card payments are switched on, by card before a stage starts. Fixli holds a card payment and releases it to the professional when you approve the stage.' },
+  { q: 'How do I pay for a repair?', a: 'For a repair or visit, you pay the agreed price to the professional, in cash, and confirm it in the app. Trova does not take card payments for repairs.' },
+  { q: 'How are bigger projects paid?', a: 'Larger work is split into stages. You pay stage by stage: directly to the professional after you approve each stage, or, where card payments are switched on, by card before a stage starts. Trova holds a card payment and releases it to the professional when you approve the stage.' },
   { q: 'What if the work is not right?', a: 'Tell us in the app. You can raise a problem with a job or a project stage, and our team looks at the messages, photos and timeline from both sides before deciding. You can appeal a decision once.' },
   { q: 'How are professionals checked?', a: 'Our team reviews each professional’s ID and a selfie before they can receive jobs. Where a service needs a licence or insurance, that document is checked too. Reviews come only from people who actually booked them.' },
   { q: 'What happens in an emergency?', a: 'The SOS button shows your local emergency numbers and, for urgent home problems such as a gas or water leak, alerts the nearest professional first. If anyone is in danger, always call emergency services yourself.' },

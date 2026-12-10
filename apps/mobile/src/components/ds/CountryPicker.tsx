@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, View, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { CountryCode, CountryListItem } from '@fixli/shared';
+import type { CountryCode, CountryListItem } from '@trova/shared';
 import { useTheme } from '../../hooks/useTheme';
 import { Text } from './Text';
 import { t } from '../../i18n';

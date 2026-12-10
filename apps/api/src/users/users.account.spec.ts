@@ -55,7 +55,7 @@ describe('UsersService: account deletion and favourites', () => {
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('is refused while a project is running, money is held, or Fixli owes the professional', async () => {
+    it('is refused while a project is running, money is held, or Trova owes the professional', async () => {
       prisma.user.findUnique.mockResolvedValue(account());
       prisma.project.count.mockResolvedValue(1);
       await expect(svc.deleteMe('u1', 'right-Pass-1')).rejects.toMatchObject({ response: { code: 'ACTIVE_JOB' } });

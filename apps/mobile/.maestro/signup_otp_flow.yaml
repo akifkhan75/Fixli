@@ -1,11 +1,11 @@
 # Stops at the code screen: the code itself arrives by SMS (or the API log in dev) and cannot be read here.
 # Works whether or not the number is registered, because the API answers the same either way.
-appId: com.fixli.app
+appId: com.trova.app
 ---
 - launchApp:
     clearState: true
 - tapOn: "Create account"
-- assertVisible: "How will you use Fixli?"
+- assertVisible: "How will you use Trova?"
 - tapOn: "I need a service"
 - tapOn: "Full name"
 - inputText: "Maestro Tester"

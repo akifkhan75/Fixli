@@ -35,7 +35,7 @@ export class AppController implements OnModuleDestroy {
   @Get('health')
   @ApiOperation({ summary: 'Liveness' })
   healthCheck() {
-    return { status: 'ok', timestamp: new Date().toISOString(), service: 'fixli-api', version: this.config.get('APP_RELEASE') ?? '2.0.0' };
+    return { status: 'ok', timestamp: new Date().toISOString(), service: 'trova-api', version: this.config.get('APP_RELEASE') ?? '2.0.0' };
   }
 
   /**

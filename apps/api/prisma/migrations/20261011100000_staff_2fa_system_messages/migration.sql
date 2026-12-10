@@ -14,4 +14,4 @@ UPDATE "User" SET "totpSecret" = NULL WHERE "totpEnabledAt" IS NULL;
 UPDATE "Message" SET "systemKey" = 'job.started' WHERE "isSystem" AND "text" = 'The professional has started the work.';
 UPDATE "Message" SET "systemKey" = 'job.completed' WHERE "isSystem" AND "text" = 'The professional has marked the work as completed.';
 UPDATE "Message" SET "systemKey" = 'job.en_route' WHERE "isSystem" AND "text" = 'The professional is on the way.';
-UPDATE "Message" SET "systemKey" = 'chat.contact_warning' WHERE "isSystem" AND "text" LIKE 'Please keep communication on Fixli.%';
+UPDATE "Message" SET "systemKey" = 'chat.contact_warning' WHERE "isSystem" AND "text" LIKE 'Please keep communication on Trova.%';

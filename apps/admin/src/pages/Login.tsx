@@ -39,9 +39,9 @@ export default function Login() {
       <div className="login-theme"><ThemeToggle /></div>
       <form className="card login-card" onSubmit={submit}>
         <div className="login-brand">
-          <img src="/logo-mark.png" alt="Fixli" width={48} height={48} />
+          <img src="/logo-mark.png" alt="Trova" width={48} height={48} />
           <div>
-            <h1 className="page-title">Fixli staff</h1>
+            <h1 className="page-title">Trova staff</h1>
             <p className="page-subtitle">Sign in to the operations console</p>
           </div>
         </div>

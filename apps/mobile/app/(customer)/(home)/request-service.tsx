@@ -36,7 +36,7 @@ import { ProgressBar } from '../../../src/components/motion/ProgressBar';
 type When = 'NOW' | 'TODAY' | 'TOMORROW' | 'SCHEDULED';
 type Slot = 'MORNING' | 'AFTERNOON' | 'EVENING';
 const STEPS = ['What', 'Photos', 'When', 'Where', 'Review'] as const;
-const DRAFT_KEY = '@fixli/request-draft';
+const DRAFT_KEY = '@trova/request-draft';
 const MAX_PHOTOS = 4;
 
 interface Draft {
@@ -284,7 +284,7 @@ export default function RequestServiceScreen() {
     <View style={{ backgroundColor: theme.colors.sos + (strong ? '22' : '12'), borderColor: theme.colors.sos, borderWidth: strong ? 1.5 : 0, borderRadius: 16, padding: 16, marginBottom: 20 }} accessibilityRole="alert">
       <Text variant="bodyLarge" weight="bold" color={theme.colors.errorText}>{t('customerRequestService.ifAnyoneIsIn')}</Text>
       <Text variant="bodySmall" color={theme.colors.textPrimary} style={{ marginTop: 4, marginBottom: 12 }}>
-        {t('customerRequestService.fixliConnectsYouWith')}
+        {t('customerRequestService.trovaConnectsYouWith')}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {countryConfig.emergencyNumbers.map((n) => (

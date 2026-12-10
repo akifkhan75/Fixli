@@ -1,4 +1,4 @@
-# Fixli — Admin & Operations
+# Trova — Admin & Operations
 
 ## Dashboard
 - active users

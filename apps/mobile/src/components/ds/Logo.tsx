@@ -11,7 +11,7 @@ const SOURCES = {
   mark: require('../../../assets/images/logo-mark.png'),
 };
 
-const ASPECT = { wordmark: 838 / 317, mark: 241 / 253 };
+const ASPECT = { wordmark: 1280 / 720, mark: 1 };
 
 export interface LogoProps {
   variant?: 'wordmark' | 'mark';
@@ -29,7 +29,7 @@ export const Logo = ({ variant = 'wordmark', height = 48, style }: LogoProps) =>
       style={[{ height, width: height * ASPECT[variant] }, style]}
       resizeMode="contain"
       accessibilityRole="image"
-      accessibilityLabel={t('logo.fixli')}
+      accessibilityLabel={t('logo.trova')}
     />
   );
 };

@@ -46,7 +46,7 @@ export interface CommissionRule {
   maxMinor: number;
 }
 
-/** Fixli's commission on a cash job: round(amount × rate), kept between the floor and ceiling. Integers only. */
+/** Trova's commission on a cash job: round(amount × rate), kept between the floor and ceiling. Integers only. */
 export function computeCommission(amountMinor: number, rule: CommissionRule): number {
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return 0;
   const raw = Math.round((amountMinor * rule.rateBps) / 10_000);

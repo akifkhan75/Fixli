@@ -36,7 +36,7 @@ function Project({ id, onChanged }: { id: string; onChanged: () => void }) {
         <div><p className="text-muted">Work</p><p>{p.category.name} · {label(p.workType)} · {label(p.propertyType)}</p></div>
         <div><p className="text-muted">Area</p><p>{[p.area, p.city].filter(Boolean).join(', ') || '–'}</p></div>
         <div><p className="text-muted">Price</p><p>{p.agreedAmount != null ? money(p.agreedAmount, p.currency) : p.budgetMin != null || p.budgetMax != null ? `Budget ${money(p.budgetMin ?? 0, p.currency)} – ${money(p.budgetMax ?? 0, p.currency)}` : '–'}</p></div>
-        <div><p className="text-muted">Paid by</p><p>{p.paymentMode === 'ESCROW' ? 'Card, held by Fixli' : 'Directly to the professional'}</p></div>
+        <div><p className="text-muted">Paid by</p><p>{p.paymentMode === 'ESCROW' ? 'Card, held by Trova' : 'Directly to the professional'}</p></div>
       </div>
       <p style={{ whiteSpace: 'pre-wrap' }}>{p.description}</p>
       {p.photos.length ? <div className="detail-grid">{p.photos.map((u, k) => <a key={u} href={u} target="_blank" rel="noreferrer"><img className="doc-img" src={u} alt={`Photo ${k + 1}`} /></a>)}</div> : null}

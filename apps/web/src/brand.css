@@ -2,18 +2,18 @@
 @import '@fontsource-variable/sora';
 
 :root {
-  --navy: #0A1228;
-  --navy-2: #121B33;
-  --blue: #0062CC;
-  --blue-bright: #007BFF;
-  --blue-soft: #E8F1FC;
-  --orange: #FF9500;
-  --orange-soft: #FFF4E5;
-  --bg: #F4F6FA;
+  --navy: #0B1020;
+  --navy-2: #151B2E;
+  --blue: #4F46E5;
+  --blue-bright: #6366F1;
+  --blue-soft: #EEF2FF;
+  --orange: #F97316;
+  --orange-soft: #FFF7ED;
+  --bg: #EEF2FF;
   --surface: #ffffff;
-  --ink: #0A1228;
-  --ink-2: #4A5568;
-  --line: rgba(10, 18, 40, 0.1);
+  --ink: #0F172A;
+  --ink-2: #475569;
+  --line: rgba(15, 23, 42, 0.1);
   --ok: #0F7A41;
   --sos: #D32F2F;
   --r: 16px;
@@ -65,7 +65,7 @@ h1, h2, h3, h4 {
   top: 0;
   z-index: 50;
   height: var(--nav-h);
-  background: rgba(244, 246, 250, 0.86);
+  background: rgba(238, 242, 255, 0.86);
   backdrop-filter: saturate(160%) blur(18px);
   -webkit-backdrop-filter: saturate(160%) blur(18px);
   border-bottom: 1px solid var(--line);
@@ -163,7 +163,7 @@ h1, h2, h3, h4 {
   background:
     radial-gradient(980px 520px at 92% 0%, rgba(0, 123, 255, 0.14), transparent 58%),
     radial-gradient(640px 420px at -8% 88%, rgba(255, 149, 0, 0.09), transparent 55%),
-    linear-gradient(180deg, #EEF2F8 0%, var(--bg) 72%);
+    linear-gradient(180deg, #EEF2FF 0%, var(--bg) 72%);
 }
 .hero-grid {
   display: grid;
@@ -283,7 +283,7 @@ h1, h2, h3, h4 {
   flex: none;
   border-radius: 42px;
   padding: 10px;
-  background: linear-gradient(145deg, #2a3350, #0A1228);
+  background: linear-gradient(145deg, #1E2740, #0B1020);
   box-shadow: var(--shadow), inset 0 0 0 1.5px rgba(255, 255, 255, 0.12);
 }
 .phone.left { transform: rotate(-5deg); }
@@ -691,7 +691,7 @@ h1, h2, h3, h4 {
   padding: clamp(56px, 8vw, 88px) 0 clamp(40px, 6vw, 56px);
   background:
     radial-gradient(720px 360px at 85% 0, rgba(0, 123, 255, 0.14), transparent 60%),
-    linear-gradient(180deg, #EEF2F8, var(--bg));
+    linear-gradient(180deg, #EEF2FF, var(--bg));
 }
 .pagehead h1 {
   font-size: clamp(2.1rem, 4.8vw, 3.4rem);
@@ -707,7 +707,7 @@ h1, h2, h3, h4 {
   line-height: 1.55;
 }
 .cta {
-  background: linear-gradient(145deg, #0A1228 0%, #0d2f6e 58%, #0062CC 130%);
+  background: linear-gradient(145deg, #0B1020 0%, #312E81 58%, #4F46E5 130%);
   color: #fff;
   padding: clamp(64px, 9vw, 96px) 0;
   text-align: center;
@@ -789,7 +789,7 @@ h1, h2, h3, h4 {
   padding-bottom: 0;
   background:
     radial-gradient(900px 420px at 88% -10%, rgba(0, 123, 255, 0.12), transparent 55%),
-    linear-gradient(180deg, #EEF2F8 0%, var(--bg) 100%);
+    linear-gradient(180deg, #EEF2FF 0%, var(--bg) 100%);
 }
 .pagehead-grid {
   display: grid;
@@ -965,7 +965,7 @@ h1, h2, h3, h4 {
   align-self: flex-end;
 }
 .bubble.me.photo {
-  background: #0A1228;
+  background: #0B1020;
   font-weight: 650;
 }
 .duo-phones {

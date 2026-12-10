@@ -60,7 +60,7 @@ export function OfferCard({ offer, locale, onChoose, busy, disabled, index = 0 }
         </PressableScale>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-          <Fact icon="star" color={theme.colors.accent} text={w.ratingCount ? `${w.rating.toFixed(1)} (${w.ratingCount})` : t('offerCard.newOnFixli')} />
+          <Fact icon="star" color={theme.colors.accent} text={w.ratingCount ? `${w.rating.toFixed(1)} (${w.ratingCount})` : t('offerCard.newOnTrova')} />
           {w.distanceKm != null ? <Fact icon="location" color={theme.colors.primaryText} text={t('offerCard.kmAway', { km: w.distanceKm })} /> : null}
           {offer.etaMinutes != null ? <Fact icon="time" color={theme.colors.successText} text={t('offerCard.canCome', { eta: etaText(offer.etaMinutes) })} /> : null}
         </View>

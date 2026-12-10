@@ -1,4 +1,4 @@
-# Fixli — PostgreSQL/PostGIS Data Model
+# Trova — PostgreSQL/PostGIS Data Model
 
 ## Core entities
 

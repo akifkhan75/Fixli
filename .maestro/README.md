@@ -16,7 +16,7 @@ One folder, five flows, all in English on an Android emulator:
 ## Run it
 
 ```bash
-pnpm --filter @fixli/api db:seed:catalog && pnpm --filter @fixli/api seed:e2e   # test accounts, never in production
+pnpm --filter @trova/api db:seed:catalog && pnpm --filter @trova/api seed:e2e   # test accounts, never in production
 # API running with ADMIN_TOTP_REQUIRED=false, app built with EXPO_PUBLIC_API_URL=http://10.0.2.2:3002/api
 maestro test .maestro
 ```

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Backup/restore drill (doc 27 R7): proves a dump of the database can be restored and is complete.
 #
-#   DATABASE_URL=postgresql://user:pass@host:5432/fixli scripts/backup-restore-drill.sh
+#   DATABASE_URL=postgresql://user:pass@host:5432/trova scripts/backup-restore-drill.sh
 #
 # It dumps SOURCE (read only), restores into a throwaway database on the same server, compares row
 # counts of every table, and drops the throwaway database. Run it against staging on a schedule;
@@ -10,8 +10,8 @@ set -euo pipefail
 
 : "${DATABASE_URL:?set DATABASE_URL to the database to back up}"
 SRC="${DATABASE_URL%%\?*}"                       # drop ?schema=public etc.
-DRILL_DB="${DRILL_DB:-fixli_restore_drill_$(date +%s)}"
-DUMP="$(mktemp -t fixli-dump.XXXXXX)"
+DRILL_DB="${DRILL_DB:-trova_restore_drill_$(date +%s)}"
+DUMP="$(mktemp -t trova-dump.XXXXXX)"
 trap 'rm -f "$DUMP"; dropdb --if-exists "${DRILL_DB}" --maintenance-db="$SRC" >/dev/null 2>&1 || true' EXIT
 
 echo "1/4 dumping source..."

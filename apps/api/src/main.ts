@@ -48,8 +48,8 @@ async function bootstrap() {
   // API docs are not public in production.
   if (!isProd) {
     const config = new DocumentBuilder()
-      .setTitle('Fixli API')
-      .setDescription('Fixli backend API for connecting customers with skilled workers')
+      .setTitle('Trova API')
+      .setDescription('Trova backend API for connecting customers with skilled workers')
       .setVersion('2.0')
       .addBearerAuth()
       .build();
@@ -61,7 +61,7 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3002;
   await app.listen(port, '0.0.0.0');
-  Logger.log(`Fixli API listening on :${port}${isProd ? '' : ` (docs at /docs)`}`, 'Bootstrap');
+  Logger.log(`Trova API listening on :${port}${isProd ? '' : ` (docs at /docs)`}`, 'Bootstrap');
 }
 
 bootstrap();

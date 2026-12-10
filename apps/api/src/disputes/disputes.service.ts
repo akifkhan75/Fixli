@@ -1,4 +1,4 @@
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { NotificationService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { LedgerService } from '../money/ledger.service';

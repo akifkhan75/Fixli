@@ -1,4 +1,4 @@
-# Fixli — API Specification
+# Trova — API Specification
 
 Base:
 `/api/v1`

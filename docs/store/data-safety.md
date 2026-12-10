@@ -4,7 +4,7 @@ Filled in from what the code actually does, so the forms match the app and the P
 
 **Common answers**
 - Data is **encrypted in transit** (HTTPS and secure web sockets only).
-- Users **can request deletion**: in the app (Account > Security > Delete account) and on the web (`https://fixli.pk/delete-account`).
+- Users **can request deletion**: in the app (Account > Security > Delete account) and on the web (`https://trova.pk/delete-account`).
 - **No data is sold. No advertising. No third-party tracking SDKs for ads.**
 - The app is for people **18+**.
 - Account is required. Sign-in is by mobile number and password.
@@ -22,8 +22,8 @@ Filled in from what the code actually does, so the forms match the app and the P
 | **Audio: Voice or sound recordings** | yes (voice notes on a request) | yes: sent to Google (Gemini) to turn speech into text ❓ confirm the provider before launch | optional | describe the problem by voice |
 | **Messages: Other in-app messages** | yes (chat between customer and professional) | no | optional | talk about a booked job |
 | **Financial info: Other** | yes: job and project-stage amounts, the fee a professional owes or money owed to them, payments they report | no | required for professionals | fee ledger |
-| **Financial info: Payment info** (only where card payments are switched on) | card details are typed on the payment provider's page and **never reach Fixli**; we keep amount, status and the provider's reference | yes: the card provider ❓ name it before launch | optional (customers paying a project stage by card) | project payments |
-| **App activity: App interactions** | **only if the user turns on "Help improve Fixli"** (off by default): screen names and button-level events, no content | yes, to the analytics provider ❓ once chosen (D-F7) | optional | improve the app |
+| **Financial info: Payment info** (only where card payments are switched on) | card details are typed on the payment provider's page and **never reach Trova**; we keep amount, status and the provider's reference | yes: the card provider ❓ name it before launch | optional (customers paying a project stage by card) | project payments |
+| **App activity: App interactions** | **only if the user turns on "Help improve Trova"** (off by default): screen names and button-level events, no content | yes, to the analytics provider ❓ once chosen (D-F7) | optional | improve the app |
 | **App info and performance: Crash logs, diagnostics** | yes (personal data removed before sending) | yes: Sentry | required | fix crashes |
 | **Device or other IDs** | yes: push-notification token; a random anonymous id (only if analytics is on) | yes: push delivery by Apple/Google/Expo | required (push) / optional (analytics) | notifications |
 | **Contacts** (address book) | **no**: the app never reads the phone's contacts | | | |
@@ -47,7 +47,7 @@ Filled in from what the code actually does, so the forms match the app and the P
 | Location | Precise Location | yes | no |
 | User Content | Photos, Audio Data, Customer Support/Other User Content (chat, job descriptions) | yes | no |
 | Sensitive Info | (professionals' national ID number) | yes | no |
-| Financial Info | Other Financial Info (job and stage amounts, fees owed; card details go to the payment provider, not to Fixli) | yes | no |
+| Financial Info | Other Financial Info (job and stage amounts, fees owed; card details go to the payment provider, not to Trova) | yes | no |
 | Usage Data | Product Interaction: **only if opted in** | no (random id, no profile) | no |
 | Diagnostics | Crash Data, Performance Data | no (scrubbed) | no |
 
@@ -67,7 +67,7 @@ Filled in from what the code actually does, so the forms match the app and the P
 
 ## Listing details to prepare (not in the repo)
 
-- Privacy policy URL: `https://fixli.pk/privacy.html` · Terms: `https://fixli.pk/terms.html` · Account deletion URL (Play): `https://fixli.pk/delete-account.html` · Support email: support@fixli.pk
+- Privacy policy URL: `https://trova.pk/privacy.html` · Terms: `https://trova.pk/terms.html` · Account deletion URL (Play): `https://trova.pk/delete-account.html` · Support email: support@trova.pk
 - Screenshots in English and Urdu (phone sizes for both stores); short and long description in both languages (written by a native speaker, O13).
 - Content rating questionnaire: no violence, no user-posted public content (chat is private between two people), contains location sharing and in-app messaging.
 - Category: House & Home (Play), Lifestyle (Apple).

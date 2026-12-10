@@ -274,7 +274,7 @@ export default function Catalogue() {
       {mainTab === 'categories' ? (
         !data?.length && !adding ? (
           <div className="state-box">
-            <p>The catalogue is empty. Run the catalogue seed (pnpm --filter @fixli/api db:seed:catalog).</p>
+            <p>The catalogue is empty. Run the catalogue seed (pnpm --filter @trova/api db:seed:catalog).</p>
             {can('catalog.edit') ? <button className="btn btn-primary" onClick={() => setAdding(true)}>Add a category</button> : null}
           </div>
         ) : (

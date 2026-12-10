@@ -3,7 +3,7 @@ import { FlatList, Image, TextInput as RNTextInput, TouchableOpacity, View } fro
 import { Image as CachedImage } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { useTheme } from '../../hooks/useTheme';
 import { useI18n } from '../../hooks/useI18n';
 import { friendlyError } from '../../hooks/useApi';
@@ -149,7 +149,7 @@ export function ChatThreadScreen() {
   };
   const report = async () => {
     if (!reportReason[0]) return;
-    try { await api.reportInConversation(id!, reportReason[0] as api.ReportReason); setMenu(null); setActionMsg('Thanks. The Fixli safety team will look into it.'); }
+    try { await api.reportInConversation(id!, reportReason[0] as api.ReportReason); setMenu(null); setActionMsg('Thanks. The Trova safety team will look into it.'); }
     catch (e) { setActionMsg(friendlyError(e)); }
   };
 

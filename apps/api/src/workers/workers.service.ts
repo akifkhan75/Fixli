@@ -8,7 +8,7 @@ import {
 } from './dto/update-worker.dto';
 import { computeOnboarding, latestCases } from './onboarding';
 import { missingCredentials } from '../marketplace/rules';
-import { COUNTRIES, isCountryCode } from '@fixli/shared';
+import { COUNTRIES, isCountryCode } from '@trova/shared';
 import { capStatus, commissionConfigFor } from '../common/commission';
 import { encryptField } from '../common/crypto/field-crypto';
 
@@ -160,7 +160,7 @@ export class WorkersService {
       if (capStatus(owed, cfg) === 'BLOCKED') {
         throw new ForbiddenException({
           code: 'COMMISSION_CAP_EXCEEDED',
-          message: 'You owe Fixli fees above the limit. Settle your balance to go online. Jobs already booked are not affected.',
+          message: 'You owe Trova fees above the limit. Settle your balance to go online. Jobs already booked are not affected.',
         });
       }
     }

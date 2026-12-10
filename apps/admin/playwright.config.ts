@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 // Browser test of the staff portal (doc 27 F8.1). Needs the API running with ADMIN_TOTP_REQUIRED=false and
-// the test accounts seeded:  pnpm --filter @fixli/api db:seed:catalog && pnpm --filter @fixli/api seed:e2e
+// the test accounts seeded:  pnpm --filter @trova/api db:seed:catalog && pnpm --filter @trova/api seed:e2e
 // Run:  API_URL=http://localhost:3002/api pnpm --filter admin e2e
 const API_URL = process.env.API_URL ?? 'http://localhost:3002/api';
 

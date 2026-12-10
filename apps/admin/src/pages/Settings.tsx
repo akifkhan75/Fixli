@@ -73,7 +73,7 @@ function Country({ code }: { code: string }) {
         {input('soft', `Warn worker when owing (${c.currency})`)}{input('hard', `Stop new jobs when owing (${c.currency})`)}{input('days', 'Stop new jobs after owing for (days)')}
         {input('taxPct', 'Tax on the fee (%), 0 = none')}{input('taxLabel', 'Tax name shown to professionals')}
       </div>
-      <p className="text-muted" style={{ marginTop: 16 }}>Ways workers pay Fixli</p>
+      <p className="text-muted" style={{ marginTop: 16 }}>Ways workers pay Trova</p>
       {d.rails.map((r, i) => (
         <div key={i} className="row-actions" style={{ marginBottom: 6 }}>
           {(['id', 'label', 'account'] as const).map((k) => <input key={k} className="reason-input" placeholder={k === 'id' ? 'ID, e.g. JAZZCASH' : k === 'label' ? 'Name shown' : 'Account / number'} disabled={!editable} value={r[k]} onChange={(e) => setD({ ...d, rails: d.rails.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) })} />)}

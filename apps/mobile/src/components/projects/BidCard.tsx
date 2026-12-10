@@ -35,7 +35,7 @@ export function BidCard({ bid, cardAvailable, busy, onHire, index = 0 }: { bid: 
               {w.isVerified ? <Ionicons name="shield-checkmark" size={18} color={theme.colors.successText} style={{ marginStart: 6 }} accessibilityLabel={t('customerJob.idChecked')} /> : null}
             </View>
             <Text variant="bodySmall" color={theme.colors.textSecondary}>
-              {w.ratingCount ? `★ ${w.rating.toFixed(1)} (${w.ratingCount})` : t('offerCard.newOnFixli')} · {tn('common.jobs', w.jobsCompleted)}{w.teamSize ? ` · ${tn('project.team', w.teamSize)}` : ''}
+              {w.ratingCount ? `★ ${w.rating.toFixed(1)} (${w.ratingCount})` : t('offerCard.newOnTrova')} · {tn('common.jobs', w.jobsCompleted)}{w.teamSize ? ` · ${tn('project.team', w.teamSize)}` : ''}
             </Text>
           </View>
         </PressableScale>

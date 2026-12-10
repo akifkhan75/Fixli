@@ -10,7 +10,7 @@ const chunks = (...parts: string[]) => Readable.from(parts.map((p) => Buffer.fro
 describe('LocalStorageDriver', () => {
   let dir: string;
   let d: LocalStorageDriver;
-  beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), 'fixli-store-')); d = new LocalStorageDriver(dir, 'http://api/api', 'secret'); });
+  beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), 'trova-store-')); d = new LocalStorageDriver(dir, 'http://api/api', 'secret'); });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   it('only accepts generated-looking keys (no traversal)', () => {

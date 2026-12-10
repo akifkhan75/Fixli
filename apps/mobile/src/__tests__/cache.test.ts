@@ -19,9 +19,9 @@ describe('cache', () => {
   it('sign-out wipes the cache and nothing else', async () => {
     const s = mem();
     await writeCache('catalog', [1], s as any);
-    await s.setItem('@fixli_theme', 'dark');
+    await s.setItem('@trova_theme', 'dark');
     await clearCache(s as any);
-    expect([...s.m.keys()]).toEqual(['@fixli_theme']);
+    expect([...s.m.keys()]).toEqual(['@trova_theme']);
   });
 
   it('a broken or full store never throws into a screen', async () => {

@@ -1,4 +1,4 @@
-# Fixli — Product Roadmap
+# Trova — Product Roadmap
 
 ## Phase 0 — Foundation
 - brand

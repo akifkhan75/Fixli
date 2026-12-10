@@ -1,4 +1,4 @@
-# Fixli: Re-audit of Phases 7–13 (after F0–F8)
+# Trova: Re-audit of Phases 7–13 (after F0–F8)
 
 > Date: 2026-10-12. This re-runs doc 26 against the code as it is now. Every item in doc 26 is listed below with what changed and where the proof is. **Method:** the same checks as doc 26 were run (type checks, unit tests, end-to-end tests on a real Postgres and Redis, starting the API, building every app, comparing the database to the migrations), plus direct searches for each removed defect (for example `parseTokenSimulated`, `[Simulated]`, `OfflineQueueService`, a placeholder Sentry DSN: all gone), the F8 load, resilience and browser tests, and a restore drill.
 
@@ -132,7 +132,7 @@
 |---|---|
 | **Every route, every staff role** (`test/route-sweep.e2e-spec.ts`): 150+ routes found by reading the code; not signed in → 401; wrong kind of account → 403; each staff role without the permission → 403; the list of public routes is a snapshot | passes. A new route cannot ship without a rule |
 | **Redis outage** (starts and kills a real Redis) | found a real fault: **the rate limiter crashed every request when Redis was down**. Now falls back to per-server counts, readiness says "degraded" (not down), recovers by itself |
-| **Load, 2 API instances + Redis, 200 customers, 400 professionals** (`pnpm --filter @fixli/api load`) | found a real fault: **password hashing blocked the whole server** (a pure-JavaScript hasher): 1.3 sign-ins a second pushed the request p95 from 72 ms to 383 ms. Switched to the native bcrypt (same hashes). Also matching now notifies professionals in parallel. **Result: create-request p95 54–63 ms (target 300), every other call ≤ 20 ms, sign-in p95 ~300 ms (a deliberate password cost), sockets across instances p95 7–13 ms (target 1000), 0 dropped** |
+| **Load, 2 API instances + Redis, 200 customers, 400 professionals** (`pnpm --filter @trova/api load`) | found a real fault: **password hashing blocked the whole server** (a pure-JavaScript hasher): 1.3 sign-ins a second pushed the request p95 from 72 ms to 383 ms. Switched to the native bcrypt (same hashes). Also matching now notifies professionals in parallel. **Result: create-request p95 54–63 ms (target 300), every other call ≤ 20 ms, sign-in p95 ~300 ms (a deliberate password cost), sockets across instances p95 7–13 ms (target 1000), 0 dropped** |
 | **Admin portal in a real browser** (Playwright) | found a real fault: **the dev server rendered a blank page** (two copies of React in the monorepo). Fixed in admin and web. 3 tests pass |
 | **Restore drill** (`apps/api/scripts/restore-drill.sh`) | dump → restore → row counts identical (52 tables, 280 rows) → migration history matches → API healthy on the copy: PASS in 4 s. Run it against a production snapshot before launch |
 | Account deletion | found: **a professional's ID photos and number were left behind**. Now erased; test |
@@ -173,7 +173,7 @@ An audit of the website and staff portal against the docs found that doc 12 is o
 | "Reveal ID number" button described in doc 27 R4 did not exist | On the verification case (permission `verification.reveal`); hidden again after a minute |
 | Safety page had no reporter phone or location | Both shown; full phone needs `pii.view` and the view is audited; map address from `VITE_MAP_URL` |
 | Dispute view had no timeline or chat | Job events or project stage dates, chat (`chat.read`, audited), link to the job |
-| Finance could not see whom Fixli owes, or project payments | "What Fixli owes" and "Project payments" tabs |
+| Finance could not see whom Trova owes, or project payments | "What Trova owes" and "Project payments" tabs |
 | Privacy Policy and Terms said cash only, nothing held | Rewritten for projects (English and Urdu, delete-account page, data-safety answers). **Counsel must review the new money wording** |
 | An admin build without `VITE_API_URL` succeeded but contained no app | The build now stops with a message |
 
@@ -201,14 +201,14 @@ Deploy: apply migration `20261201000000_console_completion`; new variables in `.
 
 | Area | Now |
 |---|---|
-| Ledger | New entry types `PAYOUT`, `PAYOUT_REVERSAL`, `REFUND`, `CHARGEBACK`, `TAX`. + still means the professional owes Fixli |
+| Ledger | New entry types `PAYOUT`, `PAYOUT_REVERSAL`, `REFUND`, `CHARGEBACK`, `TAX`. + still means the professional owes Trova |
 | Payouts | Finance records money paid to a professional (never more than is owed); a failed transfer is reversed |
-| Refunds | Part or all of a card stage payment, outside a dispute. Held money: less is released, or the stage is cancelled. Released money: the professional owes it back. Retried until the provider accepts. **Fixli's fee is not changed by a refund after release** (correct it with a ledger adjustment) |
+| Refunds | Part or all of a card stage payment, outside a dispute. Held money: less is released, or the stage is cancelled. Released money: the professional owes it back. Retried until the provider accepts. **Trova's fee is not changed by a refund after release** (correct it with a ledger adjustment) |
 | Chargebacks | Logged by hand; won, or lost with Finance saying whether the professional pays (released money) |
 | Reconciliation | Checks stages, cash fees, payouts, refunds, chargebacks, settlements and every balance against the ledger; CSV download; a run every 6 hours alerts Finance |
-| Tax | Per-country rate and name on Fixli's fee, **0 until legal decides**; its own ledger entry; shown in the app's earnings |
+| Tax | Per-country rate and name on Trova's fee, **0 until legal decides**; its own ledger entry; shown in the app's earnings |
 
-Not built: provider webhooks for refunds and chargebacks (needs the provider choice), automatic payouts, cancelling a refund the provider keeps refusing (reconciliation flags it after 24 h), a row on the Refunds tab for a refund of **all** that is left of held money (it cancels the stage and shows under Project payments; a second click answers "not refundable"), disputes on **cash** refunds (Fixli holds no cash). The Stripe path is tested against a fake network only.
+Not built: provider webhooks for refunds and chargebacks (needs the provider choice), automatic payouts, cancelling a refund the provider keeps refusing (reconciliation flags it after 24 h), a row on the Refunds tab for a refund of **all** that is left of held money (it cancels the stage and shows under Project payments; a second click answers "not refundable"), disputes on **cash** refunds (Trova holds no cash). The Stripe path is tested against a fake network only.
 
 Deploy: apply migration `20261202000000_finance`.
 

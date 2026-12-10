@@ -54,9 +54,9 @@ describe('translations', () => {
   });
 
   it('Arabic and Urdu text is actually translated (not left in English), except brand words and symbols', () => {
-    const SAME_OK = /^(?:\p{Extended_Pictographic}|Fixli|SOS|\{\w+\}|[\d\s.,·:\-–—/…!?()%+&'’"|]|↑|↓)*$/u;
+    const SAME_OK = /^(?:\p{Extended_Pictographic}|Trova|SOS|\{\w+\}|[\d\s.,·:\-–—/…!?()%+&'’"|]|↑|↓)*$/u;
     for (const [name, lang] of Object.entries(LOCALES)) {
-      const untranslated = Object.entries(en).filter(([k, v]) => lang[k] === v && !SAME_OK.test(v.replace(/Fixli|SOS|JC-\d+/g, '')));
+      const untranslated = Object.entries(en).filter(([k, v]) => lang[k] === v && !SAME_OK.test(v.replace(/Trova|SOS|JC-\d+/g, '')));
       expect({ lang: name, untranslated: untranslated.map(([k]) => k) }).toEqual({ lang: name, untranslated: [] });
     }
   });
@@ -125,7 +125,7 @@ describe('safety wording holds in every language (legal L10; the Urdu and Arabic
   const flat = (o: unknown): string[] =>
     typeof o === 'string' ? [o] : typeof o === 'function' ? [String((o as (n: number) => string)(3))] : Array.isArray(o) ? o.flatMap(flat) : o && typeof o === 'object' ? Object.values(o).flatMap(flat) : [];
 
-  it.each(['en', 'ar', 'ur'] as const)('%s: the safety text types no emergency number and does not claim Fixli called anyone', (loc) => {
+  it.each(['en', 'ar', 'ur'] as const)('%s: the safety text types no emergency number and does not claim Trova called anyone', (loc) => {
     setLocale(loc);
     const text = flat(SOS_COPY).join('\n');
     setLocale('en');
@@ -134,7 +134,7 @@ describe('safety wording holds in every language (legal L10; the Urdu and Arabic
     if (loc === 'en') expect(text).not.toMatch(/we (have )?(called|contacted|alerted) (the )?(police|ambulance|emergency|rescue)/i);
   });
 
-  it('the line that says Fixli does not call emergency services exists, and differs, in every language', () => {
+  it('the line that says Trova does not call emergency services exists, and differs, in every language', () => {
     expect(new Set([en['safety.lifeBody'], ar['safety.lifeBody'], ur['safety.lifeBody']]).size).toBe(3);
     expect(en['safety.lifeBody']).toMatch(/does not contact emergency services/);
   });

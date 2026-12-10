@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { PrismaService } from '../database/prisma.service';
 import { LeaseService } from '../common/lease/lease.service';
 import { AuditService } from '../common/audit/audit.service';

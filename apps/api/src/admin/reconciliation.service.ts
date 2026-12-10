@@ -55,7 +55,7 @@ export class ReconciliationService implements OnModuleInit, OnModuleDestroy {
       this.prisma.refund.findMany({ where: { createdAt: range }, select: { id: true, amount: true, status: true, afterRelease: true, createdAt: true }, take: LIMIT }),
       this.prisma.chargeback.findMany({ where: { status: 'LOST', decidedAt: range }, select: { id: true, amount: true, chargedProfessional: true }, take: LIMIT }),
       this.prisma.settlement.findMany({ where: { status: 'COMPLETED', reviewedAt: range }, select: { id: true, amount: true }, take: LIMIT }),
-      // Held now, whatever the period: it is what Fixli should have in the bank for customers.
+      // Held now, whatever the period: it is what Trova should have in the bank for customers.
       this.prisma.projectPayment.aggregate({ where: { method: 'CARD', status: { in: ['HELD', 'REFUND_PENDING'] } }, _sum: { amount: true, refundedAmount: true } }),
       // Balances are checked for everyone: a broken one matters whenever it broke.
       this.prisma.$queryRaw<{ workerId: string; balance: number; ledgerSum: number }[]>`

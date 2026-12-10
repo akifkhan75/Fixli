@@ -1,5 +1,5 @@
 # Signs in with a seeded account. Pass PHONE (the number without +92, e.g. 3009990001).
-appId: com.fixli.app
+appId: com.trova.app
 ---
 - launchApp:
     clearState: true

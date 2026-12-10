@@ -1,4 +1,4 @@
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import {
   BadRequestException,
   ConflictException,
@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { COUNTRIES, isCountryCode } from '@fixli/shared';
+import { COUNTRIES, isCountryCode } from '@trova/shared';
 import { PrismaService } from '../database/prisma.service';
 import { NotificationService } from '../notifications/notifications.service';
 import { RealtimeService } from '../realtime/realtime.service';

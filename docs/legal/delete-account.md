@@ -1,14 +1,14 @@
-# How to delete your Fixli account and data
+# How to delete your Trova account and data
 
 You can delete your account yourself, in the app, in about a minute.
 
 ## In the app
 
-1. Open Fixli and sign in.
+1. Open Trova and sign in.
 2. Open the **Account** tab, scroll to **Security**, and tap **Delete account**.
 3. Enter your password and confirm.
 
-You cannot delete the account **during a job or project**, while a project payment is **held or being refunded**, while you **owe Fixli money**, or while **Fixli owes you money** (professionals). Finish or cancel the work, or settle the money, then try again.
+You cannot delete the account **during a job or project**, while a project payment is **held or being refunded**, while you **owe Trova money**, or while **Trova owes you money** (professionals). Finish or cancel the work, or settle the money, then try again.
 
 ## What happens
 
@@ -22,4 +22,4 @@ See section 5 of the Privacy Policy for the full list.
 
 ## You cannot open the app?
 
-If you lost your phone or cannot sign in, write to **privacy@fixli.pk** from the email on your account or tell us your mobile number, and we will verify it is you (we may call you) and delete the account for you. We reply within [30] days.
+If you lost your phone or cannot sign in, write to **privacy@trova.pk** from the email on your account or tell us your mobile number, and we will verify it is you (we may call you) and delete the account for you. We reply within [30] days.

@@ -1,5 +1,5 @@
 # Build context is the repository root:
-#   docker build -f apps/api/Dockerfile -t fixli-api .
+#   docker build -f apps/api/Dockerfile -t trova-api .
 FROM node:22-alpine AS build
 RUN corepack enable && apk add --no-cache openssl
 WORKDIR /repo
@@ -7,15 +7,15 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
-RUN pnpm install --frozen-lockfile --filter @fixli/api...
+RUN pnpm install --frozen-lockfile --filter @trova/api...
 
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN pnpm --filter @fixli/shared build \
- && pnpm --filter @fixli/api db:generate && pnpm --filter @fixli/api build
+RUN pnpm --filter @trova/shared build \
+ && pnpm --filter @trova/api db:generate && pnpm --filter @trova/api build
 # Self-contained production bundle (prod deps only, workspace links resolved).
 # `prisma` is a runtime dependency so migrate/generate work in the image.
-RUN pnpm --filter @fixli/api deploy --prod /out \
+RUN pnpm --filter @trova/api deploy --prod /out \
  && cp -r apps/api/dist /out/dist \
  && cp -r apps/api/prisma /out/prisma \
  && cd /out && ./node_modules/.bin/prisma generate

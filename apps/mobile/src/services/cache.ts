@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * It's only ever used when the phone is offline, never instead of asking the server, and it's
  * wiped at sign-out so nothing of one account is shown to the next.
  */
-const PREFIX = '@fixli_cache:';
+const PREFIX = '@trova_cache:';
 
 export interface Cached<T> { at: string; data: T }
 

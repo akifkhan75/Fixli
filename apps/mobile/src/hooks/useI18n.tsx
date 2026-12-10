@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
 import { getLocale, setLocale, t, tn, SupportedLocale, isRTL } from '../i18n';
 
-const KEY = '@fixli_locale';
+const KEY = '@trova_locale';
 const isLocale = (v: unknown): v is SupportedLocale => v === 'en' || v === 'ar' || v === 'ur';
 
 interface I18nContextType {

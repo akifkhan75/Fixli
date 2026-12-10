@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { formatPhoneDisplay } from '@fixli/shared';
+import { formatPhoneDisplay } from '@trova/shared';
 import { useAppDispatch, useAppSelector } from '../../src/hooks/useRedux';
 import { selectCurrentUser, logoutUser } from '../../src/store/authSlice';
 import { selectAppearance } from '../../src/store/uiSlice';

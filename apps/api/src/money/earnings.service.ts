@@ -29,7 +29,7 @@ export function periodStart(now: Date, tz: string, period: 'day' | 'week' | 'mon
 }
 
 /**
- * What the worker earned (cash the customers confirmed), what Fixli's commission was, and what
+ * What the worker earned (cash the customers confirmed), what Trova's commission was, and what
  * they owe. "Earned" is income, never commission (doc 26 9.4).
  */
 @Injectable()
@@ -49,7 +49,7 @@ export class EarningsService {
         _sum: { releasedAmount: true }, _count: true,
       }),
       this.prisma.ledgerEntry.aggregate({ where: { workerId, type: 'TAX', createdAt: { gte: since } }, _sum: { amount: true } }),
-      // Released money the professional had to give back. What Fixli absorbs is not their loss.
+      // Released money the professional had to give back. What Trova absorbs is not their loss.
       this.prisma.ledgerEntry.aggregate({ where: { workerId, type: { in: ['REFUND', 'CHARGEBACK'] }, createdAt: { gte: since } }, _sum: { amount: true } }),
     ]);
     const gross = (paid._sum.amount ?? 0) + (stages._sum.releasedAmount ?? 0) - (takenBack._sum.amount ?? 0);

@@ -1,5 +1,5 @@
 // ============================================================
-// Fixli Shared Validation Schemas
+// Trova Shared Validation Schemas
 // Used for consistent validation across API and mobile
 // ============================================================
 

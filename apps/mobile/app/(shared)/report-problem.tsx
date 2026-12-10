@@ -11,7 +11,7 @@ import * as api from '../../src/services/api';
 import { AnalyticsService } from '../../src/services/productAnalytics';
 import { useI18n } from '../../src/hooks/useI18n';
 
-/** Tell Fixli about a problem with a job. Opens a report the support team reviews (doc 27 R6). */
+/** Tell Trova about a problem with a job. Opens a report the support team reviews (doc 27 R6). */
 export default function ReportProblemScreen() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
   const theme = useTheme();

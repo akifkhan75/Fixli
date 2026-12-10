@@ -30,7 +30,7 @@ function latestJob(token) {
 }
 
 var actions = {
-  // Ids for opening the request screen by link: fixli:///request-service?categoryId=..&issue=..
+  // Ids for opening the request screen by link: trova:///request-service?categoryId=..&issue=..
   catalog: function () {
     var cats = call('GET', '/service-catalog/categories');
     var plumbing = null;

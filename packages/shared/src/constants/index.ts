@@ -1,5 +1,5 @@
 // ============================================================
-// Fixli Shared Constants
+// Trova Shared Constants
 // Category definitions, defaults, and configuration values
 // ============================================================
 
@@ -14,7 +14,9 @@ import {
 
 // ── App Constants ────────────────────────────────────────────
 
-export const APP_NAME = 'Fixli';
+export const APP_NAME = 'Trova';
+/** Italian for "to find" — discovery of the right professional. */
+export const APP_SLOGAN = 'Find the right pro';
 export const MAX_MATCHED_WORKERS_TO_SHOW = 3;
 export const DEFAULT_WORKER_PROFILE_IMAGE = 'https://picsum.photos/seed/newworker/200';
 export const DEFAULT_CUSTOMER_PROFILE_IMAGE = 'https://picsum.photos/seed/newcustomer/100';

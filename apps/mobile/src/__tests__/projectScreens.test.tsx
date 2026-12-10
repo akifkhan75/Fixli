@@ -92,7 +92,7 @@ describe('project stages', () => {
     const view = await card(project(), stage({ status: 'IN_PROGRESS' }), onChanged);
     await act(async () => { fireEvent.press(view.getByText('Report a problem')); });
     await act(async () => { fireEvent.changeText(view.getByLabelText('What is wrong?'), 'Nobody came'); });
-    await act(async () => { fireEvent.press(view.getByText('Tell Fixli')); });
+    await act(async () => { fireEvent.press(view.getByText('Tell Trova')); });
     expect(view.getByRole('alert')).toBeTruthy();
     expect(onChanged).toHaveBeenCalled();
   });
@@ -134,7 +134,7 @@ describe('pricing a project', () => {
     const onHire = jest.fn();
     const view = await renderWithStore(<BidCard bid={bid} cardAvailable={false} busy={false} onHire={onHire} />);
     await act(async () => { fireEvent.press(view.getByText('Hire Ali')); });
-    expect(view.queryByText('Pay by card through Fixli')).toBeNull();
+    expect(view.queryByText('Pay by card through Trova')).toBeNull();
     await act(async () => { fireEvent.press(view.getByText('Hire')); });
     expect(onHire).toHaveBeenCalledWith('DIRECT');
   });

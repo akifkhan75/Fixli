@@ -1,17 +1,17 @@
 // ============================================================
-// Fixli API Service Layer
+// Trova API Service Layer
 // Centralized API client with auth token management
 // ============================================================
 
 import type {
   IUser, IWorker, IJobRequest, IChatThread, IChatMessage,
   IServicePackage, ISubscriptionPlan, IAuthResponse,
-} from '@fixli/shared';
+} from '@trova/shared';
 import { hasKey, t } from '../i18n';
 
 import { API_URL } from '../config';
 import { getAccessToken, getDeviceInfo, refreshAccessToken } from './session';
-import type { CountryListItem, CountryCode } from '@fixli/shared';
+import type { CountryListItem, CountryCode } from '@trova/shared';
 import { AnalyticsService } from './productAnalytics';
 
 // ── HTTP Client ──────────────────────────────────────────────
@@ -310,11 +310,11 @@ export const decideChangeOrder = (id: string, status: 'APPROVED' | 'REJECTED') =
 
 // ── Payments & Reviews ───────────────────────────────────────
 
-/** Earned = cash customers confirmed; commission is Fixli's fee; owed is what you haven't paid Fixli yet. */
+/** Earned = cash customers confirmed; commission is Trova's fee; owed is what you haven't paid Trova yet. */
 export interface Earnings {
   currency: string; period: 'week' | 'month'; periodStart: string;
   gross: number; commission: number; tax?: number; net: number; jobs: number;
-  /** Tax on Fixli's fee; rate 0 = none. */
+  /** Tax on Trova's fee; rate 0 = none. */
   taxRule?: { rateBps: number; label: string };
   today: { gross: number; commission: number; net: number; jobs: number };
   owed: number; owedSince: string | null;
@@ -353,7 +353,7 @@ export const removeFavorite = (workerId: string) => request<{ success: boolean }
 /** Delete my account (password required). Refused during an active job or with commission owed. */
 export const deleteAccount = (password: string) => request<{ success: boolean }>('/users/me/delete', { method: 'POST', body: JSON.stringify({ password }) });
 export interface LedgerSummary {
-  /** Minor units; negative = you owe Fixli fees. */
+  /** Minor units; negative = you owe Trova fees. */
   balance: number; owed: number; currency: string;
   status: 'OK' | 'WARN' | 'BLOCKED'; softLimit: number; hardLimit: number; settleDays: number;
   history: { id: string; type: string; amount: number; createdAt: string }[];

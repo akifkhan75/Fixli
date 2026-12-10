@@ -61,7 +61,7 @@ export function matchTotpStep(secretB32: string, code: string, at = Date.now()):
   return null;
 }
 
-export function otpauthUrl(secretB32: string, account: string, issuer = 'Fixli Staff'): string {
+export function otpauthUrl(secretB32: string, account: string, issuer = 'Trova Staff'): string {
   const label = encodeURIComponent(`${issuer}:${account}`);
   return `otpauth://totp/${label}?secret=${secretB32}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }

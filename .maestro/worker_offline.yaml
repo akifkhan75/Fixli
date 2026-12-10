@@ -1,5 +1,5 @@
 # No signal: a job step is saved on the phone, shown as waiting, and goes out when the signal returns.
-appId: com.fixli.app
+appId: com.trova.app
 env:
   API: http://10.0.2.2:3002/api
 ---

@@ -59,7 +59,7 @@ export function ReviewForm({ jobId, projectId, targetName, reviewing, onSubmitte
         {t('reviewForm.howWasIt', { name: targetName })}
       </Text>
       {reviewing === 'customer' ? (
-        <Text variant="bodySmall" color={theme.colors.textSecondary} style={{ textAlign: 'center', marginTop: 4 }}>{t('reviewForm.onlyFixliSeesThis')}</Text>
+        <Text variant="bodySmall" color={theme.colors.textSecondary} style={{ textAlign: 'center', marginTop: 4 }}>{t('reviewForm.onlyTrovaSeesThis')}</Text>
       ) : null}
       <View style={styles.starsContainer}>
         {[1, 2, 3, 4, 5].map((star) => (

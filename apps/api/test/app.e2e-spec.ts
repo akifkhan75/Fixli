@@ -40,7 +40,7 @@ describe('Auth & public endpoints (e2e)', () => {
   });
 
   it('GET /api/health is public', () =>
-    http().get('/api/health').expect(200).expect((r) => expect(r.body.service).toBe('fixli-api')));
+    http().get('/api/health').expect(200).expect((r) => expect(r.body.service).toBe('trova-api')));
 
   it('GET /api/config/countries is public and only Pakistan is open', async () => {
     const res = await http().get('/api/config/countries').expect(200);

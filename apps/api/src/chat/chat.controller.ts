@@ -73,7 +73,7 @@ export class ChatController {
   }
 
   @Post(':id/report')
-  @ApiOperation({ summary: 'Report the other person to the Fixli safety team' })
+  @ApiOperation({ summary: 'Report the other person to the Trova safety team' })
   report(@Param('id') id: string, @CurrentUser('id') userId: string, @Body() dto: ReportDto) {
     return this.chatService.reportUser(id, userId, dto.reason, dto.details);
   }

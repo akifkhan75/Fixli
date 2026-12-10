@@ -29,7 +29,7 @@ export class AdminMarketplaceController {
 
   @Post('config/service-areas')
   @RequirePermission('config.edit')
-  @ApiOperation({ summary: 'Add a place Fixli serves (the first one in a country closes everywhere else)' })
+  @ApiOperation({ summary: 'Add a place Trova serves (the first one in a country closes everywhere else)' })
   createArea(@CurrentUser('id') staffId: string, @Body() dto: ServiceAreaDto) { return this.m.createArea(staffId, dto); }
 
   @Put('config/service-areas/:id')

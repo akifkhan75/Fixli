@@ -1,5 +1,5 @@
 # Seeded customer (apps/api: pnpm db:seed): 0300 1234567 / password123
-appId: com.fixli.app
+appId: com.trova.app
 ---
 - launchApp:
     clearState: true

@@ -18,7 +18,7 @@ import { PERMISSION_KEY } from '../src/common/auth/permissions';
 import { ROLES_KEY } from '../src/common/decorators/roles.decorator';
 import { NotificationService } from '../src/notifications/notifications.service';
 
-const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fixli-e2e-sec-'));
+const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trova-e2e-sec-'));
 process.env.STORAGE_LOCAL_DIR = storageDir;
 const jpeg = () => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]), Buffer.alloc(600, 7)]);
 const pathOf = (url: string) => url.replace(/^https?:\/\/[^/]+/, '');

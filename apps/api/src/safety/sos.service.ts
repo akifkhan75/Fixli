@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { PrismaService } from '../database/prisma.service';
 import { MatchingService } from '../matching/matching.service';
 import { NotificationService } from '../notifications/notifications.service';

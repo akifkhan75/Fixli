@@ -23,7 +23,7 @@ export interface OutboxItem {
 }
 type Event = { type: 'changed' } | { type: 'sent'; clientId: string; message: ChatMessage & { warning?: 'CONTACT_INFO' } };
 
-const KEY = '@fixli_chat_outbox';
+const KEY = '@trova_chat_outbox';
 
 export const newClientId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 

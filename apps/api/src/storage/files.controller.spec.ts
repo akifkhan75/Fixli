@@ -12,7 +12,7 @@ const res = () => { const r: any = { headers: {} as any, setHeader: (k: string, 
 
 describe('FilesController (local driver)', () => {
   let dir: string; let driver: LocalStorageDriver; let c: FilesController;
-  beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), 'fixli-files-')); driver = new LocalStorageDriver(dir, 'http://api/api', 's'); c = new FilesController(driver); });
+  beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), 'trova-files-')); driver = new LocalStorageDriver(dir, 'http://api/api', 's'); c = new FilesController(driver); });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   const link = async (key: string, size: number) => {

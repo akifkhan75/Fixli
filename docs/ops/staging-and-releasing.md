@@ -13,7 +13,7 @@ Staging must be built the same way as production, or it proves nothing:
 | Push | a real Expo project in `staging` | yes |
 | Sentry | its own project, `SENTRY_ENVIRONMENT=staging` | |
 | Data | seeded: `db:seed:catalog`, `seed:e2e` accounts | never real people's data |
-| Phone app | EAS `preview` profile (`EXPO_PUBLIC_API_URL=https://staging-api.fixli.pk/api`) | |
+| Phone app | EAS `preview` profile (`EXPO_PUBLIC_API_URL=https://staging-api.trova.pk/api`) | |
 | Staff portal | built with `VITE_API_URL` pointing at staging | |
 
 Never run `seed:e2e` against production (it refuses when `NODE_ENV=production`).
@@ -22,7 +22,7 @@ Never run `seed:e2e` against production (it refuses when `NODE_ENV=production`).
 
 1. Everything in `ci.yml` is green on the commit; `e2e-admin.yml` too.
 2. Merge to `main`. The pipeline builds the image tagged with the commit and sets `APP_RELEASE=<commit>`.
-3. Deploy to **staging**. Run `pnpm --filter @fixli/api load` against it (the load workflow does this) and `maestro test .maestro` on an emulator pointed at it.
+3. Deploy to **staging**. Run `pnpm --filter @trova/api load` against it (the load workflow does this) and `maestro test .maestro` on an emulator pointed at it.
 4. Deploy to production, **one instance first** (migrations run on start; see migration-rollback.md). Watch `/api/health/ready` and Sentry for 10 minutes, then the rest.
 5. **Roll back:** redeploy the previous image tag. Safe as long as migrations followed the expand rule.
 

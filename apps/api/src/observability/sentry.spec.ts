@@ -12,7 +12,7 @@ describe('crash reports hold no personal data', () => {
   it('removes bodies, cookies, auth headers, query strings and server name; keeps only the account id', () => {
     const event: any = {
       message: 'boom for 03001234567',
-      request: { url: 'https://api.fixli.pk/api/users?phone=0300123&q=1', data: { password: 'x' }, cookies: { a: 'b' }, query_string: 'phone=0300123', headers: { Authorization: 'Bearer abc', 'x-ops-token': 't', accept: 'json' } },
+      request: { url: 'https://api.trova.pk/api/users?phone=0300123&q=1', data: { password: 'x' }, cookies: { a: 'b' }, query_string: 'phone=0300123', headers: { Authorization: 'Bearer abc', 'x-ops-token': 't', accept: 'json' } },
       user: { id: 'u1', email: 'a@b.co', ip_address: '1.2.3.4' },
       exception: { values: [{ value: 'cannot message ali@example.com' }] },
       breadcrumbs: [{ message: 'call 03001234567', data: { url: 'https://x/y?token=secret', status_code: 200, body: 'private' } }],
@@ -22,7 +22,7 @@ describe('crash reports hold no personal data', () => {
     expect(JSON.stringify(out)).not.toMatch(/password|a@b|1\.2\.3\.4|ali@|03001234567|secret|private|Bearer abc|0300123|host/);
     expect(out.request?.headers).toEqual({ accept: 'json' });
     expect(out.user).toEqual({ id: 'u1' });
-    expect(out.request?.url).toBe('https://api.fixli.pk/api/users');
+    expect(out.request?.url).toBe('https://api.trova.pk/api/users');
   });
 
   it('does nothing without a DSN (development, tests)', () => {
