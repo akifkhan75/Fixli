@@ -11,7 +11,8 @@ const SOURCES = {
   mark: require('../../../assets/images/logo-mark.png'),
 };
 
-const ASPECT = { wordmark: 1280 / 720, mark: 1 };
+// Brand lockups from the icon sheet are ~3:1 (mark + wordmark + tagline).
+const ASPECT = { wordmark: 1600 / 538, mark: 1 };
 
 export interface LogoProps {
   variant?: 'wordmark' | 'mark';

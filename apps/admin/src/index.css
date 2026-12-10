@@ -43,11 +43,11 @@
 }
 
 [data-theme="dark"] {
-  --bg-primary: #0B1020;
+  --bg-primary: #020F21;
   --bg-secondary: #151B2E;
   --bg-card: #151B2E;
   --bg-card-elevated: #1E2740;
-  --bg-sidebar: #0B1020;
+  --bg-sidebar: #020F21;
   --bg-muted: rgba(255, 255, 255, 0.05);
   --glass: rgba(21, 27, 46, 0.9);
   --glow: #151B2E;

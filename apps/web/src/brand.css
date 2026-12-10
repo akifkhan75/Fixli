@@ -2,7 +2,7 @@
 @import '@fontsource-variable/sora';
 
 :root {
-  --navy: #0B1020;
+  --navy: #020F21;
   --navy-2: #151B2E;
   --blue: #4F46E5;
   --blue-bright: #6366F1;
@@ -78,7 +78,7 @@ h1, h2, h3, h4 {
   gap: var(--space-5);
 }
 .logo { display: inline-flex; align-items: center; flex: none; }
-.logo img { height: 36px; width: auto; }
+.logo img { height: 40px; width: auto; }
 .nav-links { display: flex; align-items: center; gap: 2px; flex: 1; justify-content: center; }
 .nav-link {
   padding: 8px 14px;
@@ -173,22 +173,6 @@ h1, h2, h3, h4 {
   min-height: min(720px, calc(100svh - var(--nav-h)));
 }
 .hero-copy { padding-bottom: clamp(40px, 6vw, 72px); }
-.hero-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 var(--space-5);
-  font-size: clamp(1.55rem, 2.4vw, 1.9rem);
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-  line-height: 1;
-}
-.hero-brand img {
-  width: 44px;
-  height: 44px;
-  flex: none;
-}
 .hero-copy > * { animation: rise 0.75s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .hero-copy > *:nth-child(1) { animation-delay: 0.04s; }
 .hero-copy > *:nth-child(2) { animation-delay: 0.1s; }
@@ -299,7 +283,7 @@ h1, h2, h3, h4 {
   flex: none;
   border-radius: 42px;
   padding: 10px;
-  background: linear-gradient(145deg, #1E2740, #0B1020);
+  background: linear-gradient(145deg, #1E2740, #020F21);
   box-shadow: var(--shadow), inset 0 0 0 1.5px rgba(255, 255, 255, 0.12);
 }
 .phone.left { transform: rotate(-5deg); }
@@ -723,7 +707,7 @@ h1, h2, h3, h4 {
   line-height: 1.55;
 }
 .cta {
-  background: linear-gradient(145deg, #0B1020 0%, #312E81 58%, #4F46E5 130%);
+  background: linear-gradient(145deg, #020F21 0%, #312E81 58%, #4F46E5 130%);
   color: #fff;
   padding: clamp(64px, 9vw, 96px) 0;
   text-align: center;
@@ -784,7 +768,7 @@ h1, h2, h3, h4 {
 }
 .footer-grid a:hover { color: #fff; }
 .footer-grid p { margin-top: 14px; max-width: 24em; color: #a9b3c9; line-height: 1.5; }
-.footer-grid .logo img { height: 36px; }
+.footer-grid .logo img { height: 40px; }
 .footer-note {
   margin-top: 40px;
   padding-top: 22px;
@@ -981,7 +965,7 @@ h1, h2, h3, h4 {
   align-self: flex-end;
 }
 .bubble.me.photo {
-  background: #0B1020;
+  background: #020F21;
   font-weight: 650;
 }
 .duo-phones {

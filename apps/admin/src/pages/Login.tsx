@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth';
 import { ApiError } from '../api';
 import ThemeToggle from '../components/ThemeToggle';
+import { useTheme } from '../theme';
 import './Pages.css';
 
 type Step = { kind: 'password' } | { kind: 'code' };
@@ -9,6 +10,7 @@ type Step = { kind: 'password' } | { kind: 'code' };
 /** Staff sign-in: email + password, then a 6-digit authenticator code only if already enrolled. */
 export default function Login() {
   const { signIn } = useAuth();
+  const { resolved } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -39,11 +41,13 @@ export default function Login() {
       <div className="login-theme"><ThemeToggle /></div>
       <form className="card login-card" onSubmit={submit}>
         <div className="login-brand">
-          <img src="/logo-mark.png" alt="" width={48} height={48} />
-          <div>
-            <h1 className="page-title">Trova</h1>
-            <p className="page-subtitle">Staff console · Find the right pro</p>
-          </div>
+          <img
+            className="login-wordmark"
+            src={resolved === 'dark' ? '/logo-dark.png' : '/logo-light.png'}
+            alt="Trova"
+            height={48}
+          />
+          <p className="page-subtitle">Staff console · Find the right pro</p>
         </div>
         {step.kind === 'password' ? (
           <>

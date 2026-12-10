@@ -8,6 +8,7 @@ import {
 import { useAuth } from '../auth';
 import { useStaff } from '../staff';
 import ThemeToggle from './ThemeToggle';
+import { useTheme } from '../theme';
 import './Layout.css';
 
 type Badge = 'verification' | 'dispute' | 'incident' | 'settlement';
@@ -35,6 +36,7 @@ export const NAV: { name: string; path: string; icon: typeof Users; permission: 
 export default function Layout() {
   const { user, signOut } = useAuth();
   const { can, badges, toasts, dismissToast, live, me } = useStaff();
+  const { resolved } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -60,11 +62,13 @@ export default function Layout() {
       <aside className="sidebar">
         <div className="sidebar-header">
           <div className="logo-container">
-            <img src="/logo-mark.png" alt="" width={32} height={32} />
-            <div>
-              <h1 className="logo-text">Trova</h1>
-              <p className="admin-badge">Staff console</p>
-            </div>
+            <img
+              className="logo-wordmark"
+              src={resolved === 'dark' ? '/logo-dark.png' : '/logo-light.png'}
+              alt="Trova"
+              height={36}
+            />
+            <p className="admin-badge">Staff console</p>
           </div>
           <button className="sidebar-close" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X size={18} /></button>
         </div>
