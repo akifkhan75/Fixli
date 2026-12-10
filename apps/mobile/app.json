@@ -104,9 +104,13 @@
       "policy": "appVersion"
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "5983299f-7f05-4986-aba3-51431b22cd50"
+        "projectId": "9280f394-4c5e-45c4-b335-0c06d07b44af"
       }
     },
     "owner": "akifkhan0375"
