@@ -11,6 +11,7 @@ import { usePhoneInput } from '../../src/forms/usePhoneInput';
 import { Text } from '../../src/components/ds/Text';
 import { TextInput } from '../../src/components/ds/TextInput';
 import { Button } from '../../src/components/ds/Button';
+import { Logo } from '../../src/components/ds/Logo';
 import { PhoneField } from '../../src/components/ds/PhoneField';
 import { PasswordField } from '../../src/components/ds/PasswordField';
 import { CountryPicker } from '../../src/components/ds/CountryPicker';
@@ -133,6 +134,7 @@ export default function SignupScreen() {
 
         {!role ? (
           <View>
+            <Logo height={56} style={{ marginBottom: 28 }} />
             <Text variant="h1" weight="extrabold" color={theme.colors.textPrimary} style={{ marginBottom: 28 }}>{t('auth.signupTitle')}</Text>
             {([
               { id: 'customer', icon: 'home', title: t('auth.roleCustomer'), sub: t('auth.roleCustomerSub') },

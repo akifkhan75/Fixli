@@ -62,7 +62,7 @@ export default function Layout() {
           <div className="logo-container">
             <img src="/logo-mark.png" alt="" width={32} height={32} />
             <div>
-              <h1 className="logo-text">Fix<span className="gradient-text">li</span></h1>
+              <h1 className="logo-text">Trova</h1>
               <p className="admin-badge">Staff console</p>
             </div>
           </div>
