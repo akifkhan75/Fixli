@@ -59,7 +59,7 @@ function Stores({ dark }: { dark?: boolean }) {
 }
 
 const Logo = ({ dark }: { dark?: boolean }) => (
-  <a href="#/" className="logo" aria-label="Trova home"><img src={dark ? '/brand/logo-dark.png' : '/brand/logo-light.png'} alt="Trova" width="94" height="34" /></a>
+  <a href="#/" className="logo" aria-label="Trova home"><img src={dark ? '/brand/logo-dark.png' : '/brand/logo-light.png'} alt="Trova — Find the right pro" width="150" height="50" /></a>
 )
 
 function Header({ route }: { route: string }) {
@@ -145,7 +145,6 @@ function Home() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <p className="hero-brand"><img src="/brand/logo-mark.png" alt="" width={44} height={44} /><span>Trova</span></p>
             <div className="seg" role="tablist" aria-label="I am a">
               <button role="tab" aria-selected={who === 'customer'} className={who === 'customer' ? 'on' : ''} onClick={() => setWho('customer')}>I need help</button>
               <button role="tab" aria-selected={who === 'pro'} className={who === 'pro' ? 'on' : ''} onClick={() => setWho('pro')}>I am a professional</button>

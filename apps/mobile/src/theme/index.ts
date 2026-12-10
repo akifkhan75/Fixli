@@ -2,7 +2,7 @@
 // Trova Design System: theme tokens
 // Light-first and calm; dark mode is an equal peer.
 // Every text/background pair is checked by src/__tests__/theme.test.ts.
-// Brand: primary #4F46E5, accent #F97316, background #EEF2FF
+// Brand: primary #4F46E5, accent #F97316, light bg #EEF2FF, dark navy #020F21 (logo sheet)
 // ============================================================
 
 export const colors = {
@@ -18,13 +18,13 @@ export const colors = {
     primaryText: '#4338CA',
     primaryLight: '#6366F1',
     primarySoft: '#EEF2FF',
-    secondary: '#0B1020',
+    secondary: '#020F21',
     secondaryLight: '#E0E7FF',
     /** Orange: at most one highlight per screen, never a large fill. */
     accent: '#F97316',
     accentLight: '#FB923C',
     accentSoft: '#FFF7ED',
-    onAccent: '#0B1020',
+    onAccent: '#020F21',
     success: '#0F7A41',
     successText: '#0B6B38',
     successLight: '#6EE7B7',
@@ -44,8 +44,8 @@ export const colors = {
     textInverse: '#F8FAFC',
     border: 'rgba(60, 60, 67, 0.14)',
     borderLight: 'rgba(60, 60, 67, 0.24)',
-    overlay: 'rgba(11, 16, 32, 0.45)',
-    shadow: 'rgba(11, 16, 32, 0.12)',
+    overlay: 'rgba(2, 15, 33, 0.45)',
+    shadow: 'rgba(2, 15, 33, 0.12)',
     skeleton: '#E0E7FF',
     skeletonShine: '#F8FAFC',
     cardGradientStart: '#FFFFFF',
@@ -54,12 +54,12 @@ export const colors = {
     statusBar: '#EEF2FF',
   },
 
-  // ── Dark Mode ────────────────────────────────────────────
+  // ── Dark Mode (matches logo / icon navy #020F21) ─────────
   dark: {
-    background: '#0B1020',
-    surface: '#151B2E',
-    surfaceElevated: '#1E2740',
-    surfaceGlass: 'rgba(21, 27, 46, 0.92)',
+    background: '#020F21',
+    surface: '#0B1A31',
+    surfaceElevated: '#13243F',
+    surfaceGlass: 'rgba(11, 26, 49, 0.92)',
     primary: '#4F46E5',
     primaryPressed: '#4338CA',
     primaryText: '#A5B4FC',
@@ -70,7 +70,7 @@ export const colors = {
     accent: '#FB923C',
     accentLight: '#FDBA74',
     accentSoft: '#431407',
-    onAccent: '#0B1020',
+    onAccent: '#020F21',
     success: '#0F7A41',
     successText: '#4ADE9A',
     successLight: '#34D399',
@@ -87,17 +87,17 @@ export const colors = {
     textPrimary: '#F8FAFC',
     textSecondary: '#CBD5E1',
     textTertiary: '#94A3B8',
-    textInverse: '#0B1020',
+    textInverse: '#020F21',
     border: 'rgba(255, 255, 255, 0.10)',
     borderLight: 'rgba(255, 255, 255, 0.18)',
     overlay: 'rgba(0, 0, 0, 0.6)',
     shadow: 'rgba(0, 0, 0, 0.4)',
-    skeleton: '#1E2740',
-    skeletonShine: '#27355C',
-    cardGradientStart: '#151B2E',
-    cardGradientEnd: '#0B1020',
-    tabBar: '#151B2E',
-    statusBar: '#0B1020',
+    skeleton: '#13243F',
+    skeletonShine: '#1C3152',
+    cardGradientStart: '#0B1A31',
+    cardGradientEnd: '#020F21',
+    tabBar: '#0B1A31',
+    statusBar: '#020F21',
   },
 
   // ── Category tints (icon colour on a soft wash of itself) ─
@@ -136,7 +136,7 @@ export const colors = {
   // ── Gradients: hero and "now" accents only ───────────────
   gradients: {
     primary: ['#4F46E5', '#6366F1'] as const,
-    hero: ['#0B1020', '#312E81'] as const,
+    hero: ['#020F21', '#312E81'] as const,
     accent: ['#F97316', '#FB923C'] as const,
     success: ['#0F7A41', '#16A34A'] as const,
   },
@@ -189,21 +189,21 @@ export const fontWeight = {
 /** Cards stay nearly flat (contrast does the work); only floating things cast a real shadow. */
 export const shadows = {
   sm: {
-    shadowColor: '#0B1020',
+    shadowColor: '#020F21',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 3,
     elevation: 1,
   },
   md: {
-    shadowColor: '#0B1020',
+    shadowColor: '#020F21',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 3,
   },
   lg: {
-    shadowColor: '#0B1020',
+    shadowColor: '#020F21',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.14,
     shadowRadius: 24,

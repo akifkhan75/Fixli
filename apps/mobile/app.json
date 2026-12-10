@@ -8,13 +8,13 @@
     "scheme": "trova",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/images/logo-light.png",
+      "image": "./assets/splash-light.png",
       "resizeMode": "contain",
-      "backgroundColor": "#EEF2FF",
+      "backgroundColor": "#FFFFFF",
       "dark": {
-        "image": "./assets/images/logo-dark.png",
+        "image": "./assets/splash-dark.png",
         "resizeMode": "contain",
-        "backgroundColor": "#0B1020"
+        "backgroundColor": "#020F21"
       }
     },
     "ios": {
@@ -28,7 +28,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#EEF2FF"
+        "backgroundColor": "#FFFFFF"
       },
       "package": "com.gnklabs.trova",
       "blockedPermissions": [
@@ -58,12 +58,12 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/logo-light.png",
-          "imageWidth": 220,
+          "imageWidth": 280,
           "resizeMode": "contain",
-          "backgroundColor": "#EEF2FF",
+          "backgroundColor": "#FFFFFF",
           "dark": {
             "image": "./assets/images/logo-dark.png",
-            "backgroundColor": "#0B1020"
+            "backgroundColor": "#020F21"
           }
         }
       ],

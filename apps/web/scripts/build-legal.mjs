@@ -51,16 +51,16 @@ const page = (title, body, lang) => `<!doctype html>
   h1 { line-height: 1.2; } h2 { margin-top: 2rem; } blockquote { margin: 1rem 0; padding: .5rem 1rem; border-inline-start: 4px solid var(--orange); background: rgba(249,115,22,.1); }
   mark { background: rgba(249,115,22,.2); color: inherit; padding: 0 .15em; border-radius: 3px; }
   a { color: var(--blue); } @media (prefers-color-scheme: dark) {
-    body { background: #0B1020; color: #F8FAFC; }
+    body { background: #020F21; color: #F8FAFC; }
     a { color: #818CF8; }
   }
   nav { margin-bottom: 1.5rem; font-size: .95rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
   nav .brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; text-decoration: none; color: inherit; }
-  nav .brand img { width: 28px; height: 28px; }
+  nav .brand img { height: 28px; width: auto; }
 </style>
 </head>
 <body>
-<nav><a class="brand" href="/"><img src="/brand/logo-mark.png" alt="" width="28" height="28" />Trova</a><a href="${lang === 'ur' ? '/ur' : ''}/privacy.html">${lang === 'ur' ? 'پرائیویسی' : 'Privacy'}</a><a href="${lang === 'ur' ? '/ur' : ''}/terms.html">${lang === 'ur' ? 'شرائط' : 'Terms'}</a><a href="${lang === 'ur' ? '/ur' : ''}/delete-account.html">${lang === 'ur' ? 'اکاؤنٹ حذف کریں' : 'Delete your account'}</a><a href="${lang === 'ur' ? '' : '/ur'}/privacy.html" lang="${lang === 'ur' ? 'en' : 'ur'}">${lang === 'ur' ? 'English' : 'اردو'}</a></nav>
+<nav><a class="brand" href="/"><img src="/brand/logo-light.png" alt="Trova" height="28" /></a><a href="${lang === 'ur' ? '/ur' : ''}/privacy.html">${lang === 'ur' ? 'پرائیویسی' : 'Privacy'}</a><a href="${lang === 'ur' ? '/ur' : ''}/terms.html">${lang === 'ur' ? 'شرائط' : 'Terms'}</a><a href="${lang === 'ur' ? '/ur' : ''}/delete-account.html">${lang === 'ur' ? 'اکاؤنٹ حذف کریں' : 'Delete your account'}</a><a href="${lang === 'ur' ? '' : '/ur'}/privacy.html" lang="${lang === 'ur' ? 'en' : 'ur'}">${lang === 'ur' ? 'English' : 'اردو'}</a></nav>
 ${body}
 </body></html>`;
 
