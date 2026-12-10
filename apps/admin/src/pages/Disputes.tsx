@@ -53,7 +53,7 @@ function Dispute({ id, onChanged }: { id: string; onChanged: () => void }) {
           <>
             <div><p className="text-muted">Project</p><p>{d.project.title} · {d.project.status.toLowerCase().replace(/_/g, ' ')}</p></div>
             <div><p className="text-muted">Stage</p><p>{d.project.stage ? <>{d.project.stage.title} · {money(d.project.stage.amount, d.project.currency)} <Badge value={d.project.stage.status} /></> : '–'}</p></div>
-            <div><p className="text-muted">Paid by</p><p>{d.project.paymentMode === 'ESCROW' ? 'Card, held by Fixli' : 'Directly to the professional'}</p></div>
+            <div><p className="text-muted">Paid by</p><p>{d.project.paymentMode === 'ESCROW' ? 'Card, held by Trova' : 'Directly to the professional'}</p></div>
             {d.project.stage?.submittedNote ? <div><p className="text-muted">Professional's note</p><p>{d.project.stage.submittedNote}</p></div> : null}
           </>
         ) : (

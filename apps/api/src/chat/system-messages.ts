@@ -19,7 +19,7 @@ const EN: Record<SystemMessageKey, string> = {
   'job.auto_confirmed': 'The job was completed automatically because it was not confirmed in time.',
   'job.started': 'The professional has started the work.',
   'job.completed': 'The professional has marked the work as completed.',
-  'chat.contact_warning': 'Please keep communication on Fixli. Sharing contact info or links can be unsafe.',
+  'chat.contact_warning': 'Please keep communication on Trova. Sharing contact info or links can be unsafe.',
 };
 
 export function systemMessage(conversationId: string, key: SystemMessageKey, params: Record<string, string | number> = {}) {

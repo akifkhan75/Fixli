@@ -1,6 +1,6 @@
 import { BlocksService } from '../blocks/blocks.service';
 import { MarketplaceService } from '../marketplace/marketplace.service';
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { BUSY_STATUSES, IN_FLIGHT_STATUSES } from '../jobs/job-state-machine';
 
 const IN_FLIGHT_BLOCK_MS = 3 * 3600_000;
@@ -39,7 +39,7 @@ export class OffersService {
     if (!match) throw new NotFoundException('Job not found');
     if (worker?.activationStatus !== 'ACTIVE') throw new ForbiddenException({ code: 'WORKER_NOT_ACTIVE', message: 'Your account must be approved to send prices.' });
     if (await this.blocks.between(workerId, match.jobRequest.customerId)) throw new NotFoundException('Job not found');
-    if (worker.balanceBlocked) throw new ForbiddenException({ code: 'COMMISSION_LIMIT', message: 'Settle what you owe Fixli to send new prices.' });
+    if (worker.balanceBlocked) throw new ForbiddenException({ code: 'COMMISSION_LIMIT', message: 'Settle what you owe Trova to send new prices.' });
     if (match.declinedAt) throw new ConflictException({ code: 'ALREADY_DECLINED', message: 'You said this request is not for you.' });
     if (match.jobRequest.status !== 'MATCHES_FOUND' || match.jobRequest.assignedWorkerId) {
       throw new ConflictException({ code: 'REQUEST_CLOSED', message: 'This request is no longer open.' });

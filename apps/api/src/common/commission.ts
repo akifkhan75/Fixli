@@ -1,4 +1,4 @@
-import { COUNTRIES, CommissionConfig, isCountryCode } from '@fixli/shared';
+import { COUNTRIES, CommissionConfig, isCountryCode } from '@trova/shared';
 
 /** Commission rules for a country, from shared config (never hard-coded in services). */
 export function commissionConfigFor(countryCode?: string | null): CommissionConfig {

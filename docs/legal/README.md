@@ -16,7 +16,7 @@ The website (`apps/web`) turns these into pages at **/privacy**, **/terms** and 
 2. **Retention periods:** money and dispute records ([number] years); whether chats and job photos may be kept that long (D-F4); location points (30 days is the code default); backups.
 3. Rights under Pakistan's data-protection law once it applies, and the regulator contact.
 4. The fee wording (12 % / Rs 100 / Rs 1,500 are today's defaults in the code; they are editable by a Super Admin, so the terms should point to the app for current figures).
-5. The dispute clause: Fixli decides how a cash payment is recorded, any fee correction and what happens to a project stage and its held card money, **not** compensation for damage.
+5. The dispute clause: Trova decides how a cash payment is recorded, any fee correction and what happens to a project stage and its held card money, **not** compensation for damage.
 6. Liability cap, governing law, venue.
 7. Names of the text-message provider (D-F5) and analytics provider (D-F7) once chosen; both are described as "only if switched on" today.
 8. The Urdu text is a machine draft: a native speaker and counsel must review it (O13).

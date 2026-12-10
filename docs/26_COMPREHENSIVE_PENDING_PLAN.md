@@ -1,4 +1,4 @@
-# Fixli — Master Plan for All Pending Items & Edge Cases
+# Trova — Master Plan for All Pending Items & Edge Cases
 
 > **Note (2026-11-13):** some items below are described as implemented (e.g. `DELETE /me`, CNIC encryption, idempotency interceptor) but the audit found they are not. See `27_AUDIT_REMEDIATION_PLAN.md`.
 > **Target Version:** Production Release 1.0 (Pakistan Pilot) & Beyond  
@@ -9,7 +9,7 @@
 
 ## Executive Overview & Architectural Principles
 
-This document is the **single exhaustive master plan** addressing every pending item, open decision, deferred feature, operational requirement, and regulatory gate across the Fixli documentation suite.
+This document is the **single exhaustive master plan** addressing every pending item, open decision, deferred feature, operational requirement, and regulatory gate across the Trova documentation suite.
 
 Every pending item in this plan is designed around **six zero-tolerance principles**:
 1. **Zero Silent Failures:** Every network, background, payment, or state failure must have deterministic client recovery, an audit record, and explicit user-facing messaging.
@@ -78,7 +78,7 @@ export interface OtpProvider {
 }
 ```
 * **Primary Channel (Pakistan):** WhatsApp Business API via Infobip or Twilio.
-* **Secondary Fallback:** Direct domestic SMS gateway (Telecard, Telenor, or Jazz Business SMS API) with registered alphanumeric Sender ID (`Fixli`).
+* **Secondary Fallback:** Direct domestic SMS gateway (Telecard, Telenor, or Jazz Business SMS API) with registered alphanumeric Sender ID (`Trova`).
 
 #### B. End-to-End Flow & State Machine
 1. User enters phone number formatted via `PhoneField` (validated to E.164: `+923XXXXXXXXX`).
@@ -105,7 +105,7 @@ export interface OtpProvider {
   * *Scenario:* Telco delays SMS delivery by 3–8 minutes.
   * *Mitigation:* OTP validity is 10 minutes. Client UI displays: *"Codes can take up to 2 minutes during peak hours"*. Cooldown allows channel toggle (WhatsApp $\leftrightarrow$ SMS) after 60s.
 * **App Process Death Mid-Flow:**
-  * *Scenario:* User switches to WhatsApp/SMS app to copy OTP; mobile OS terminates Fixli to free RAM.
+  * *Scenario:* User switches to WhatsApp/SMS app to copy OTP; mobile OS terminates Trova to free RAM.
   * *Mitigation:* App caches `{ phone, purpose, expiresAt, step: 'OTP_PENDING' }` in `AsyncStorage`. On resume, `app/_layout.tsx` checks local draft state and restores user directly to the OTP input screen with active countdown.
 * **Concurrent Signups on Same Number:**
   * *Scenario:* Two devices attempt to verify the same phone simultaneously.
@@ -293,7 +293,7 @@ flowchart LR
 #### B. Edge Cases & Exhaustive Mitigations
 * **Stale Push Tap (Race Condition on Accepted Offer):**
   * *Scenario:* 3 workers receive push: *"New Job Request: AC Repair in DHA"*. Worker A accepts it. Worker B taps the push notification 15 minutes later.
-  * *Mitigation:* The deep link `fixli://jobs/:id/offers` resolves with a client-side guard. If the backend returns `409 Conflict` (`JOB_ALREADY_BOOKED`), the app intercepts the error and displays a friendly modal:
+  * *Mitigation:* The deep link `trova://jobs/:id/offers` resolves with a client-side guard. If the backend returns `409 Conflict` (`JOB_ALREADY_BOOKED`), the app intercepts the error and displays a friendly modal:
     > *"This job has already been assigned to another professional. Check your feed for new requests nearby!"*  
     with a primary button **[View Available Jobs]**. It never crashes, throws an unhandled error, or loads an empty white screen.
 * **Notification Delivery While App is Foregrounded:**
@@ -323,7 +323,7 @@ flowchart LR
 
 ## Track 2: Regulatory, Legal & Compliance Runbooks (Pakistan Launch Blockers L1–L12)
 
-Every item in [`docs/22_...` §11.7](file:///Users/akifkhan/Projects/Fixli/docs/22_UX_UI_AUDIT_AND_REDESIGN_PLAN.md#L627-L647) is operationalized below with concrete engineering implementation specifications:
+Every item in [`docs/22_...` §11.7](file:///Users/akifkhan/Projects/Trova/docs/22_UX_UI_AUDIT_AND_REDESIGN_PLAN.md#L627-L647) is operationalized below with concrete engineering implementation specifications:
 
 ```mermaid
 flowchart TD
@@ -353,7 +353,7 @@ flowchart TD
 * **Document Vault:** Photos of CNIC front/back and verification selfies are stored in a private S3 bucket with zero public access. Access is granted exclusively via presigned S3 URLs with a **15-minute maximum TTL**.
 
 ### 2.2 L5: State Bank of Pakistan (SBP) Payment Regulations
-* **Non-Custodial Design:** Fixli does not hold customer funds in proprietary pooled deposit accounts.
+* **Non-Custodial Design:** Trova does not hold customer funds in proprietary pooled deposit accounts.
 * **Cash Settlements:** Platform commission on cash jobs represents a contractual marketplace fee owed by the independent contractor, managed through a licensed payment service provider (PSP) rail (Easypaisa/JazzCash merchant gateway).
 
 ### 2.3 L6: Provincial Sales Tax (PRA / SRB / KPRA) & Digital Receipts
@@ -368,15 +368,15 @@ flowchart TD
   * Total Paid by Customer
 
 ### 2.4 L7 & L10: Worker Status & Safety Disclaimers
-* **Independent Contractor Terms:** Onboarding requires explicit opt-in to terms clarifying that Fixli is a technology matchmaker, not an employer or staffing agency.
+* **Independent Contractor Terms:** Onboarding requires explicit opt-in to terms clarifying that Trova is a technology matchmaker, not an employer or staffing agency.
 * **SOS Disclaimer:** Prominent copy in both English and Urdu on the emergency screen:
-  > *"Fixli SOS is an emergency coordination tool and does NOT replace government emergency services. For immediate life-threatening situations, always dial 15 (Police) or 1122 (Ambulance) directly."*
+  > *"Trova SOS is an emergency coordination tool and does NOT replace government emergency services. For immediate life-threatening situations, always dial 15 (Police) or 1122 (Ambulance) directly."*
 
 ---
 
 ## Track 3: Production Readiness & Release Checklist Execution
 
-Operationalizing [`docs/20_RELEASE_CHECKLIST.md`](file:///Users/akifkhan/Projects/Fixli/docs/20_RELEASE_CHECKLIST.md) into concrete execution procedures:
+Operationalizing [`docs/20_RELEASE_CHECKLIST.md`](file:///Users/akifkhan/Projects/Trova/docs/20_RELEASE_CHECKLIST.md) into concrete execution procedures:
 
 ```mermaid
 flowchart LR
@@ -437,11 +437,11 @@ flowchart LR
 
 ## Track 4: Strategic Roadmap (Phases 4 through 7)
 
-Operationalizing the forward roadmap from [`docs/15_ROADMAP.md`](file:///Users/akifkhan/Projects/Fixli/docs/15_ROADMAP.md):
+Operationalizing the forward roadmap from [`docs/15_ROADMAP.md`](file:///Users/akifkhan/Projects/Trova/docs/15_ROADMAP.md):
 
 ```mermaid
 timeline
-    title Fixli Strategic Roadmap
+    title Trova Strategic Roadmap
     Phase 4 (Property Passport) : Property Profiles : Appliance Registries : Warranty Vaults : Maintenance Calendars
     Phase 5 (B2B & Enterprise) : Property Management Portals : Multi-Location Orgs : Consolidated Invoicing : Role-Based Budgeting
     Phase 6 (Global Expansion) : UAE Launch (AED / Card) : Saudi Launch (Mada / STT) : India / Bangladesh Pilot : Regional Tax Engines
@@ -492,7 +492,7 @@ timeline
 
 To proceed with final deployment of this master plan, the following 3 architectural confirmations are required:
 
-1. **Brand Name Confirmation (`O4 / D11`):** Formally confirm **Fixli** as the permanent market brand and authorize updating `docs/23_...` to match.
+1. **Brand Name Confirmation (`O4 / D11`):** Formally confirm **Trova** as the permanent market brand and authorize updating `docs/23_...` to match.
 2. **Launch Price Bands (`O1`):** Confirm initial suggested price bands for Karachi & Lahore launch categories (e.g., Plumbing: PKR 800–2,500; Electrical: PKR 1,000–3,000; AC Service: PKR 1,500–4,000).
 3. **SMS/WhatsApp Provider (`O5`):** Approve the domestic telecom SMS/WhatsApp gateway provider for Pakistan launch OTP dispatch (recommended: Infobip or Twilio WhatsApp).
 

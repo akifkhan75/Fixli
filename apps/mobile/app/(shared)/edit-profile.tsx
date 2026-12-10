@@ -13,7 +13,7 @@ import { Text } from '../../src/components/ds/Text';
 import { TextInput } from '../../src/components/ds/TextInput';
 import { PhotoButtons } from '../../src/components/ds/PhotoButtons';
 import * as api from '../../src/services/api';
-import { formatPhoneDisplay } from '@fixli/shared';
+import { formatPhoneDisplay } from '@trova/shared';
 import { t } from '../../src/i18n';
 
 export default function EditProfileScreen() {

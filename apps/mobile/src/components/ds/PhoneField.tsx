@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, TouchableOpacity, StyleSheet, TextInput as RNTextInput, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { examplePhone, type CountryConfig } from '@fixli/shared';
+import { examplePhone, type CountryConfig } from '@trova/shared';
 import { useTheme } from '../../hooks/useTheme';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { Text } from './Text';

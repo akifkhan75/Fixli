@@ -60,7 +60,7 @@ export class OtpService {
       this.prisma.phoneVerification.create({ data: { phone, purpose, codeHash, ip, expiresAt: new Date(now + OTP_TTL_MINUTES * 60_000), consumedAt: deliver ? null : new Date() } }),
     ]);
     if (deliver) {
-      const sent = await this.sms.send(phone, `Your Fixli code is ${code}. It expires in ${OTP_TTL_MINUTES} minutes. Never share it with anyone.`);
+      const sent = await this.sms.send(phone, `Your Trova code is ${code}. It expires in ${OTP_TTL_MINUTES} minutes. Never share it with anyone.`);
       if (this.sms.configured && !sent.ok) {
         // Don't leave the person waiting for a code that never left, or make them sit out the cooldown.
         await this.prisma.phoneVerification.delete({ where: { id: row.id } });

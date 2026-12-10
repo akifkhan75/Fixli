@@ -2,7 +2,7 @@ import { IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, Matches, Ma
 import { CursorQuery } from './console.dto';
 
 export class PayoutDto {
-  /** Positive minor units, at most what Fixli owes. */
+  /** Positive minor units, at most what Trova owes. */
   @IsInt() @Min(1) @Max(2_000_000_000) amount: number;
   @IsString() @MaxLength(32) rail: string;
   /** Transaction id from the wallet or bank. */

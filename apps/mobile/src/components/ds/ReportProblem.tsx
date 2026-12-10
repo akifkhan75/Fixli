@@ -18,7 +18,7 @@ const CATEGORIES = (): { id: api.DisputeCategory; label: string }[] => ([
   { id: 'OTHER', label: t('customerHomeCategories.somethingElse') },
 ]);
 
-/** Report a problem with a job. Fixli support follows up; it stops the job auto-completing meanwhile. */
+/** Report a problem with a job. Trova support follows up; it stops the job auto-completing meanwhile. */
 export function ReportProblem({ jobId, onDone }: { jobId: string; onDone: () => void }) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
@@ -28,7 +28,7 @@ export function ReportProblem({ jobId, onDone }: { jobId: string; onDone: () => 
   const [error, setError] = useState<string | undefined>();
   const [sent, setSent] = useState(false);
 
-  if (sent) return <Text variant="body" color={theme.colors.textSecondary} style={{ marginTop: 16 }}>{t('reportProblem.thanksFixliSupportWill')}</Text>;
+  if (sent) return <Text variant="body" color={theme.colors.textSecondary} style={{ marginTop: 16 }}>{t('reportProblem.thanksTrovaSupportWill')}</Text>;
   if (!open) return <View style={{ marginTop: 16 }}><Button title={t('reportProblem.reportAProblem')} variant="ghost" onPress={() => setOpen(true)} /></View>;
 
   const send = async () => {

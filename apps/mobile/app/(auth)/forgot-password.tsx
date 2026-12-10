@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { checkPassword, passwordIssueMessage } from '@fixli/shared';
+import { checkPassword, passwordIssueMessage } from '@trova/shared';
 import { useTheme } from '../../src/hooks/useTheme';
 import { useI18n } from '../../src/hooks/useI18n';
 import { useCountry } from '../../src/hooks/useCountry';

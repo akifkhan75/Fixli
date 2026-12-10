@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { COUNTRIES, isCountryCode } from '@fixli/shared';
+import { COUNTRIES, isCountryCode } from '@trova/shared';
 import { getEmergencyNumbers } from './api';
 
 export type EmergencyNumber = { label: string; number: string };
-const KEY = '@fixli_emergency_numbers';
+const KEY = '@trova_emergency_numbers';
 
 /**
  * Emergency numbers must work with no signal: last copy from the server (country configuration)

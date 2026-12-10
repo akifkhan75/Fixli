@@ -5,8 +5,8 @@ import { decryptField, encryptField, isEncrypted, parseKey } from '../src/common
  * Re-encrypts identity numbers from an old FIELD_ENCRYPTION_KEY to a new one. Idempotent: a value
  * that already opens with the NEW key is left alone, so an interrupted run can simply be repeated.
  *
- *   OLD_FIELD_ENCRYPTION_KEY=... NEW_FIELD_ENCRYPTION_KEY=... pnpm --filter @fixli/api db:rotate-key           (dry run)
- *   OLD_FIELD_ENCRYPTION_KEY=... NEW_FIELD_ENCRYPTION_KEY=... pnpm --filter @fixli/api db:rotate-key -- --apply
+ *   OLD_FIELD_ENCRYPTION_KEY=... NEW_FIELD_ENCRYPTION_KEY=... pnpm --filter @trova/api db:rotate-key           (dry run)
+ *   OLD_FIELD_ENCRYPTION_KEY=... NEW_FIELD_ENCRYPTION_KEY=... pnpm --filter @trova/api db:rotate-key -- --apply
  *
  * Order of operations: take a database backup, dry-run, apply, then set FIELD_ENCRYPTION_KEY to the
  * new key and redeploy straight away (until then the admin "reveal" cannot read rotated rows). Keep

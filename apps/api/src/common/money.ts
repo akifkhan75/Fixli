@@ -1,4 +1,4 @@
-import { currencyExponent } from '@fixli/shared';
+import { currencyExponent } from '@trova/shared';
 
 /** Integer minor units + ISO currency -> "Rs 1,500" in the reader's language. Mirrors the app's formatMoney. */
 export function formatMoney(minor: number, currency: string, locale = 'en'): string {

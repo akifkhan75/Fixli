@@ -240,7 +240,7 @@ model Worker {
   teamSize             Int?
   equipment            String[]
   isOnline             Boolean          @default(false)
-  /// What this worker owes Fixli in commission (minor units, >= 0 in normal use).
+  /// What this worker owes Trova in commission (minor units, >= 0 in normal use).
   ledgerBalance        Int              @default(0)
   /// Bookings staff took back because the professional did not come
   noShowCount          Int              @default(0)
@@ -387,7 +387,7 @@ model ServiceQuestion {
   @@unique([categoryId, key])
 }
 
-/// Where Fixli works. A country with no active area is open everywhere.
+/// Where Trova works. A country with no active area is open everywhere.
 model ServiceArea {
   id          String   @id @default(cuid())
   countryCode String
@@ -691,7 +691,7 @@ model LedgerEntry {
   jobRequestId   String?
   jobRequest     JobRequest? @relation(fields: [jobRequestId], references: [id])
   type           String // COMMISSION_OWED, COMMISSION_SETTLED, ADJUSTMENT, ESCROW_CREDIT, TAX, PAYOUT, PAYOUT_REVERSAL, REFUND, CHARGEBACK
-  /// Change in what the worker owes Fixli, minor units: + adds to the debt, - reduces it.
+  /// Change in what the worker owes Trova, minor units: + adds to the debt, - reduces it.
   amount         Int
   currency       String      @default("USD")
   /// Worker.ledgerBalance after this entry (written under a row lock, so it is exact).
@@ -705,7 +705,7 @@ model LedgerEntry {
   @@index([workerId, createdAt])
 }
 
-/// Money Fixli paid to a professional it owed (any rail; recorded by Finance).
+/// Money Trova paid to a professional it owed (any rail; recorded by Finance).
 model Payout {
   id             String    @id @default(cuid())
   workerId       String
@@ -938,13 +938,13 @@ model CountryConfig {
   countryCode      String   @unique
   currency         String
   emergencyNumbers Json
-  /// { rateBps, minMinor, maxMinor }: Fixli's commission per cash job (O8).
+  /// { rateBps, minMinor, maxMinor }: Trova's commission per cash job (O8).
   commission       Json
   /// { softMinor, hardMinor, maxDaysOwed }: owed-balance limits that pause new work (O8).
   cashLimits       Json
   /// e.g. [{ id: "JAZZCASH", label: "JazzCash", account: "0300…" }]: how workers pay what they owe.
   settlementRails  Json
-  /// { rateBps, label }: tax added on top of Fixli's fee. 0 until legal decides.
+  /// { rateBps, label }: tax added on top of Trova's fee. 0 until legal decides.
   tax              Json     @default("{\"rateBps\":0,\"label\":\"Tax\"}")
   /// Bumped on every change (admin edits are audited; F6).
   version          Int      @default(1)
@@ -1330,7 +1330,7 @@ enum ProjectPropertyType {
   OTHER
 }
 
-/// ESCROW: the customer pays each stage into Fixli by card before it starts.
+/// ESCROW: the customer pays each stage into Trova by card before it starts.
 /// DIRECT: the customer pays the professional themselves (cash/bank) after approving a stage.
 enum ProjectPaymentMode {
   ESCROW
@@ -1473,7 +1473,7 @@ model ProjectMilestone {
   @@index([status, approvedAt])
 }
 
-/// Money for one project stage: a card charge held by Fixli (CARD) or a direct payment (DIRECT).
+/// Money for one project stage: a card charge held by Trova (CARD) or a direct payment (DIRECT).
 model ProjectPayment {
   id                String           @id @default(cuid())
   milestoneId       String
@@ -1484,7 +1484,7 @@ model ProjectPayment {
   currency          String
   /// PENDING, HELD, RELEASED, REFUND_PENDING, REFUNDED, FAILED, EXPIRED
   status            String
-  /// Fixli's fee, set when the money is released.
+  /// Trova's fee, set when the money is released.
   commission        Int?
   /// Money already sent back to the customer (refunds, and chargebacks lost while held).
   refundedAmount    Int              @default(0)

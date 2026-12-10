@@ -34,7 +34,7 @@ Every error the API returns has a `requestId` (also in the app's error text supp
 
 ## What to do when ...
 
-- **"The app says offline but my signal is fine."** `curl https://api.fixli.pk/api/health/ready`. If `down`, it is the database. If `ok`, the problem is the phone's network or the load balancer.
+- **"The app says offline but my signal is fine."** `curl https://api.trova.pk/api/health/ready`. If `down`, it is the database. If `ok`, the problem is the phone's network or the load balancer.
 - **Customers say requests never get prices.** Matching runs in the request; check Sentry for errors on `POST /job-requests`, then `matching` in the logs. If the `sweeper` heartbeat is stale, unmatched requests are not being widened.
 - **A worker says they cannot go online.** Admin > Finance > What workers owe: `balanceBlocked` means they owe more than the limit; confirm their settlement.
 - **Emergency (SOS) not moving to the next professional.** `sos` background job silent. Restart the instance that has `RUN_BACKGROUND_JOBS=true`; another instance picks up the lease within a minute.

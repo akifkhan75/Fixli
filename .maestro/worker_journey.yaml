@@ -1,6 +1,6 @@
 # Professional (already approved): go online -> receive a request -> send a price -> get booked ->
 # on my way -> arrived -> start -> finish -> cash received. A helper plays the customer.
-appId: com.fixli.app
+appId: com.trova.app
 env:
   API: http://10.0.2.2:3002/api
 ---

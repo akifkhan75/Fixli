@@ -32,7 +32,7 @@ async function main() {
   });
 
   await prisma.user.create({
-    data: { id: 'admin1', name: 'Dev Admin', email: 'admin@fixli.dev', password: hashedPassword, type: 'admin', adminRoles: ['Super Admin'] },
+    data: { id: 'admin1', name: 'Dev Admin', email: 'admin@trova.dev', password: hashedPassword, type: 'admin', adminRoles: ['Super Admin'] },
   });
   const superAdminPassword = await bcrypt.hash('Admin@12345!', 10);
   await prisma.user.create({
@@ -45,7 +45,7 @@ async function main() {
       adminRoles: ['Super Admin'],
     },
   });
-  console.log('Dev logins (password: password123): customer 0300 1234567 · worker 0311 2345678 · admin admin@fixli.dev');
+  console.log('Dev logins (password: password123): customer 0300 1234567 · worker 0311 2345678 · admin admin@trova.dev');
   console.log('Super Admin: akifkhan0375@gmail.com / Admin@12345!');
 
   // Workers — every catalog category so local demos match whatever the customer picks.

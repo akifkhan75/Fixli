@@ -1,5 +1,5 @@
 // ============================================================
-// Fixli Shared Types
+// Trova Shared Types
 // Used by both API (NestJS) and Mobile (Expo) apps
 // ============================================================
 

@@ -1,6 +1,6 @@
 /**
  * Spots phone numbers, links, emails and "message me on WhatsApp" in chat text, so the sender
- * can be reminded to keep talking on Fixli (doc 04 L). It only warns the sender and flags the
+ * can be reminded to keep talking on Trova (doc 04 L). It only warns the sender and flags the
  * message for review; it never blocks or edits what they wrote.
  */
 

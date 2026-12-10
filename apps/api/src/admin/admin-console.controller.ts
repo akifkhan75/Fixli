@@ -95,12 +95,12 @@ export class AdminConsoleController {
 
   @Get('finance/balances')
   @RequirePermission('finance.read')
-  @ApiOperation({ summary: 'Workers who owe commission, or (direction=owed) whom Fixli owes; largest first' })
+  @ApiOperation({ summary: 'Workers who owe commission, or (direction=owed) whom Trova owes; largest first' })
   balances(@Query() q: BalanceQuery) { return this.c.balances(q.direction); }
 
   @Get('finance/project-payments')
   @RequirePermission('finance.read')
-  @ApiOperation({ summary: 'Project stage payments (card money held by Fixli, and direct payments)' })
+  @ApiOperation({ summary: 'Project stage payments (card money held by Trova, and direct payments)' })
   projectPayments(@Query() q: ProjectPaymentQuery) { return this.c.projectPayments(q); }
 
   @Get('finance/workers/:id/ledger')

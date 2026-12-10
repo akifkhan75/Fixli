@@ -1,25 +1,25 @@
 {
   "expo": {
-    "name": "Fixli",
-    "slug": "fixli",
+    "name": "Trova",
+    "slug": "trova",
     "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "fixli",
+    "scheme": "trova",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/images/logo-light.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F1F5F9",
+      "backgroundColor": "#EEF2FF",
       "dark": {
         "image": "./assets/images/logo-dark.png",
         "resizeMode": "contain",
-        "backgroundColor": "#0A1228"
+        "backgroundColor": "#0B1020"
       }
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.fixli.app",
+      "bundleIdentifier": "com.trova.app",
       "icon": {
         "light": "./assets/icon.png",
         "dark": "./assets/icon-dark.png"
@@ -28,9 +28,9 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#EEF2FF"
       },
-      "package": "com.gnklabs.fixli",
+      "package": "com.gnklabs.trova",
       "blockedPermissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -60,36 +60,36 @@
           "image": "./assets/images/logo-light.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#F1F5F9",
+          "backgroundColor": "#EEF2FF",
           "dark": {
             "image": "./assets/images/logo-dark.png",
-            "backgroundColor": "#0A1228"
+            "backgroundColor": "#0B1020"
           }
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Fixli uses the microphone only when you hold the button to describe your problem by voice."
+          "microphonePermission": "Trova uses the microphone only when you hold the button to describe your problem by voice."
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Fixli uses the camera when you take a photo of the problem, your ID, or your work.",
-          "photosPermission": "Fixli opens your photos when you choose a picture of the problem or your work."
+          "cameraPermission": "Trova uses the camera when you take a photo of the problem, your ID, or your work.",
+          "photosPermission": "Trova opens your photos when you choose a picture of the problem or your work."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Fixli uses your location to fill in your address and find professionals near you."
+          "locationWhenInUsePermission": "Trova uses your location to fill in your address and find professionals near you."
         }
       ],
       [
         "expo-notifications",
         {
-          "color": "#007BFF",
+          "color": "#4F46E5",
           "defaultChannel": "default"
         }
       ],
@@ -104,9 +104,13 @@
       "policy": "appVersion"
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "5983299f-7f05-4986-aba3-51431b22cd50"
+        "projectId": "9280f394-4c5e-45c4-b335-0c06d07b44af"
       }
     },
     "owner": "akifkhan0375"

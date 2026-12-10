@@ -1,4 +1,4 @@
-import { currencyExponent } from '@fixli/shared';
+import { currencyExponent } from '@trova/shared';
 
 /**
  * Money is stored as integer minor units plus an ISO currency. This is the only place that turns
@@ -21,4 +21,4 @@ export function parseMajorToMinor(input: string, currency: string): number | nul
   const minor = Math.round(parseFloat(cleaned) * 10 ** digits);
   return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
 }
-export { currencyExponent } from '@fixli/shared';
+export { currencyExponent } from '@trova/shared';

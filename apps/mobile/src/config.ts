@@ -24,7 +24,7 @@ function resolveApiUrl(): string {
 }
 
 /** The website that hosts the legal pages (privacy, terms, how to delete your account). */
-export const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://fixli.pk').replace(/\/+$/, '');
+export const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://trova.pk').replace(/\/+$/, '');
 
 export const API_URL = resolveApiUrl().replace(/\/+$/, '');
 // Socket.IO lives on the server origin, not under the /api prefix.

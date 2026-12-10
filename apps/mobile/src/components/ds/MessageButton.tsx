@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { useTheme } from '../../hooks/useTheme';
 import { friendlyError } from '../../hooks/useApi';
 import * as api from '../../services/api';

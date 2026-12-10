@@ -33,7 +33,7 @@ function entryLabel(type: api.LedgerItem['type']) {
   }
 }
 
-/** Real numbers only: what customers paid you, Fixli's fee, and what you still owe Fixli. */
+/** Real numbers only: what customers paid you, Trova's fee, and what you still owe Trova. */
 export default function WorkerEarningsScreen() {
   const theme = useTheme();
   const { locale } = useI18n();
@@ -79,8 +79,8 @@ export default function WorkerEarningsScreen() {
       </LinearGradient>
 
       <View style={{ backgroundColor: s.limits.blocked ? theme.colors.error + '18' : theme.colors.surface, borderColor: s.limits.blocked ? theme.colors.error : s.limits.overSoft ? theme.colors.warning : theme.colors.border, borderWidth: 1.5, borderRadius: theme.borderRadius.xl, padding: 16, marginTop: 16 }}>
-        {/* Card payments Fixli holds can leave the balance in the professional's favour. */}
-        <Text variant="bodySmall" weight="semibold" color={theme.colors.textSecondary}>{s.owed < 0 ? t('workerEarnings.fixliOwesYou') : t('workerEarnings.youOweFixli')}</Text>
+        {/* Card payments Trova holds can leave the balance in the professional's favour. */}
+        <Text variant="bodySmall" weight="semibold" color={theme.colors.textSecondary}>{s.owed < 0 ? t('workerEarnings.trovaOwesYou') : t('workerEarnings.youOweTrova')}</Text>
         <Text variant="h2" weight="bold" tabular color={s.owed < 0 ? theme.colors.successText : theme.colors.textPrimary} style={{ marginTop: 4 }}>{m(Math.abs(s.owed))}</Text>
         {s.owed < 0 ? <Text variant="bodySmall" color={theme.colors.textSecondary} style={{ marginTop: 4 }}>{t('workerEarnings.payoutNote')}</Text> : null}
         <Text variant="bodySmall" color={theme.colors.textSecondary} style={{ marginTop: 4 }}>
@@ -100,7 +100,7 @@ export default function WorkerEarningsScreen() {
             {t('workerEarnings.checkingPayment', { amount: m(s.pendingSettlement.amount) })}
           </Text>
         ) : s.owed > 0 && !settling ? (
-          <View style={{ marginTop: 12 }}><Button title={t('workerEarnings.ivePaidFixli')} variant="secondary" onPress={() => setSettling(true)} /></View>
+          <View style={{ marginTop: 12 }}><Button title={t('workerEarnings.ivePaidTrova')} variant="secondary" onPress={() => setSettling(true)} /></View>
         ) : null}
         {settling && !s.pendingSettlement ? (
           <SettleUpForm owed={s.owed} currency={s.currency} rails={s.settlementRails} locale={locale} onDone={() => { setSettling(false); reloadAll(); }} />
@@ -109,7 +109,7 @@ export default function WorkerEarningsScreen() {
 
       <Text variant="h3" weight="bold" color={theme.colors.textPrimary} style={{ marginTop: 28, marginBottom: 8 }}>{t('workerEarnings.feesAndPayments')}</Text>
       {!items.length && !ledger.loading ? (
-        <EmptyState icon="receipt-outline" title={t('sharedNotifications.nothingYet')} message={t('workerEarnings.fixlisFeeAppearsHere')} />
+        <EmptyState icon="receipt-outline" title={t('sharedNotifications.nothingYet')} message={t('workerEarnings.trovasFeeAppearsHere')} />
       ) : null}
       {items.map((it) => (
         <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>

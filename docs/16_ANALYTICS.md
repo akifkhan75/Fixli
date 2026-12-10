@@ -1,4 +1,4 @@
-# Fixli — Analytics Specification
+# Trova — Analytics Specification
 
 ## Core funnel
 

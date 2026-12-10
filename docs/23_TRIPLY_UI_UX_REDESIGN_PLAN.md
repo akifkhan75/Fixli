@@ -1,17 +1,17 @@
 # Triply — Premium UI/UX Redesign Plan & Instructions
 
-> **SUPERSEDED (2026-11-13):** the brand stays **Fixli** (owner decision O4 default; all logos, app config and docs 00–22 use Fixli). Do NOT rename anything to Triply. Keep this file only for its UI/UX guidance.
+> **SUPERSEDED (2026-11-13):** the brand stays **Trova** (owner decision O4 default; all logos, app config and docs 00–22 use Trova). Do NOT rename anything to Triply. Keep this file only for its UI/UX guidance.
 
-> **Context:** The project has been rebranded from *Fixli* to **Triply**. This document outlines the absolute highest-tier UI/UX requirements for Triply, inspired by Apple's Human Interface Guidelines, and serves as a direct instruction manual for any AI or developer continuing the work.
+> **Context:** The project has been rebranded from *Trova* to **Triply**. This document outlines the absolute highest-tier UI/UX requirements for Triply, inspired by Apple's Human Interface Guidelines, and serves as a direct instruction manual for any AI or developer continuing the work.
 
 ---
 
 ## 1. Brand Identity & Rebranding
-**Project Name:** Triply (formerly Fixli)
+**Project Name:** Triply (formerly Trova)
 **Mission:** A premium, hyper-efficient marketplace. The app must feel like a native Apple flagship application—calm, robust, and flawlessly smooth.
 
 ### Immediate Rebranding Steps Required
-1. **Name Replacement:** Replace all user-facing instances of "Fixli" with "Triply" (App.tsx, index.html, i18n/index.ts, etc.).
+1. **Name Replacement:** Replace all user-facing instances of "Trova" with "Triply" (App.tsx, index.html, i18n/index.ts, etc.).
 2. **Icons & Splash:** 
    - Extract the new logo and icon files provided by the design team.
    - Use `expo-splash-screen` to create a seamless, non-flickering transition from the OS boot screen to the first React component.
@@ -43,7 +43,7 @@ If you are an agent tasked with continuing the Triply development, follow this e
 
 ### Phase A: Asset Integration & Renaming
 1. Overwrite `apps/mobile/assets/images/icon.png`, `splash.png`, and `adaptive-icon.png` with the new Triply assets.
-2. Run a global search and replace in `apps/mobile/app.json`, `package.json`, and `apps/web/index.html` to change "Fixli" to "Triply".
+2. Run a global search and replace in `apps/mobile/app.json`, `package.json`, and `apps/web/index.html` to change "Trova" to "Triply".
 3. Update `apps/mobile/src/i18n/index.ts` to reflect the new app name in English, Arabic, and Urdu.
 
 ### Phase B: Splash Screen & Boot Sequence

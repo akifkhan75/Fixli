@@ -3,7 +3,7 @@ import { Alert, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { useI18n } from '../../../../src/hooks/useI18n';
 import { useCountry } from '../../../../src/hooks/useCountry';
@@ -37,7 +37,7 @@ import { PressableScale } from '../../../../src/components/motion/PressableScale
 import { VoiceField, type VoiceValue } from '../../../../src/forms/components/VoiceField';
 
 const STEPS = 5;
-const DRAFT_KEY = '@fixli/project-draft';
+const DRAFT_KEY = '@trova/project-draft';
 const MAX_PHOTOS = 8;
 /** Building trades come first here; the rest keep the catalog's order. */
 const PROJECT_FIRST = ['CONSTRUCTION', 'RENOVATION', 'ELECTRICAL', 'PLUMBING', 'MASONRY', 'FLOORING', 'PAINTING', 'CARPENTRY', 'SOLAR'];

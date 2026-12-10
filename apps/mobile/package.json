@@ -1,5 +1,5 @@
 {
-  "name": "@fixli/mobile",
+  "name": "@trova/mobile",
   "version": "1.0.0",
   "private": true,
   "main": "expo-router/entry",
@@ -21,7 +21,7 @@
     "@expo/dom-webview": "^58.0.2",
     "@expo/metro-runtime": "^58.0.17",
     "@expo/vector-icons": "^15.1.1",
-    "@fixli/shared": "workspace:*",
+    "@trova/shared": "workspace:*",
     "@gorhom/bottom-sheet": "^5.0.6",
     "@hookform/resolvers": "^5.9.1",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -84,7 +84,7 @@
   "jest": {
     "preset": "jest-expo",
     "transformIgnorePatterns": [
-      "node_modules/(?!.*((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|@reduxjs/toolkit|immer|react-redux|redux|reselect|@fixli/shared))"
+      "node_modules/(?!.*((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|@reduxjs/toolkit|immer|react-redux|redux|reselect|@trova/shared))"
     ],
     "collectCoverageFrom": [
       "src/**/*.{ts,tsx}",

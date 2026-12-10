@@ -3,7 +3,7 @@ import { Logger, ServiceUnavailableException } from '@nestjs/common';
 
 /**
  * Card payments for project stages. The customer pays on the provider's own hosted page, so card
- * numbers never touch Fixli. Money arrives in Fixli's account and is held until the stage is
+ * numbers never touch Trova. Money arrives in Trova's account and is held until the stage is
  * approved (the professional is then credited on their ledger), or refunded.
  */
 export interface CardGateway {

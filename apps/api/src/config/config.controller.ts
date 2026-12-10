@@ -2,7 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
-import { ALL_COUNTRY_CODES, COUNTRIES, type CountryListItem } from '@fixli/shared';
+import { ALL_COUNTRY_CODES, COUNTRIES, type CountryListItem } from '@trova/shared';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { FeatureFlagsService } from '../common/flags/feature-flags.service';

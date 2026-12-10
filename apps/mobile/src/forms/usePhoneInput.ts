@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   countryFromE164, formatAsYouType, parsePhone, phoneErrorMessage,
   type CountryCode, type PhoneParseResult,
-} from '@fixli/shared';
+} from '@trova/shared';
 
 /**
  * Masked phone state for one field. The text is formatted for the selected country as the user

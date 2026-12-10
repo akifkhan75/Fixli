@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { isCountryCode, parsePhone, phoneErrorMessage, type CountryCode } from '@fixli/shared';
+import { isCountryCode, parsePhone, phoneErrorMessage, type CountryCode } from '@trova/shared';
 import { PrismaService } from '../database/prisma.service';
 import { JobsService } from '../jobs/jobs.service';
 import { DomainEvents } from '../common/events/domain-events';

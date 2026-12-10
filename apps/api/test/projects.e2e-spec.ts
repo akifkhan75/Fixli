@@ -301,7 +301,7 @@ describe('Projects: bids, stages, escrow and direct payment (e2e)', () => {
       const fee = entries.find((e) => e.type === 'COMMISSION_OWED')!.amount;
       expect(credit).toBe(-8_000_000);
       expect(fee).toBeGreaterThan(0);
-      expect(await balance()).toBe(credit + fee); // negative: Fixli owes the professional
+      expect(await balance()).toBe(credit + fee); // negative: Trova owes the professional
       expect((await stage(p.stages[0].id)).payments[0]).toMatchObject({ status: 'RELEASED', commission: fee });
     });
 
@@ -392,7 +392,7 @@ describe('Projects: bids, stages, escrow and direct payment (e2e)', () => {
     });
   });
 
-  // Ledger convention: + = the professional owes Fixli, − = Fixli owes them. Every new entry type is checked by direction.
+  // Ledger convention: + = the professional owes Trova, − = Trova owes them. Every new entry type is checked by direction.
   describe('finance: payouts, refunds, chargebacks, tax and reconciliation', () => {
     const rid = () => `${tag}-${Math.random().toString(36).slice(2)}`;
     const fin = (path: string) => http().post(`/api/admin/v1/finance/${path}`).set(as('finance'));

@@ -21,7 +21,7 @@ export class AdminFinanceController {
 
   @Post('workers/:id/payouts')
   @RequirePermission('finance.settle')
-  @ApiOperation({ summary: 'Record money paid to a professional Fixli owed' })
+  @ApiOperation({ summary: 'Record money paid to a professional Trova owed' })
   pay(@Param('id') id: string, @CurrentUser('id') staffId: string, @Body() dto: PayoutDto) { return this.finance.recordPayout(id, staffId, dto); }
 
   @Post('payouts/:id/fail')

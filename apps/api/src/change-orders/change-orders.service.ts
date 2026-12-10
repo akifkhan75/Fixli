@@ -1,4 +1,4 @@
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { JobAccessService } from '../common/access/job-access.service';

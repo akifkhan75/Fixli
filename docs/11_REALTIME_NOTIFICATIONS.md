@@ -1,4 +1,4 @@
-# Fixli — Realtime, Location & Notifications
+# Trova — Realtime, Location & Notifications
 
 ## Realtime events
 

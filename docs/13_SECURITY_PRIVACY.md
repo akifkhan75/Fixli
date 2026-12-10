@@ -1,4 +1,4 @@
-# Fixli — Security & Privacy
+# Trova — Security & Privacy
 
 ## Authentication
 - short-lived access tokens

@@ -1,7 +1,7 @@
 # Maestro flows
 
 Run against a **dev build** (EAS development client or a local `expo run`) pointed at an API with
-`pnpm --filter @fixli/api db:seed` applied (demo accounts, password `password123`):
+`pnpm --filter @trova/api db:seed` applied (demo accounts, password `password123`):
 
 ```
 maestro test apps/mobile/.maestro

@@ -9,7 +9,7 @@ const allText = (o: unknown): string[] =>
   typeof o === 'string' ? [o] : typeof o === 'function' ? [String((o as any)(3))] : Array.isArray(o) ? o.flatMap(allText) : o && typeof o === 'object' ? Object.values(o).flatMap(allText) : [];
 
 describe('safety wording (legal L10)', () => {
-  it('never claims Fixli contacted the police or emergency services, and types no numbers', () => {
+  it('never claims Trova contacted the police or emergency services, and types no numbers', () => {
     const text = allText(SOS_COPY).join('\n');
     expect(text).not.toMatch(/we (have )?(called|contacted|alerted) (the )?(police|ambulance|emergency|rescue)/i);
     expect(text).not.toMatch(/help is on (the|its) way/i);

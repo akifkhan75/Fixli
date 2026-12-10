@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // after sign-in, otherwise a random install id. With no PostHog key configured nothing leaves the
 // device. Analytics must never break the app: every failure is swallowed.
 
-const ANON_KEY = '@fixli_anon_id';
+const ANON_KEY = '@trova_anon_id';
 const FLUSH_AT = 10;
 const FLUSH_MS = 10_000;
 const MAX_QUEUE = 200;
@@ -45,7 +45,7 @@ export class AnalyticsService {
     if (opts.host !== undefined) this.host = opts.host.replace(/\/+$/, '');
   }
 
-  /** Set by the app: events are only collected while the person has agreed (Language & appearance > Help improve Fixli). */
+  /** Set by the app: events are only collected while the person has agreed (Language & appearance > Help improve Trova). */
   static consentGate: (() => boolean) | null = null;
 
   static get active() { return !!this.key && this.enabled && (this.consentGate ? this.consentGate() : true); }
@@ -83,7 +83,7 @@ export class AnalyticsService {
     this.queue.push({
       event,
       distinct_id: this.distinctId ?? 'anon_unknown',
-      properties: { ...stripPII(properties), ...(this.userType ? { user_type: this.userType } : {}), $lib: 'fixli-mobile' },
+      properties: { ...stripPII(properties), ...(this.userType ? { user_type: this.userType } : {}), $lib: 'trova-mobile' },
       timestamp: new Date().toISOString(),
     });
     if (this.queue.length > MAX_QUEUE) this.queue.splice(0, this.queue.length - MAX_QUEUE);

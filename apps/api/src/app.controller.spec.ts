@@ -11,7 +11,7 @@ const make = (opts: { db?: boolean; beats?: { name: string; ageMs: number; stale
 
 describe('health', () => {
   it('liveness needs nothing: it answers even when everything else is down', () => {
-    expect(make({ db: false }).healthCheck()).toMatchObject({ status: 'ok', service: 'fixli-api' });
+    expect(make({ db: false }).healthCheck()).toMatchObject({ status: 'ok', service: 'trova-api' });
   });
 
   it('ready: everything fine is "ok" with HTTP 200', async () => {

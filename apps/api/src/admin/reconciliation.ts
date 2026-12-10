@@ -1,4 +1,4 @@
-/** The checks that say whether Fixli's money records agree with each other. Pure: easy to test. */
+/** The checks that say whether Trova's money records agree with each other. Pure: easy to test. */
 
 export interface Mismatch { kind: string; entity: string; id: string; expected: number | null; actual: number | null; message: string }
 

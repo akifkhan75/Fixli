@@ -54,7 +54,7 @@ describe('EarningsService', () => {
     const ledger = (takenBack: number) => prisma.ledgerEntry.aggregate.mockImplementation(async ({ where }: any) => ({ _sum: { amount: where.type === 'TAX' ? 1_920 : where.type === 'COMMISSION_OWED' ? 12_000 : takenBack } }));
     ledger(20_000); // a refund or chargeback charged to them
     expect(await svc.summary('w1')).toMatchObject({ gross: 130_000, commission: 12_000, tax: 1_920, net: 116_080 });
-    ledger(0); // a chargeback Fixli paid: nothing on their ledger, so nothing leaves their earnings
+    ledger(0); // a chargeback Trova paid: nothing on their ledger, so nothing leaves their earnings
     expect(await svc.summary('w1')).toMatchObject({ gross: 150_000, net: 136_080 });
     expect(prisma.ledgerEntry.aggregate.mock.calls.some((c: any) => c[0].where.type.in?.join() === 'REFUND,CHARGEBACK')).toBe(true);
   });

@@ -1,4 +1,4 @@
-import { COUNTRIES } from '@fixli/shared';
+import { COUNTRIES } from '@trova/shared';
 import { capStatus, commissionConfigFor, computeCommission } from './commission';
 
 const pk = COUNTRIES.PK.commission; // 12%, min 100.00, max 1,500.00, soft 3,000.00, hard 5,000.00 PKR (minor units)

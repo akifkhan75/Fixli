@@ -1,4 +1,4 @@
-# Fixli — AI Specification
+# Trova — AI Specification
 
 ## AI philosophy
 

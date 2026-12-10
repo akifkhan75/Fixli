@@ -4,7 +4,7 @@ import { Linking, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { useTheme } from '../../src/hooks/useTheme';
 import { friendlyError } from '../../src/hooks/useApi';
 import { useAppSelector } from '../../src/hooks/useRedux';

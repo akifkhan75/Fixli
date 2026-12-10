@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Zap, Droplets, Wind, Flame, Hammer, Sparkles, Lock, Plug, Search, MapPin, Star, BadgeCheck, MessageCircle, Siren, Check, ChevronRight, Wifi, BatteryFull, SignalHigh, Home, ClipboardList, Wallet, User, Power } from 'lucide-react'
 
-// Illustrations of the Fixli app, drawn from its real colours, type and screens (apps/mobile/src/theme).
+// Illustrations of the Trova app, drawn from its real colours, type and screens (apps/mobile/src/theme).
 // Names, prices and places are sample data.
 
 export function Phone({ children, tilt, label }: { children: ReactNode; tilt?: 'left' | 'right'; label: string }) {
@@ -129,7 +129,7 @@ export function Earnings() {
         <div className="bars">{bars.map((b, i) => <span key={i} style={{ height: `${b}%` }} className={i === 5 ? 'hot' : ''} />)}</div>
         <div className="bars-x">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
         <div className="row"><span>Jobs paid in cash</span><b>Rs 46,800</b></div>
-        <div className="row"><span>Fixli commission</span><b>- Rs 5,600</b></div>
+        <div className="row"><span>Trova commission</span><b>- Rs 5,600</b></div>
         <div className="row total"><span>You keep</span><b>Rs 41,200</b></div>
       </div>
       <Tabs items={workerTabs} active={2} />

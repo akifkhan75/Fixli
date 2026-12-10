@@ -194,7 +194,7 @@ describe('Admin console (doc 27 F6, e2e)', () => {
     expect(p.body.items.length).toBeGreaterThan(0);
   });
 
-  it('finance: whom Fixli owes, and project stage payments', async () => {
+  it('finance: whom Trova owes, and project stage payments', async () => {
     await prisma.worker.update({ where: { id: ids.pro2 }, data: { ledgerBalance: -50_000 } });
     const owed = await http().get('/api/admin/v1/finance/balances?direction=owed').set(as('finance')).expect(200);
     expect(owed.body.find((w: any) => w.id === ids.pro2)).toMatchObject({ ledgerBalance: -50_000 });

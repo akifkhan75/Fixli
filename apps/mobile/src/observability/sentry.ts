@@ -42,7 +42,7 @@ export function initSentry(dsn = process.env.EXPO_PUBLIC_SENTRY_DSN) {
     enabled,
     debug: false,
     environment: process.env.EXPO_PUBLIC_APP_ENV || (__DEV__ ? 'development' : 'production'),
-    release: `${Constants.expoConfig?.slug ?? 'fixli'}@${Constants.expoConfig?.version ?? '0'}`,
+    release: `${Constants.expoConfig?.slug ?? 'trova'}@${Constants.expoConfig?.version ?? '0'}`,
     sendDefaultPii: false,
     beforeSend: (e) => scrubEvent(e as any) as any,
     beforeBreadcrumb: (b) => (b.category === 'console' ? null : b),

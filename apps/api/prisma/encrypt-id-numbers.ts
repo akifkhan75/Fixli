@@ -4,7 +4,7 @@ import { encryptField, isEncrypted } from '../src/common/crypto/field-crypto';
 /**
  * One-off, idempotent backfill: encrypts identity numbers (VerificationCase.reference) that were
  * stored as plaintext before R4. Safe to re-run: already-encrypted values are skipped.
- *   FIELD_ENCRYPTION_KEY=... pnpm --filter @fixli/api db:encrypt-ids
+ *   FIELD_ENCRYPTION_KEY=... pnpm --filter @trova/api db:encrypt-ids
  * Run once after deploying R4, BEFORE anyone is allowed to read the old rows directly.
  */
 export async function encryptIdNumbers(prisma: PrismaClient): Promise<{ encrypted: number; skipped: number }> {

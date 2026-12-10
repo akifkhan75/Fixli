@@ -1,4 +1,4 @@
-# Fixli: Audit of Phases 7–13
+# Trova: Audit of Phases 7–13
 
 > Date: 2026-10-11. Scope: commits `f2e8b3e`…`f512f60` (everything after Phase 6, `9e0901d`), checked against the Phase 7–13 plan in doc 24 and held to the same standard as Phases 1–6.
 > Method: every check was run, not assumed (type checks, unit tests, end-to-end tests on a real Postgres + Redis, starting the API, building the admin portal, bundling the app, comparing the database to the migrations), and then the code was read.
@@ -85,7 +85,7 @@ The two problems above are exactly what those checks exist to catch. Restore the
 | # | Sev | Finding | Where |
 |---|---|---|---|
 | 7.1 | **P1** | **Chat isn't real-time.** The app sends through REST (`api.sendChatMessage`), and the REST path sends no live event. Only the socket `sendMessage` handler does, and the app doesn't use it. The app also listens for `newMessage` while the server now sends `message.created`. The other person sees a message only after reopening the thread. | `ChatThreadScreen.tsx`, `chat.controller.ts`, `chat.gateway.ts`, mobile `socket.ts:74` |
-| 7.2 | **P1** | **Anyone can post fake "system" messages.** `isSystem` is a field the client can set in `SendMessageDto`. A user can post a grey "Fixli" message such as "Pay the advance to 03xx…". It also skips the contact-sharing check and the notification. | `dto/send-message.dto.ts`, `chat.service.ts` |
+| 7.2 | **P1** | **Anyone can post fake "system" messages.** `isSystem` is a field the client can set in `SendMessageDto`. A user can post a grey "Trova" message such as "Pay the advance to 03xx…". It also skips the contact-sharing check and the notification. | `dto/send-message.dto.ts`, `chat.service.ts` |
 | 7.3 | **P1** | **Image messages accept any storage path.** `imageKey` is a raw string from the client, not an upload consumed through the Phase 3 upload flow (`storage.consume`), so a message can point at any stored file, including private ID documents. It's stored and returned as-is; no image is shown and there's no image picker. | `chat.service.ts`, DTO |
 | 7.4 | **P1** | **Private message text in push notifications.** The `chat.message` template puts the full message text in the lock-screen notification. Phase 6 set the rule: never send private message text in a push (doc 16 privacy). | `templates.ts` |
 | 7.5 | P1 | **Blocking does almost nothing.** It only makes that one conversation read-only. The blocked person can still be matched with, booked by and notified about the blocker, and `sendMessage` never checks the Block table. | `chat.service.ts`, matching |
@@ -224,7 +224,7 @@ The two problems above are exactly what those checks exist to catch. Restore the
 | # | Sev | Finding | Where |
 |---|---|---|---|
 | 13.1 | **P0** | CI regressions; see P0-3. | `.github/workflows/*` |
-| 13.2 | **P1** | **The legal pages promise things the product doesn't do.** The privacy policy claims "OCR and human review", "hold funds in escrow", and payments via "PCI-compliant payment gateways". Fixli has none of these; it's cash only. There's no Urdu version. There are two overlapping terms files (`terms.md` and `terms-of-service.md`). They need counsel (legal L-items) before publishing. | `docs/legal/*` |
+| 13.2 | **P1** | **The legal pages promise things the product doesn't do.** The privacy policy claims "OCR and human review", "hold funds in escrow", and payments via "PCI-compliant payment gateways". Trova has none of these; it's cash only. There's no Urdu version. There are two overlapping terms files (`terms.md` and `terms-of-service.md`). They need counsel (legal L-items) before publishing. | `docs/legal/*` |
 | 13.3 | P1 | **Junk files committed against O11:** `Prolivo_Product_Documentation.zip`, `scratch_login.tsx`, `screenshot.png`, `schema.prisma.bak`. Remove them from git; the zip may also contain internal documents. | repo root |
 | 13.4 | P2 | **The load test only hits the health check and the countries config.** Nothing for login, matching, chat or socket fan-out. There are no resilience tests and no backup/restore drill or runbook. | `tests/load/artillery.yml` |
 | 13.5 | P2 | **The Maestro flows don't match the app.** For example, the customer flow starts by tapping "I need a service" at launch, but the app opens on sign-in. They have never run in CI. There's no admin flow. | `.maestro/*`, `apps/mobile/.maestro/*` (two folders) |

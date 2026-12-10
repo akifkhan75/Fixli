@@ -4,7 +4,7 @@
 //   - socket delivery p95 under 1 s, with the sender on one instance and the receiver on the other
 //   - no 5xx and no dropped sockets
 //
-//   pnpm --filter @fixli/api build && pnpm --filter @fixli/api db:seed:catalog
+//   pnpm --filter @trova/api build && pnpm --filter @trova/api db:seed:catalog
 //   DATABASE_URL=... REDIS_URL=redis://127.0.0.1:6399 node load/run.mjs
 // Knobs: CUSTOMERS (200), WORKERS (400), RAMP_SECONDS (30), LOGINS (40).
 // "Pilot scale x 10": the pilot is assumed to be about 20 requests in flight at peak, so 200 requests
@@ -93,7 +93,7 @@ function mint(userId, type, sid) {
 
 async function seed() {
   const cat = await prisma.serviceCategory.findUnique({ where: { name: 'PLUMBING' } });
-  if (!cat) throw new Error('Run the catalogue seed first (pnpm --filter @fixli/api db:seed:catalog).');
+  if (!cat) throw new Error('Run the catalogue seed first (pnpm --filter @trova/api db:seed:catalog).');
   const hash = await bcrypt.hash('Load-test-pass-42', 12);
   const mk = async (kind, i) => {
     const phone = `+92300${String(kind === 'c' ? 1_000_000 + i : 5_000_000 + i)}`;

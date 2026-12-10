@@ -1,11 +1,11 @@
 import { analytics } from '../services/analytics';
 import { createSlice, createAsyncThunk, type PayloadAction } from '@reduxjs/toolkit';
-import type { IUser, AuthFlowState } from '@fixli/shared';
+import type { IUser, AuthFlowState } from '@trova/shared';
 import * as api from '../services/api';
 import { outbox } from '../services/offline';
 import { AnalyticsService } from '../services/productAnalytics';
 import { saveTokens, clearTokens, getAccessToken } from '../services/session';
-import type { CountryCode } from '@fixli/shared';
+import type { CountryCode } from '@trova/shared';
 import type { RootState } from './index';
 import { t } from '../i18n';
 

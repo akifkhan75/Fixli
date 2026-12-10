@@ -30,10 +30,10 @@ export class CardWebhookController {
   @Header('Content-Type', 'text/html; charset=utf-8')
   returned(@Query('status') status?: string) {
     const ok = status === 'success';
-    return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixli</title>
+    return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trova</title>
 <body style="font-family:system-ui;text-align:center;padding:48px 24px">
 <h1>${ok ? 'Payment received' : 'Payment not completed'}</h1>
-<p>${ok ? 'Go back to the Fixli app. The stage updates in a moment.' : 'No money was taken. Go back to the Fixli app to try again.'}</p>
-<p><a href="fixli://">Open Fixli</a></p></body>`;
+<p>${ok ? 'Go back to the Trova app. The stage updates in a moment.' : 'No money was taken. Go back to the Trova app to try again.'}</p>
+<p><a href="trova://">Open Trova</a></p></body>`;
   }
 }

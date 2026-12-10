@@ -24,7 +24,7 @@ function key(): Buffer {
     warnedDevKey = true;
     logger.warn('FIELD_ENCRYPTION_KEY is not set: using a fixed development key. Never do this in production.');
   }
-  return createHash('sha256').update('fixli-dev-only-field-key').digest();
+  return createHash('sha256').update('trova-dev-only-field-key').digest();
 }
 
 export const isEncrypted = (v: string | null | undefined): v is string => !!v && v.startsWith(PREFIX);

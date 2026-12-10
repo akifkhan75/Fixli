@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MilestoneStatus, Prisma } from '@prisma/client';
-import { computeCommission, routes } from '@fixli/shared';
+import { computeCommission, routes } from '@trova/shared';
 import { PrismaService } from '../database/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { NotificationService } from '../notifications/notifications.service';
@@ -26,10 +26,10 @@ interface Released { commission: number; becameBlocked: boolean; completed: bool
 
 /**
  * Project stages and their money.
- *  ESCROW: customer pays a stage by card (held by Fixli) -> work -> customer approves -> the
- *          professional is credited the amount minus Fixli's fee on their ledger.
+ *  ESCROW: customer pays a stage by card (held by Trova) -> work -> customer approves -> the
+ *          professional is credited the amount minus Trova's fee on their ledger.
  *  DIRECT: work -> customer approves and pays the professional themselves -> the professional
- *          confirms receipt -> only Fixli's fee is booked on their ledger.
+ *          confirms receipt -> only Trova's fee is booked on their ledger.
  * Every status change is conditional on the status it was read in, and every ledger line has a key
  * naming the real event, so retries and races can't move money twice.
  */
@@ -330,7 +330,7 @@ export class MilestonesService {
   async markPaid(milestoneId: string, workerId: string) {
     const m = await this.load(milestoneId, workerId, 'worker');
     if (m.status === 'RELEASED') return { status: m.status };
-    if (m.project.paymentMode !== 'DIRECT') throw new ForbiddenException('Fixli releases this payment');
+    if (m.project.paymentMode !== 'DIRECT') throw new ForbiddenException('Trova releases this payment');
     const result = await this.prisma.$transaction((tx) => this.release(tx, m, 'worker'));
     await this.afterRelease(m, result);
     this.refresh(m);
@@ -357,7 +357,7 @@ export class MilestonesService {
       amount = m.amount - payment.refundedAmount;
       commission = computeCommission(amount, rule);
       await tx.projectPayment.update({ where: { id: payment.id }, data: { commission, releasedAmount: amount } });
-      // Fixli holds the money: credit what is left of it (negative = Fixli owes the professional), then take the fee.
+      // Trova holds the money: credit what is left of it (negative = Trova owes the professional), then take the fee.
       await this.ledger.post(tx, { workerId, type: 'ESCROW_CREDIT', amount: -amount, currency, idempotencyKey: `escrow:${m.id}`, note });
     } else {
       commission = computeCommission(amount, rule);

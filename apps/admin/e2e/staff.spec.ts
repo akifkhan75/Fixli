@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const ADMIN = { email: 'maestro-admin@fixli.test', password: 'Maestro-pass-42' };
+const ADMIN = { email: 'maestro-admin@trova.test', password: 'Maestro-pass-42' };
 
 test.describe.configure({ mode: 'serial' });
 
@@ -84,7 +84,7 @@ test('a menu link a role does not have is not offered (Finance cannot see docume
   const login = await request.post(`${api}/auth/admin/login`, { data: { email: ADMIN.email, password: ADMIN.password, deviceId: 'playwright-device-01' } });
   expect(login.ok()).toBeTruthy();
   const { token } = await login.json();
-  const created = await request.post(`${api}/admin/v1/staff`, { headers: { Authorization: `Bearer ${token}` }, data: { email: `finance-${Date.now()}@fixli.test`, name: 'Finance Only', roles: ['Finance'] } });
+  const created = await request.post(`${api}/admin/v1/staff`, { headers: { Authorization: `Bearer ${token}` }, data: { email: `finance-${Date.now()}@trova.test`, name: 'Finance Only', roles: ['Finance'] } });
   expect(created.ok()).toBeTruthy();
   const { temporaryPassword, email } = await created.json().then((b) => ({ ...b, email: b.email }));
 

@@ -19,7 +19,7 @@ The only definition of allowed stage changes is `apps/api/src/projects/project-s
 
 - **Card (escrow):** customer pays a stage on the provider's page → held → approval writes
   `ESCROW_CREDIT` (−amount) and `COMMISSION_OWED` (+fee) to the professional's ledger. A negative
-  balance means Fixli owes the professional.
+  balance means Trova owes the professional.
 - **Direct:** customer approves, pays the professional, professional confirms → only the fee is booked.
 - Silence: a submitted stage is approved after `PROJECT_AUTO_APPROVE_DAYS` (7); a direct payment
   approved that long ago is treated as received. A dispute stops both.
@@ -39,7 +39,7 @@ stripe listen --forward-to localhost:3002/api/payments/stripe/webhook
 | Limit | Detail |
 |-------|--------|
 | No card payments for quick jobs | Cards cover project stages only. Quick jobs remain cash. |
-| No automatic payouts | Money owed to a professional is paid by Finance on any local rail and recorded in the console (Finance → What Fixli owes), which books it on the ledger. Stripe Connect was not built: it is unavailable in Pakistan and holding funds needs the L5 answer. |
+| No automatic payouts | Money owed to a professional is paid by Finance on any local rail and recorded in the console (Finance → What Trova owes), which books it on the ledger. Stripe Connect was not built: it is unavailable in Pakistan and holding funds needs the L5 answer. |
 | Project size | One project totals at most 2,000,000,000 minor units (PKR 20,000,000): money columns are 32-bit. Raising it means moving money columns to `BIGINT`. |
 | Changing scope | An awarded project's stages cannot be edited or added. Agree changes in chat, then cancel remaining stages (dispute/support) or post a new project. |
 | One trade per project | A whole house needs one project per trade. |
@@ -92,6 +92,6 @@ Ignored in `package.json` → `pnpm.auditConfig.ignoreGhsas` (accepted by the ow
 
 ### Deploying this round
 1. Apply migrations `20261127000000_projects` and `20261127010000_hot_path_indexes` (additive; no database rebuild).
-2. Seed the catalog again (`pnpm --filter @fixli/api db:seed:catalog`) for the building trades.
+2. Seed the catalog again (`pnpm --filter @trova/api db:seed:catalog`) for the building trades.
 3. Set the new variables (see `.env.example`).
 4. Ship a new native app build: this round adds `expo-speech` and `react-native-worklets`.

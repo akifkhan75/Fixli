@@ -1,5 +1,5 @@
 {
-  "name": "@fixli/api",
+  "name": "@trova/api",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -28,7 +28,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3",
     "@aws-sdk/s3-request-presigner": "^3",
-    "@fixli/shared": "workspace:*",
+    "@trova/shared": "workspace:*",
     "@google/generative-ai": "^0.24.1",
     "@nestjs/common": "^10.4.0",
     "@nestjs/config": "^3.2.0",

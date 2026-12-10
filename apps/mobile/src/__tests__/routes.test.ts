@@ -1,6 +1,6 @@
 import { existsSync } from 'fs';
 import { join } from 'path';
-import { ROUTE_PATTERNS, routes } from '@fixli/shared';
+import { ROUTE_PATTERNS, routes } from '@trova/shared';
 
 /** Every link the server can put in a notification opens a real screen (doc 26 7.7). */
 describe('notification links', () => {

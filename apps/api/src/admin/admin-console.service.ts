@@ -93,7 +93,7 @@ export class AdminConsoleService {
     const from = fromIso ? new Date(fromIso) : new Date(to.getTime() - 7 * 86_400_000);
     const inRange = { gte: from, lt: to };
     const [revenue, failedCards, rejectedSettlements, disputedCash] = await Promise.all([
-      // Fixli's own income: the fees booked in the period.
+      // Trova's own income: the fees booked in the period.
       this.prisma.ledgerEntry.aggregate({ where: { type: 'COMMISSION_OWED', createdAt: inRange }, _sum: { amount: true } }),
       this.prisma.projectPayment.count({ where: { status: { in: ['FAILED', 'EXPIRED'] }, updatedAt: inRange } }),
       this.prisma.settlement.count({ where: { status: 'FAILED', createdAt: inRange } }),
@@ -342,7 +342,7 @@ export class AdminConsoleService {
     return page(rows, take);
   }
 
-  /** Ledger: + = the worker owes Fixli, − = Fixli owes the worker (released card money). Largest first. */
+  /** Ledger: + = the worker owes Trova, − = Trova owes the worker (released card money). Largest first. */
   balances(direction: 'owes' | 'owed' = 'owes') {
     return this.prisma.worker.findMany({
       where: { ledgerBalance: direction === 'owed' ? { lt: 0 } : { gt: 0 } },
@@ -352,7 +352,7 @@ export class AdminConsoleService {
     });
   }
 
-  /** Money for project stages (card money held by Fixli, or direct payments). */
+  /** Money for project stages (card money held by Trova, or direct payments). */
   async projectPayments(q: ProjectPaymentQuery) {
     const take = 50;
     const rows = await this.prisma.projectPayment.findMany({

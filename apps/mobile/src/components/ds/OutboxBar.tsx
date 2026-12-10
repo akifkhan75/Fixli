@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { useAppSelector } from '../../hooks/useRedux';
 import { selectCurrentUser } from '../../store/authSlice';
 import { useI18n } from '../../hooks/useI18n';

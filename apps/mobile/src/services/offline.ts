@@ -42,7 +42,7 @@ export interface KeyValueStore {
 
 export interface FlushResult { sent: string[]; rejected: string[]; expired: OutboxItem[]; retrying: number }
 
-const STORAGE_KEY = '@fixli_outbox_v1';
+const STORAGE_KEY = '@trova_outbox_v1';
 
 export function backoffMs(attempts: number): number {
   return BACKOFF_SECONDS[Math.min(attempts, BACKOFF_SECONDS.length) - 1 < 0 ? 0 : Math.min(attempts, BACKOFF_SECONDS.length) - 1] * 1000;

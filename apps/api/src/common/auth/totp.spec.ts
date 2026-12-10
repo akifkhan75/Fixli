@@ -28,7 +28,7 @@ describe('TOTP (RFC 6238 / 4226)', () => {
     expect(verifyTotp(s, 'abcdef', now)).toBe(false);
   });
   it('builds an authenticator link', () => {
-    expect(otpauthUrl('ABC', 'ops@fixli.pk')).toBe('otpauth://totp/Fixli%20Staff%3Aops%40fixli.pk?secret=ABC&issuer=Fixli%20Staff&algorithm=SHA1&digits=6&period=30');
+    expect(otpauthUrl('ABC', 'ops@trova.pk')).toBe('otpauth://totp/Trova%20Staff%3Aops%40trova.pk?secret=ABC&issuer=Trova%20Staff&algorithm=SHA1&digits=6&period=30');
   });
   it('recovery codes are unique, and only hashes are kept', () => {
     const { codes, hashes } = generateRecoveryCodes();

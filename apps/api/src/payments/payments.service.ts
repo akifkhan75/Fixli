@@ -1,7 +1,7 @@
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { computeCommission } from '@fixli/shared';
+import { computeCommission } from '@trova/shared';
 import { PrismaService } from '../database/prisma.service';
 import { JobAccessService } from '../common/access/job-access.service';
 import { DomainEvents } from '../common/events/domain-events';
@@ -18,7 +18,7 @@ export const CASH_REMINDER_HOURS = [2, 12, 23];
 /**
  * Cash on completion (doc 22 §11.8, doc 25 D13):
  *  1. the worker marks "cash received": always the job's agreed total, once per job;
- *  2. the customer confirms (or, after CASH_AUTO_CONFIRM_HOURS, the system does), and Fixli's
+ *  2. the customer confirms (or, after CASH_AUTO_CONFIRM_HOURS, the system does), and Trova's
  *     commission is booked on the worker's ledger exactly once;
  *  3. or the customer says "I didn't pay that": the payment is disputed, no commission is charged.
  */

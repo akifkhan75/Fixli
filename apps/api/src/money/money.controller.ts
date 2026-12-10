@@ -50,7 +50,7 @@ export class MoneyController {
 
   @Post('workers/me/settlements')
   @Roles('worker')
-  @ApiOperation({ summary: 'Report a payment of what you owe (checked by Fixli before it counts)' })
+  @ApiOperation({ summary: 'Report a payment of what you owe (checked by Trova before it counts)' })
   report(@CurrentUser('id') id: string, @Body() dto: ReportSettlementDto) {
     return this.settlements.report(id, dto);
   }

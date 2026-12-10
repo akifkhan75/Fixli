@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 
-/** Server links to app screens go through `routes` (@fixli/shared), which the app tests against its screens. */
+/** Server links to app screens go through `routes` (@trova/shared), which the app tests against its screens. */
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);

@@ -1,4 +1,4 @@
-# Fixli — Globalization Strategy
+# Trova — Globalization Strategy
 
 ## International-by-default
 

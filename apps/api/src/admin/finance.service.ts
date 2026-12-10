@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { routes } from '@fixli/shared';
+import { routes } from '@trova/shared';
 import { PrismaService } from '../database/prisma.service';
 import { AuditService } from '../common/audit/audit.service';
 import { NotificationService } from '../notifications/notifications.service';
@@ -13,7 +13,7 @@ const paged = <T extends { id: string }>(rows: T[]) => ({ items: rows.slice(0, T
 const cursorArgs = (cursor?: string) => ({ orderBy: [{ createdAt: 'desc' as const }, { id: 'desc' as const }], take: TAKE + 1, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}) });
 const PAYMENT = { select: { id: true, amount: true, status: true, milestone: { select: { title: true, project: { select: { title: true, customer: { select: { name: true } } } } } } } };
 
-/** Money leaving Fixli or taken back from it: payouts, refunds and chargebacks. All audited. */
+/** Money leaving Trova or taken back from it: payouts, refunds and chargebacks. All audited. */
 @Injectable()
 export class FinanceService {
   constructor(
@@ -31,7 +31,7 @@ export class FinanceService {
     return paged(rows.map(({ idempotencyKey, ...r }) => r));
   }
 
-  /** Record money Fixli sent to a professional it owed. Never more than is owed, once per click. */
+  /** Record money Trova sent to a professional it owed. Never more than is owed, once per click. */
   async recordPayout(workerId: string, staffId: string, dto: PayoutDto) {
     const country = await this.countries.forWorker(workerId);
     if (!country.settlementRails.some((r) => r.id === dto.rail)) throw new BadRequestException({ code: 'UNKNOWN_RAIL', message: 'Choose one of the configured payment methods.' });
@@ -42,7 +42,7 @@ export class FinanceService {
       if (!w) throw new NotFoundException('Worker not found');
       const seen = await tx.payout.findUnique({ where: { idempotencyKey: key } });
       if (seen) return { payout: seen, duplicate: true };
-      if (dto.amount > -w.ledgerBalance) throw new ConflictException({ code: 'PAYOUT_ABOVE_OWED', message: 'That is more than Fixli owes this professional.' });
+      if (dto.amount > -w.ledgerBalance) throw new ConflictException({ code: 'PAYOUT_ABOVE_OWED', message: 'That is more than Trova owes this professional.' });
       const payout = await tx.payout.create({
         data: { workerId, amount: dto.amount, currency: country.currency, rail: dto.rail, reference: dto.reference.trim(), note: dto.note?.trim() || null, idempotencyKey: key, createdById: staffId },
       });
@@ -57,7 +57,7 @@ export class FinanceService {
     return payout;
   }
 
-  /** The transfer bounced: Fixli owes the money again. */
+  /** The transfer bounced: Trova owes the money again. */
   async failPayout(id: string, staffId: string, reason: string) {
     const out = await this.prisma.$transaction(async (tx) => {
       const r = await tx.payout.updateMany({ where: { id, status: 'RECORDED' }, data: { status: 'FAILED', failReason: reason.trim(), failedById: staffId, failedAt: new Date() } });

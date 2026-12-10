@@ -7,7 +7,7 @@ import { CardPaymentActions, Chargebacks, Payouts, PayoutForm, ReconciliationRep
 import { Badge, errText, Failed, Loading, LoadMore, ReasonButton, Section, when } from '../ui';
 import './Pages.css';
 
-const TABS = { settlements: 'Payments to Fixli', balances: 'What workers owe', owed: 'What Fixli owes', payments: 'Job payments', projects: 'Project payments', payouts: 'Payouts', refunds: 'Refunds', chargebacks: 'Chargebacks', reconciliation: 'Reconciliation' } as const;
+const TABS = { settlements: 'Payments to Trova', balances: 'What workers owe', owed: 'What Trova owes', payments: 'Job payments', projects: 'Project payments', payouts: 'Payouts', refunds: 'Refunds', chargebacks: 'Chargebacks', reconciliation: 'Reconciliation' } as const;
 type Tab = keyof typeof TABS;
 
 function Settlements() {
@@ -96,11 +96,11 @@ function Balances({ direction }: { direction: 'owes' | 'owed' }) {
         {owed && can('finance.settle') ? <PayoutForm key={open.id} worker={open} onDone={() => { setOpen(null); void reload(); }} /> : null}
         <WorkerLedger worker={open} onChanged={reload} />
       </Section> : null}
-      {owed ? <p className="text-muted">Money Fixli holds for these professionals (released project stages, less fees). Pay it, then open the professional and record the payout.</p> : null}
+      {owed ? <p className="text-muted">Money Trova holds for these professionals (released project stages, less fees). Pay it, then open the professional and record the payout.</p> : null}
       <table className="data-table">
-        <thead><tr><th>Worker</th><th>{owed ? 'Fixli owes' : 'Owes Fixli'}</th>{owed ? null : <><th>Owed since</th><th>Status</th></>}</tr></thead>
+        <thead><tr><th>Worker</th><th>{owed ? 'Trova owes' : 'Owes Trova'}</th>{owed ? null : <><th>Owed since</th><th>Status</th></>}</tr></thead>
         <tbody>
-          {!data?.length ? <tr><td colSpan={owed ? 2 : 4} style={{ textAlign: 'center', padding: 32 }}>{owed ? 'Fixli owes no one.' : 'No one owes anything.'}</td></tr> : data.map((b) => (
+          {!data?.length ? <tr><td colSpan={owed ? 2 : 4} style={{ textAlign: 'center', padding: 32 }}>{owed ? 'Trova owes no one.' : 'No one owes anything.'}</td></tr> : data.map((b) => (
             <tr key={b.id} className="clickable" onClick={() => setOpen(b)}>
               <td>{b.user.name}</td><td>{money(Math.abs(b.ledgerBalance), b.currency)}</td>
               {owed ? null : <><td>{when(b.owedSince)}</td><td>{b.balanceBlocked ? <Badge value="BLOCKED" /> : <span className="text-muted">can take jobs</span>}</td></>}

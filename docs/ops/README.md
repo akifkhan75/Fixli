@@ -1,6 +1,6 @@
 # Operations (doc 27 F8.2)
 
-How Fixli is run once it is live. Short, tested where it can be, and honest about what is not set up yet.
+How Trova is run once it is live. Short, tested where it can be, and honest about what is not set up yet.
 
 | Page | Use it when |
 |---|---|
@@ -18,7 +18,7 @@ How Fixli is run once it is live. Short, tested where it can be, and honest abou
 | Alerts | rules written down below | create them in the monitoring tool |
 | Backups | restore drill script, proven on a copy | turn on automated backups at the database host; schedule the drill |
 | Staging | checklist and config | create the environment |
-| Load test | `pnpm --filter @fixli/api load`, weekly workflow | run it against staging before launch |
+| Load test | `pnpm --filter @trova/api load`, weekly workflow | run it against staging before launch |
 | Phone/browser tests | Playwright runs in CI; Maestro flows written | first Maestro run on an emulator |
 
 ## Settings that matter in production (see `.env.example` for all)

@@ -8,7 +8,7 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async (k: string) => { delete mockStore[k]; }),
 }));
 jest.mock('@react-native-async-storage/async-storage', () => ({ __esModule: true, default: { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn(async () => undefined) } }));
-import { IAuthResponse, IUser, AuthFlowState, UserType } from '@fixli/shared';
+import { IAuthResponse, IUser, AuthFlowState, UserType } from '@trova/shared';
 
 describe('authSlice', () => {
   const initialState = {

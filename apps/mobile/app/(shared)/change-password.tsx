@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { router } from 'expo-router';
-import { checkPassword, passwordIssueMessage } from '@fixli/shared';
+import { checkPassword, passwordIssueMessage } from '@trova/shared';
 import { useAppSelector } from '../../src/hooks/useRedux';
 import { selectCurrentUser } from '../../src/store/authSlice';
 import { useTheme } from '../../src/hooks/useTheme';

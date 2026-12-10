@@ -65,7 +65,7 @@ function Person({ id, onChanged }: { id: string; onChanged: () => void }) {
         <div><p className="text-muted">Joined</p><p>{when(u.createdAt)}</p></div>
         <div><p className="text-muted">Last sign-in</p><p>{when(u.lastLoginAt)}</p></div>
         {w ? <div><p className="text-muted">Professional</p><p>{label(w.activationStatus)}{w.isVerified ? ' · verified' : ''}{w.rating ? ` · ★ ${w.rating.toFixed(1)}` : ''} · {w.noShowCount} no-show(s)</p></div> : null}
-        {w?.money ? <div><p className="text-muted">Money</p><p>{w.money.ledgerBalance < 0 ? `Fixli owes ${money(-w.money.ledgerBalance, w.money.currency)}` : `Owes ${money(w.money.ledgerBalance, w.money.currency)}`}{w.money.balanceBlocked ? ' · paused' : ''}</p><Link to="/finance">Open Finance</Link></div> : null}
+        {w?.money ? <div><p className="text-muted">Money</p><p>{w.money.ledgerBalance < 0 ? `Trova owes ${money(-w.money.ledgerBalance, w.money.currency)}` : `Owes ${money(w.money.ledgerBalance, w.money.currency)}`}{w.money.balanceBlocked ? ' · paused' : ''}</p><Link to="/finance">Open Finance</Link></div> : null}
       </div>
       {w ? (
         <Section title="Documents">

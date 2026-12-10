@@ -37,7 +37,7 @@ import { Answers } from '../../../src/components/ds/Intake';
 const PAYMENT_LABEL_WORKER: Record<string, string> = {
   MARKED_BY_WORKER: 'Cash marked. Waiting for the customer to confirm.',
   CONFIRMED: 'Cash payment confirmed',
-  DISPUTED: 'The customer questioned this payment. Fixli support will look into it.',
+  DISPUTED: 'The customer questioned this payment. Trova support will look into it.',
   VOIDED: 'Payment not counted (resolved by support)',
 };
 

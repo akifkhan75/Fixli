@@ -1,7 +1,7 @@
 import type { ProjectStatus } from '@prisma/client';
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { COUNTRIES, isCountryCode, routes } from '@fixli/shared';
+import { COUNTRIES, isCountryCode, routes } from '@trova/shared';
 import { PrismaService } from '../database/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { NotificationService } from '../notifications/notifications.service';
@@ -239,7 +239,7 @@ export class ProjectsService {
     if (!invite) throw new NotFoundException('Project not found');
     if (worker?.activationStatus !== 'ACTIVE') throw new ForbiddenException({ code: 'WORKER_NOT_ACTIVE', message: 'Your account must be approved to send prices.' });
     if (await this.blocks.between(workerId, invite.project.customerId)) throw new NotFoundException('Project not found');
-    if (worker.balanceBlocked) throw new ForbiddenException({ code: 'COMMISSION_LIMIT', message: 'Settle what you owe Fixli to send new prices.' });
+    if (worker.balanceBlocked) throw new ForbiddenException({ code: 'COMMISSION_LIMIT', message: 'Settle what you owe Trova to send new prices.' });
     if (invite.project.status !== 'OPEN' || invite.project.hiddenAt) throw new ConflictException({ code: 'PROJECT_CLOSED', message: 'This project is no longer open.' });
     await this.marketplace.assertQualified(workerId, invite.project.categoryId);
     return { project: invite.project, name: worker.user.name };

@@ -1,4 +1,4 @@
-# Fixli — QA & Test Plan
+# Trova — QA & Test Plan
 
 ## Test layers
 

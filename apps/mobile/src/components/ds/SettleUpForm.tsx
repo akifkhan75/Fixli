@@ -11,8 +11,8 @@ import { Text } from './Text';
 import { t } from '../../i18n';
 
 /**
- * "I paid Fixli": the worker sends what they owe by JazzCash / Easypaisa / bank, then reports the
- * amount and the transaction reference here. It counts once Fixli has checked it.
+ * "I paid Trova": the worker sends what they owe by JazzCash / Easypaisa / bank, then reports the
+ * amount and the transaction reference here. It counts once Trova has checked it.
  */
 export function SettleUpForm({ owed, currency, rails, locale, onDone }: {
   owed: number; currency: string; rails: api.Earnings['settlementRails']; locale: string; onDone: () => void;
@@ -39,7 +39,7 @@ export function SettleUpForm({ owed, currency, rails, locale, onDone }: {
       <ChipChoice options={rails.map((r) => ({ id: r.id, label: r.label }))} selectedIds={rail} onChange={setRail} />
       {chosen ? (
         <Text variant="bodySmall" color={theme.colors.textSecondary}>
-          {chosen.account ? t('settleUpForm.sendTo', { account: chosen.account }) : t('settleUpForm.askFixliSupportFor')}
+          {chosen.account ? t('settleUpForm.sendTo', { account: chosen.account }) : t('settleUpForm.askTrovaSupportFor')}
         </Text>
       ) : null}
       <TextInput label={t('settleUpForm.amountYouPaid', { currency })} value={amount} onChangeText={setAmount} keyboardType="numeric" />

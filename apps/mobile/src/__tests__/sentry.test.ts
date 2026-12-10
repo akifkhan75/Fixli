@@ -1,5 +1,5 @@
 jest.mock('@sentry/react-native', () => ({ init: jest.fn() }));
-jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { slug: 'fixli', version: '2.0.0' } } }));
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { slug: 'trova', version: '2.0.0' } } }));
 import * as Sentry from '@sentry/react-native';
 import { initSentry, maskText, scrubEvent } from '../observability/sentry';
 
@@ -12,7 +12,7 @@ describe('crash reports from the phone hold no personal data', () => {
   it('drops bodies, headers, query strings; keeps only the account id', () => {
     const e = scrubEvent({
       message: 'failed 03001234567',
-      request: { url: 'https://api.fixli.pk/api/users?phone=0300123', data: { password: 'x' }, headers: { Authorization: 'Bearer t' }, query_string: 'phone=0300123' },
+      request: { url: 'https://api.trova.pk/api/users?phone=0300123', data: { password: 'x' }, headers: { Authorization: 'Bearer t' }, query_string: 'phone=0300123' },
       user: { id: 'u1', email: 'a@b.co', ip_address: '1.2.3.4' },
       breadcrumbs: [{ message: 'tap 03001234567', data: { url: 'https://x/y?token=s', status_code: 200, body: 'private' } }],
     } as any);
@@ -25,7 +25,7 @@ describe('crash reports from the phone hold no personal data', () => {
     expect(initSentry('YOUR_SENTRY_DSN')).toBe(false);
     expect(Sentry.init).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false, dsn: undefined }));
     expect(initSentry('https://abc@o1.ingest.sentry.io/2')).toBe(true);
-    expect(Sentry.init).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, release: 'fixli@2.0.0' }));
+    expect(Sentry.init).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, release: 'trova@2.0.0' }));
   });
 
   it('no config file ships a placeholder DSN', () => {

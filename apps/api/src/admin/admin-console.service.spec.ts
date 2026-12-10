@@ -236,7 +236,7 @@ describe('AdminConsoleService', () => {
     });
   });
 
-  describe('money Fixli owes, and project payments', () => {
+  describe('money Trova owes, and project payments', () => {
     it('balances asks for debts or credits', async () => {
       await svc.balances('owed');
       expect(prisma.worker.findMany.mock.calls.at(-1)[0].where).toEqual({ ledgerBalance: { lt: 0 } });

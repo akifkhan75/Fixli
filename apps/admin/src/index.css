@@ -19,45 +19,45 @@
 
 :root,
 [data-theme="light"] {
-  --bg-primary: #F4F6F9;
-  --bg-secondary: #E8EDF3;
+  --bg-primary: #EEF2FF;
+  --bg-secondary: #E0E7FF;
   --bg-card: #FFFFFF;
   --bg-card-elevated: #FFFFFF;
   --bg-sidebar: #FFFFFF;
   --bg-muted: rgba(15, 23, 42, 0.04);
   --glass: rgba(255, 255, 255, 0.94);
-  --glow: #E4ECF6;
+  --glow: #E0E7FF;
   --text-primary: #0F172A;
   --text-secondary: #334155;
   --text-muted: #64748B;
-  --accent-primary: #0B6E8A;
-  --accent-primary-hover: #085A71;
-  --accent-secondary: #3D5A80;
-  --accent-soft: rgba(11, 110, 138, 0.1);
+  --accent-primary: #4F46E5;
+  --accent-primary-hover: #4338CA;
+  --accent-secondary: #F97316;
+  --accent-soft: rgba(79, 70, 229, 0.1);
   --border-color: rgba(15, 23, 42, 0.12);
   --border-light: rgba(15, 23, 42, 0.06);
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.1);
-  --shadow-glow: 0 0 0 3px rgba(11, 110, 138, 0.16);
+  --shadow-glow: 0 0 0 3px rgba(79, 70, 229, 0.16);
 }
 
 [data-theme="dark"] {
-  --bg-primary: #0B1220;
-  --bg-secondary: #152033;
-  --bg-card: #121B2E;
-  --bg-card-elevated: #182338;
-  --bg-sidebar: #0E1626;
+  --bg-primary: #0B1020;
+  --bg-secondary: #151B2E;
+  --bg-card: #151B2E;
+  --bg-card-elevated: #1E2740;
+  --bg-sidebar: #0B1020;
   --bg-muted: rgba(255, 255, 255, 0.05);
-  --glass: rgba(18, 27, 46, 0.9);
-  --glow: #152033;
-  --text-primary: #E8EEF7;
-  --text-secondary: #B6C2D4;
-  --text-muted: #8492A8;
-  --accent-primary: #3BA4C4;
-  --accent-primary-hover: #5BB5CF;
-  --accent-secondary: #8FA8C5;
-  --accent-soft: rgba(59, 164, 196, 0.14);
+  --glass: rgba(21, 27, 46, 0.9);
+  --glow: #151B2E;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --accent-primary: #818CF8;
+  --accent-primary-hover: #A5B4FC;
+  --accent-secondary: #FB923C;
+  --accent-soft: rgba(129, 140, 248, 0.14);
   --border-color: rgba(255, 255, 255, 0.1);
   --border-light: rgba(255, 255, 255, 0.06);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);

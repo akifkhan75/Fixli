@@ -2,7 +2,7 @@ import React from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { formatPhoneDisplay } from '@fixli/shared';
+import { formatPhoneDisplay } from '@trova/shared';
 import { useAppDispatch, useAppSelector } from '../../../src/hooks/useRedux';
 import { selectCurrentUser, logoutUser } from '../../../src/store/authSlice';
 import { selectAppearance } from '../../../src/store/uiSlice';

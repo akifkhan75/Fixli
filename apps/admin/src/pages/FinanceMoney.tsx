@@ -11,7 +11,7 @@ import { Badge, errText, Failed, Loading, LoadMore, ReasonButton, when } from '.
 const label = (v: string) => v.replace(/_/g, ' ').toLowerCase();
 const empty = (cols: number, text: string) => <tr><td colSpan={cols} style={{ textAlign: 'center', padding: 32 }}>{text}</td></tr>;
 
-/** Record money sent to a professional Fixli owes. */
+/** Record money sent to a professional Trova owes. */
 export function PayoutForm({ worker, onDone }: { worker: BalanceRow; onDone: () => void }) {
   const dialog = useDialog();
   const config = useLoad(() => getCountryConfig(worker.user.countryCode ?? 'PK'), [worker.id]);
@@ -54,7 +54,7 @@ export function Payouts() {
   if (error && !data) return <Failed message={error} retry={reload} />;
   return (
     <>
-      <p className="text-muted">Record a new payout under “What Fixli owes”.</p>
+      <p className="text-muted">Record a new payout under “What Trova owes”.</p>
       <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status" style={{ marginBottom: 12 }}><option value="">All payouts</option><option value="RECORDED">paid</option><option value="FAILED">failed</option></select>
       <table className="data-table">
         <thead><tr><th>Professional</th><th>Amount</th><th>Paid by</th><th>Reference</th><th>Status</th><th>When</th><th /></tr></thead>
@@ -62,7 +62,7 @@ export function Payouts() {
           <tr key={p.id}>
             <td>{p.worker.user.name}</td><td>{money(p.amount, p.currency)}</td><td>{p.rail}</td><td className="mono"><code>{p.reference}</code></td>
             <td><Badge value={p.status} />{p.failReason ? <div className="text-muted">{p.failReason}</div> : null}</td><td>{when(p.createdAt)}</td>
-            <td>{p.status === 'RECORDED' && can('finance.settle') ? <ReasonButton danger label="It failed" ask="Why did this payment not arrive? Fixli will owe the money again." onConfirm={async (r) => { await failPayout(p.id, r); await reload(); }} /> : null}</td>
+            <td>{p.status === 'RECORDED' && can('finance.settle') ? <ReasonButton danger label="It failed" ask="Why did this payment not arrive? Trova will owe the money again." onConfirm={async (r) => { await failPayout(p.id, r); await reload(); }} /> : null}</td>
           </tr>
         ))}</tbody>
       </table>
@@ -148,7 +148,7 @@ function Decide({ c, onDone }: { c: ChargebackRow; onDone: () => void }) {
   const dialog = useDialog();
   const released = c.projectPayment.status === 'RELEASED';
   const decide = async (status: 'WON' | 'LOST', chargeProfessional?: boolean) => {
-    const title = status === 'WON' ? 'Chargeback won' : chargeProfessional ? 'Lost: charge the professional' : released ? 'Lost: Fixli bears it' : 'Chargeback lost';
+    const title = status === 'WON' ? 'Chargeback won' : chargeProfessional ? 'Lost: charge the professional' : released ? 'Lost: Trova bears it' : 'Chargeback lost';
     const note = await dialog.reason({ title, label: 'What happened', danger: status === 'LOST', body: status === 'LOST' && !released ? 'The held money is gone: less is released, or the stage is cancelled.' : undefined });
     if (!note) return;
     try { await decideChargeback(c.id, { status, chargeProfessional, note }); onDone(); } catch (e) { await dialog.notice({ title: 'That did not work', body: errText(e) }); }
@@ -158,7 +158,7 @@ function Decide({ c, onDone }: { c: ChargebackRow; onDone: () => void }) {
       <button className="btn btn-sm btn-ghost" onClick={() => decide('WON')}>Won</button>
       {released ? <>
         <button className="btn btn-sm btn-danger" onClick={() => decide('LOST', true)}>Lost, charge professional</button>
-        <button className="btn btn-sm btn-ghost" onClick={() => decide('LOST', false)}>Lost, Fixli pays</button>
+        <button className="btn btn-sm btn-ghost" onClick={() => decide('LOST', false)}>Lost, Trova pays</button>
       </> : <button className="btn btn-sm btn-danger" onClick={() => decide('LOST')}>Lost</button>}
     </div>
   );
@@ -203,7 +203,7 @@ function download(r: Reconciliation, from: string, to: string) {
   ];
   const url = URL.createObjectURL(new Blob([rows.map((x) => x.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
   const a = document.createElement('a');
-  a.href = url; a.download = `fixli-reconciliation-${from}-${to}.csv`; a.click();
+  a.href = url; a.download = `trova-reconciliation-${from}-${to}.csv`; a.click();
   URL.revokeObjectURL(url);
 }
 

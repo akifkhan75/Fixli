@@ -70,10 +70,10 @@ export class UsersService {
     if (activeProjects) throw new ConflictException({ code: 'ACTIVE_JOB', message: 'Finish or cancel your current project first.' });
     if (unrefunded) throw new ConflictException({ code: 'MONEY_PENDING', message: 'A payment is still being processed. Please try again later.' });
     if ((user.worker?.ledgerBalance ?? 0) > 0) {
-      throw new ConflictException({ code: 'BALANCE_OWED', message: 'Please settle what you owe Fixli first (see Earnings).' });
+      throw new ConflictException({ code: 'BALANCE_OWED', message: 'Please settle what you owe Trova first (see Earnings).' });
     }
     if ((user.worker?.ledgerBalance ?? 0) < 0) {
-      throw new ConflictException({ code: 'MONEY_PENDING', message: 'Fixli still owes you money. Contact support to receive it first.' });
+      throw new ConflictException({ code: 'MONEY_PENDING', message: 'Trova still owes you money. Contact support to receive it first.' });
     }
     const myProjects = await this.prisma.project.findMany({ where: { customerId: id }, select: { photoKeys: true, audioKey: true } });
     const projectFiles = myProjects.flatMap((p) => [...p.photoKeys, ...(p.audioKey ? [p.audioKey] : [])]);

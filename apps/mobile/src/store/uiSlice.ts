@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RootState } from './index';
 
 export type Appearance = 'system' | 'light' | 'dark';
-const KEY = '@fixli/appearance';
+const KEY = '@trova/appearance';
 
 interface UiState {
   isInitializing: boolean;

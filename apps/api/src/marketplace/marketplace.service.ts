@@ -46,7 +46,7 @@ export class MarketplaceService {
   async assertServiceArea(countryCode: string | null | undefined, place: { latitude?: number | null; longitude?: number | null; city?: string | null }, categoryId: string): Promise<void> {
     const areas = await this.prisma.serviceArea.findMany({ where: { countryCode: (countryCode ?? 'PK').toUpperCase(), isActive: true } });
     if (!inServiceArea(areas, place, categoryId)) {
-      throw new BadRequestException({ code: 'OUTSIDE_SERVICE_AREA', message: 'Fixli does not offer this service at that place yet.' });
+      throw new BadRequestException({ code: 'OUTSIDE_SERVICE_AREA', message: 'Trova does not offer this service at that place yet.' });
     }
   }
 

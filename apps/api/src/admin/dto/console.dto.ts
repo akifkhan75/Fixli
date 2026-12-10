@@ -47,7 +47,7 @@ export class ProjectListQuery extends CursorQuery {
 }
 
 export class BalanceQuery {
-  /** owes: workers who owe Fixli (default). owed: workers Fixli owes. */
+  /** owes: workers who owe Trova (default). owed: workers Trova owes. */
   @IsOptional() @IsIn(['owes', 'owed']) direction?: 'owes' | 'owed';
 }
 
@@ -121,7 +121,7 @@ export class CountryConfigDto {
   @ValidateNested() @Type(() => CashLimitsDto) cashLimits: CashLimitsDto;
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => RailDto) settlementRails: RailDto[];
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => EmergencyNumberDto) emergencyNumbers: EmergencyNumberDto[];
-  /** Tax on Fixli's fee. Left out: unchanged. */
+  /** Tax on Trova's fee. Left out: unchanged. */
   @IsOptional() @ValidateNested() @Type(() => TaxDto) tax?: TaxDto;
   /** The version you edited: refused if someone saved since (no silent overwrite). */
   @IsInt() @Min(0) baseVersion: number;

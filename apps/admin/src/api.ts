@@ -15,8 +15,8 @@ export class ApiError extends Error {
   }
 }
 
-const REFRESH_KEY = 'fixli_admin_refresh';
-const DEVICE_KEY = 'fixli_admin_device';
+const REFRESH_KEY = 'trova_admin_refresh';
+const DEVICE_KEY = 'trova_admin_device';
 let accessToken: string | null = null; // memory only
 let onExpired: (() => void) | null = null;
 

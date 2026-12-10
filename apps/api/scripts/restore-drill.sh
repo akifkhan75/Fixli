@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Restore drill (doc 27 F8.2): proves a backup can really be restored, and the app runs on the copy.
 #
-#   DATABASE_URL=postgresql://user:pass@host:5432/fixli  ./scripts/restore-drill.sh
+#   DATABASE_URL=postgresql://user:pass@host:5432/trova  ./scripts/restore-drill.sh
 #
 # What it does, in order (it never touches the source database except to read it):
 #   1. dumps the database (custom format, like a nightly backup)
@@ -18,11 +18,11 @@ P() { if [ -n "$PG_BIN" ]; then echo "$PG_BIN/$1"; else echo "$1"; fi; }
 cd "$(dirname "$0")/.."
 
 SRC="${DATABASE_URL%%\?*}"                       # without ?schema=public
-SCRATCH_NAME="fixli_restore_drill_$(date +%s)"
+SCRATCH_NAME="trova_restore_drill_$(date +%s)"
 ADMIN_URL="${SRC%/*}/postgres"                    # same server, the default database
 SCRATCH="${SRC%/*}/$SCRATCH_NAME"
-DUMP="$(mktemp -t fixli-drill.XXXXXX)"
-API_LOG="$(mktemp -t fixli-drill-api.XXXXXX)"
+DUMP="$(mktemp -t trova-drill.XXXXXX)"
+API_LOG="$(mktemp -t trova-drill-api.XXXXXX)"
 API_PID=""
 t0=$(date +%s)
 step() { echo; echo "== $1"; }
@@ -58,7 +58,7 @@ echo "$status" | grep -q "Database schema is up to date" || fail "migration hist
 
 step "5. The API runs on the restored copy"
 PORT=3399
-[ -f dist/main.js ] || fail "build the API first (pnpm --filter @fixli/api build)"
+[ -f dist/main.js ] || fail "build the API first (pnpm --filter @trova/api build)"
 DATABASE_URL="$SCRATCH?schema=public" PORT=$PORT NODE_ENV=development RUN_BACKGROUND_JOBS=false \
   JWT_SECRET="${JWT_SECRET:-drill-secret-drill-secret-drill-secret-drill}" node dist/main >"$API_LOG" 2>&1 &
 API_PID=$!

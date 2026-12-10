@@ -1,4 +1,4 @@
-# Fixli — Implementation Audit & Phase-wise Build Plan
+# Trova — Implementation Audit & Phase-wise Build Plan
 
 > **Correction (2026-11-13):** the full audit found several Phase 7–13 "Done" claims overstated (SOS, payments/commission, account deletion, admin realtime auth, offline, analytics). See `27_AUDIT_REMEDIATION_PLAN.md` for verified status and the fix plan.
 > Status: **Phases 0–13 implemented in codebase (see correction above).** See `26_COMPREHENSIVE_PENDING_PLAN.md` for remaining edge cases, deferred items, and operational release gates.
@@ -22,7 +22,7 @@ The repository is a **UI prototype on top of an insecure CRUD API**. The design 
 |---|-------|--------|
 | K1 | Root `.gitignore` "Legacy files" block ignores every `App.tsx`, `index.tsx`, `app.json`, `babel.config.js`. Untracked today: `apps/mobile/app.json`, `apps/mobile/app/index.tsx`, `apps/mobile/app/(customer)/(home)/index.tsx`, `apps/mobile/babel.config.js`, `apps/admin/src/App.tsx`, `apps/web/src/App.tsx`. | A fresh clone cannot build mobile, admin or web. |
 | K2 | `apps/mobile/tsconfig.json` sets `moduleResolution: node`, which conflicts with `expo/tsconfig.base` (`customConditions`). `tsc` aborts on the config and checks nothing. With it fixed there are **32 type errors** (e.g. `theme.colors.onPrimary` used 9× but not defined). | Type safety is currently fictional for mobile. |
-| K3 | Brand conflict: doc 23 renames the product to **Triply**; `src/i18n/index.ts` `app.name` and `apps/web` say Triply; docs 00–22, `app.json`, logos and splash say **Fixli**. | Owner decision needed (see B.1). |
+| K3 | Brand conflict: doc 23 renames the product to **Triply**; `src/i18n/index.ts` `app.name` and `apps/web` say Triply; docs 00–22, `app.json`, logos and splash say **Trova**. | Owner decision needed (see B.1). |
 | K4 | `Prolivo_Product_Documentation.zip` (repo root, untracked) is an older copy of docs 00–20 under a previous name. | Do not use as a source. |
 | K5 | API tests: 85 tests, **18 failing** (jobs, auth, workers, ai suites). Some passing tests assert insecure behaviour (e.g. "should not filter by customerId for worker users"). Mobile: 2 of 6 suites fail (`ReactCurrentOwner`, test-renderer/React 19 mismatch). No CI (`.github/` absent). | No safety net for any of the work below. |
 | K6 | Only one Prisma migration exists (8 tables); the schema has 22 models (added via `db push`). `apps/api/Dockerfile` runs `prisma migrate deploy` and uses `npm ci` inside a pnpm workspace with `workspace:*`. | Production DB would be missing most tables; Docker build fails. |
@@ -59,7 +59,7 @@ The repository is a **UI prototype on top of an insecure CRUD API**. The design 
 | `mobile/app/(customer)/chat.tsx`, `(worker)/chat.tsx` | Static "Your conversations will appear here" |
 | `mobile/app/(customer)/profile.tsx` | "Saved Addresses: 2", "Appearance: Dark" static values; rows without handlers |
 | `mobile/app/(customer)/(home)/categories/[id].tsx` | Sub-category tap navigates to Chat |
-| `mobile/app/(customer)/(home)/index.tsx` | Categories from `@fixli/shared` constants, not the catalog API |
+| `mobile/app/(customer)/(home)/index.tsx` | Categories from `@trova/shared` constants, not the catalog API |
 | `mobile/app/(worker)/today.tsx:53-101` | "$120", "2 Jobs", "Electrical Fix $45.00", "456 Oak Avenue (2.1 km)", "Pipe Burst Emergency", Online switch local-only |
 | `mobile/app/(worker)/jobs.tsx:10-14` | `MOCK_JOBS`, Decline `onPress={() => {}}` |
 | `mobile/app/(worker)/job/[id].tsx:13-20,82,135,153` | `MOCK_CUSTOMER` (Sarah M.), DEV TOOLS, simulated map |
@@ -117,7 +117,7 @@ Authentication 1 · Authorization 0 · Data isolation 0 · API security 1 · Rat
 | D8 | **Login = phone number + password** for customers and workers (owner, 2026-10-07). Overrides doc 22 U1 / §6.3 A ("no password"). Admin staff keep email + password + MFA. | Decided |
 | D9 | **Phone ownership is verified once at signup with a one-time code (SMS, WhatsApp where configured), and again for password reset.** Without it anyone can register someone else's number. Login itself does not need a code. | Recommended — owner to confirm |
 | D10 | **No placeholder data in app code.** Missing data shows a real empty state. Demo data exists only in a dev-only seed script and a dev DB; release builds contain no demo accounts or DEV TOOLS. | Decided (R1) |
-| D11 | Brand: **Fixli** (logos, app.json, docs 00–22) vs **Triply** (doc 23). This plan assumes **Fixli** until the owner says otherwise; the name lives in one config key so a switch is a one-line change. | **Open — owner** |
+| D11 | Brand: **Trova** (logos, app.json, docs 00–22) vs **Triply** (doc 23). This plan assumes **Trova** until the owner says otherwise; the name lives in one config key so a switch is a one-line change. | **Open — owner** |
 | D12 | Launch scope remains **Pakistan first** (doc 22 §11.5); every country-specific value comes from country config, never code. | Decided (doc 22) |
 | D13 | Payments at launch: **cash on completion** + commission ledger (doc 22 §11.8). Card/wallet behind a provider adapter in a later phase, after legal item L5. | Decided (doc 22) |
 
@@ -331,7 +331,7 @@ Durations are rough single-developer estimates and assume no new scope. Each pha
 - Fix the 2 failing mobile test suites (align `react-test-renderer`/`@testing-library/react-native` with React 19.2) and the 18 failing API tests; rewrite tests that assert insecure behaviour so they assert the secure behaviour (they will fail until Phase 1 — mark as the Phase 1 target).
 - Environment: `EXPO_PUBLIC_API_URL` required, no LAN-IP fallback; API config validated with zod on boot (fail fast); `.env.example` per app; split mobile `.env` so it holds only `EXPO_PUBLIC_*` keys (it currently duplicates the API secrets file).
 - Prisma: create a baseline migration from the current schema (`migrate diff` → `0001_baseline`), delete the empty `prisma/migrations/manual_migration.sql` and fold `apps/api/manual_migration.sql` into history; `db push` forbidden outside local throwaway DBs.
-- Docker: rewrite `apps/api/Dockerfile` for pnpm workspaces (`pnpm deploy --filter @fixli/api`), non-root user, healthcheck; remove the default JWT secret from `docker-compose.yml`.
+- Docker: rewrite `apps/api/Dockerfile` for pnpm workspaces (`pnpm deploy --filter @trova/api`), non-root user, healthcheck; remove the default JWT secret from `docker-compose.yml`.
 - CI (GitHub Actions): install, typecheck (all packages), lint, unit tests, API e2e against a Postgres service container, Prisma migration check, `expo export` smoke build.
 - Delete the stale Prolivo zip and root scratch files (`scratch_login.tsx`, `screenshot.png`) after owner OK.
 - **Exit:** fresh clone → `pnpm i && pnpm typecheck && pnpm test` green in CI; `docker compose up` brings up a migrated DB.
@@ -409,7 +409,7 @@ Durations are rough single-developer estimates and assume no new scope. Each pha
 
 - Implement §C.3: `/rt` namespace, JWT handshake, Redis adapter, rooms, event envelope, `EventBus` in API so every state-machine side effect publishes once.
 - `Notification` table, `NotificationService` (persist → socket → push fallback), templates per locale, de-duplication, channel preferences honoured; `GET /notifications`, `POST /notifications/read`, `GET /notifications/unread-count`; `GET /sync?since=`.
-- Push: `expo-notifications` (permission asked after first booking or first job request with an explainer), token registered on the session, Android channels, deep links (`fixli://jobs/:id`, `fixli://chat/:id`) open the right screen, EAS credentials.
+- Push: `expo-notifications` (permission asked after first booking or first job request with an explainer), token registered on the session, Android channels, deep links (`trova://jobs/:id`, `trova://chat/:id`) open the right screen, EAS credentials.
 - Mobile `RealtimeProvider`: connect on login, reconnect with backoff, backfill on reconnect/foreground, dispatch into store; Notifications screen; bell and tab badges.
 - Live job updates on both Job screens and lists without pull-to-refresh.
 - **Exit:** with the app foregrounded, backgrounded and killed, each event in §C.3 reaches the right user only (verified with a third unrelated account that receives nothing); duplicates are not shown.
@@ -449,7 +449,7 @@ Durations are rough single-developer estimates and assume no new scope. Each pha
 
 - SOS screen per doc 22 §5.1: press-and-hold → 5 s cancellable countdown → emergency type (Water/Pipe burst · Electric/Fire hazard · Gas smell · Life-threatening) → **life-threatening shows the local emergency numbers from country config with a call button and never dispatches a worker**; property emergencies create an urgent job with auto-dispatch to the nearest verified worker, then offers fallback (doc 22 D2).
 - Trusted-contact notification (SMS/WhatsApp), `Incident` records, in-job SOS for both roles, "Report a problem", block user.
-- Safety copy reviewed (legal L10); no claim that Fixli contacted authorities.
+- Safety copy reviewed (legal L10); no claim that Trova contacted authorities.
 - **Exit:** SOS works with no payment method and no subscription; emergency numbers come from config; incidents appear in the admin safety console (Phase 11).
 
 ### Phase 11 — Admin portal on real data (≈ 2 weeks)
@@ -502,7 +502,7 @@ Phases 6 and 7 can run in parallel with 8 once Phase 5 is done; Phase 11's verif
 
 ### Open questions for the owner
 
-1. D11 brand: Fixli or Triply?
+1. D11 brand: Trova or Triply?
 2. D9: confirm a one-time code at sign-up and reset (recommended), WhatsApp first for Pakistan?
 3. Chat before booking (customer ↔ offering worker) — allowed or booking-only (default)?
 4. Calling: provider number masking at launch, or show the number after booking?

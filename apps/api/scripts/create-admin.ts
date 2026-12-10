@@ -2,7 +2,7 @@
  * Create (or re-role) a staff account from the command line. The only way to make the first
  * Super Admin; after that, roles are managed in the admin portal (Staff).
  *
- *   pnpm --filter @fixli/api admin:create --email ops@fixli.pk --name "Ops Lead" --roles "Super Admin"
+ *   pnpm --filter @trova/api admin:create --email ops@trova.pk --name "Ops Lead" --roles "Super Admin"
  *
  * Prints a generated password (share it privately; they should change it in Account settings).
  * Authenticator setup is optional from Account after sign-in.
@@ -19,7 +19,7 @@ function arg(name: string) {
 
 async function main() {
   const email = arg('email')?.trim().toLowerCase();
-  const name = arg('name')?.trim() || 'Fixli staff';
+  const name = arg('name')?.trim() || 'Trova staff';
   const roles = (arg('roles') ?? '').split(',').map((r) => r.trim()).filter(Boolean);
   if (!email || !/^[^@\s]+@[^@\s]+$/.test(email)) throw new Error('--email is required');
   const bad = roles.filter((r) => !isAdminRole(r));

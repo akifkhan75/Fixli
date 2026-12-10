@@ -1,5 +1,5 @@
 # Seeded worker: 0311 2345678 / password123
-appId: com.fixli.app
+appId: com.trova.app
 ---
 - launchApp:
     clearState: true

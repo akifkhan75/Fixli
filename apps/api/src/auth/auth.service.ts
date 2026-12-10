@@ -15,7 +15,7 @@ import {
   passwordIssueMessage,
   phoneErrorMessage,
   type CountryCode,
-} from '@fixli/shared';
+} from '@trova/shared';
 import { PrismaService } from '../database/prisma.service';
 import { AuditService } from '../common/audit/audit.service';
 import { SessionService, TokenPair } from './session.service';
@@ -64,7 +64,7 @@ export class AuthService {
     const c = code?.toUpperCase();
     if (!isCountryCode(c)) throw new BadRequestException({ code: 'INVALID_COUNTRY', message: 'Unsupported country.' });
     if (!this.enabledCountries().includes(c)) {
-      throw new BadRequestException({ code: 'COUNTRY_NOT_AVAILABLE', message: 'Fixli is not available in that country yet.' });
+      throw new BadRequestException({ code: 'COUNTRY_NOT_AVAILABLE', message: 'Trova is not available in that country yet.' });
     }
     return c;
   }

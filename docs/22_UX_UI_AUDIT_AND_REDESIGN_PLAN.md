@@ -1,4 +1,4 @@
-# Fixli — UX/UI Audit & Redesign Plan
+# Trova — UX/UI Audit & Redesign Plan
 
 > Status: **planning only, nothing in this document has been implemented.**
 > Audited: 2026-10-07, branch `fix-mobile-app`, `apps/mobile` (Expo Router, React Native, Redux).
@@ -9,7 +9,7 @@
 
 ## 1. Summary
 
-**What Fixli is:** a home-repair marketplace. A customer has something broken; a nearby tradesperson (plumber, electrician, carpenter and so on) fixes it. Many of both sides will have low literacy, limited typing ability, and older or cheaper phones.
+**What Trova is:** a home-repair marketplace. A customer has something broken; a nearby tradesperson (plumber, electrician, carpenter and so on) fixes it. Many of both sides will have low literacy, limited typing ability, and older or cheaper phones.
 
 **Where the app is today:** the visual identity (logo, blue/orange palette, navy dark mode) is in place. The product underneath is a developer demo. The core loop (request → quote → hire → track → pay → review) is not connected end to end. Most screens are mock data or placeholders, the interface is dark-only and text-heavy, and it asks users to type email addresses, passwords and paragraphs.
 
@@ -563,7 +563,7 @@ Implementation note: add `countryCode` to `User` and to `Address`; derive the de
 - **Phase 1:** RTL and Eastern-numeral rendering move into the design-system exit criteria, not Phase 6. Test every component in RTL from the start.
 - **Phase 2:** seed configs for all five pilot countries (§11.5); add `preferredWorkerGender`, worker `gender` and `hidePhotoUntilBooked` fields (§11.4); build the country-config service and the `Money` type first; the OTP provider must be abstracted behind an interface so WhatsApp, SMS and voice-call channels can differ per country.
 - **Phase 3:** offers screen (D2) with expiry and a countdown; pay screen with **cash** as the default-ordered option where the config says so; cash-settlement ledger on the worker side.
-- **Phase 4:** add the worker's **cash balance / commission owed** card to Earnings and Today, with a plain-language "Pay Fixli {amount}" action and soft/hard caps.
+- **Phase 4:** add the worker's **cash balance / commission owed** card to Earnings and Today, with a plain-language "Pay Trova {amount}" action and soft/hard caps.
 - **Phase 6:** usability tests run in the pilot country in the local language with real low-literacy users, plus one RTL round in Arabic.
 
 ---
@@ -634,7 +634,7 @@ Implementation note: add `countryCode` to `User` and to `Address`; derive the de
 | L2 | **CNIC handling** | Rules on collecting, storing and verifying CNIC numbers and images (including NADRA verification access and whether a licensed channel is required). | Store minimum (number hash + image in encrypted storage), mask in UI (`*****-*******-1`), restrict admin access, audit-log every view, define retention. Do not claim "NADRA verified" unless it truly is. | TBD |
 | L3 | **Voice and photo consent / retention** | Consent wording (Urdu + English), retention period (plan assumes audio 90 days, then delete; confirm), use for dispute evidence, deletion on request. | First-use consent sheet, retention job, per-user delete, store the consent timestamp and version. | TBD |
 | L4 | **Data residency & hosting** | Whether any localisation or cross-border transfer restrictions apply (in particular to payment data and government ID data); choice of hosting region and processors (SMS, speech-to-text, AI vision). | Region setting on infra, processor list in the privacy policy, a switch to disable third-party AI on ID images. | TBD |
-| L5 | **Payments licensing (SBP)** | Whether Fixli may hold, collect or disburse customer/worker funds, or must use a licensed partner (bank, payment service provider or e-money institution); how the cash-commission ledger (§11.8) is treated. | Default design: **do not hold customer funds**; card/wallet via licensed partner; worker commission settled through a partner rail. Isolate payments behind an interface. | TBD |
+| L5 | **Payments licensing (SBP)** | Whether Trova may hold, collect or disburse customer/worker funds, or must use a licensed partner (bank, payment service provider or e-money institution); how the cash-commission ledger (§11.8) is treated. | Default design: **do not hold customer funds**; card/wallet via licensed partner; worker commission settled through a partner rail. Isolate payments behind an interface. | TBD |
 | L6 | **Tax** | Sales tax on services (provincial authorities differ), income-tax withholding on payments to workers and on the platform's fee, invoicing and record requirements, NTN/registration. | Tax abstraction layer (already in doc 10), invoice/receipt generator, per-province config, export for accountants. | TBD |
 | L7 | **Company & contractor status** | Registration (SECP), terms for independent professionals vs employees under provincial labour rules, platform liability for workmanship and property damage, insurance. | Terms of service, worker agreement acceptance flow, dispute and claims process (doc 09), optional insurance partnership. | TBD |
 | L8 | **Telecom: OTP / messaging** | Rules for SMS sender IDs/masking and bulk messaging, WhatsApp Business API terms for OTP and notifications. | Provider abstraction (Phase 2), sender registration lead time. | TBD |
@@ -667,9 +667,9 @@ Implementation note: add `countryCode` to `User` and to `Address`; derive the de
 1. **Cash job:** the customer pays the worker directly. The worker marks "Paid in cash {amount}"; the customer confirms in one tap ("Did you pay {amount} in cash? Yes / No"). If they disagree, the job goes to the dispute queue and the amount is held out of automatic settlement until resolved. A one-tap confirmation timeout (e.g. 24 h) auto-confirms with a flag.
 2. **Commission owed:** on confirmation, the commission is added to the worker's **cash-commission balance** (a ledger entry in minor units, immutable, linked to the job).
 3. **Netting first:** if the worker has digital earnings (card/wallet jobs) pending payout, the owed commission is **deducted from those payouts automatically** before any cash is requested.
-4. **Settle up:** the worker pays the remaining balance through a licensed rail (JazzCash/Easypaisa or bank transfer; pending L5) from a single *Pay Fixli {amount}* button; a reference is recorded; the balance is cleared when the partner confirms.
+4. **Settle up:** the worker pays the remaining balance through a licensed rail (JazzCash/Easypaisa or bank transfer; pending L5) from a single *Pay Trova {amount}* button; a reference is recorded; the balance is cleared when the partner confirms.
 5. **Limits (placeholders):** *soft limit* PKR 3,000 owed: warning card on Today and push notifications; *hard limit* PKR 5,000 owed, **or** any balance older than 7 days: new job requests are paused (worker can still finish jobs in progress) until settled. Limits can be set per worker (lower for new workers, higher for trusted ones).
-6. **Reminders and clarity:** plain-language, voice-readable ("You owe Fixli PKR 450. Pay by Friday to keep getting jobs."), in Urdu and English; weekly statement on Earnings.
+6. **Reminders and clarity:** plain-language, voice-readable ("You owe Trova PKR 450. Pay by Friday to keep getting jobs."), in Urdu and English; weekly statement on Earnings.
 7. **Fraud and abuse controls:** limit number of cash jobs for new workers; flag workers whose cash-job share, cancellation after contact, or dispute rate is unusual; match customer and worker locations at the "Done" time; masked calling to reduce off-platform deals; reviews required for payout of bonuses.
 8. **Refunds and disputes on cash jobs:** refund happens between the parties; platform may credit the customer and charge the worker's balance after a finding (doc 09); all adjustments are separate ledger entries, never edits.
 9. **Reporting:** a per-worker ledger export and a finance report of cash-commission owed, collected, overdue, written off (admin portal, doc 12).
@@ -685,7 +685,7 @@ Implementation note: add `countryCode` to `User` and to `Address`; derive the de
 | Area | Files | State |
 |------|-------|-------|
 | Auth | `(auth)/login.tsx`, `signup.tsx` | Email/password, real Redux flow, demo chips |
-| Customer home | `(customer)/(home)/index.tsx`, `categories/[id].tsx` | Real categories from `@fixli/shared`, single icon, hero banner, live tracker map |
+| Customer home | `(customer)/(home)/index.tsx`, `categories/[id].tsx` | Real categories from `@trova/shared`, single icon, hero banner, live tracker map |
 | Customer request | `request-service.tsx` | Text+photo, calls `analyzeAndMatch`, mock location, no results screen |
 | Customer quote / pay / bookings | `quote-review.tsx`, `checkout.tsx`, `bookings.tsx` | Mock data, no API |
 | Customer chat/profile/settings | `chat.tsx` (26 lines), `profile.tsx` (46), `settings.tsx` (52) | Stubs |

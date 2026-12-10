@@ -1,6 +1,6 @@
 # Load profile for the API (doc 27 R7). Targets from doc 26: P95 <= 250 ms, P99 <= 750 ms.
 #
-#   pnpm --filter @fixli/api build && node apps/api/dist/main     # with a seeded catalog (db:seed:catalog)
+#   pnpm --filter @trova/api build && node apps/api/dist/main     # with a seeded catalog (db:seed:catalog)
 #   npx artillery@2 run -e full  tests/load/artillery.yml         # 5 min profile (3 -> 25 new users/s)
 #   npx artillery@2 run -e smoke tests/load/artillery.yml         # 30 s sanity check
 #
@@ -21,7 +21,7 @@ config:
         - { duration: 120, arrivalRate: 10, rampTo: 25, name: "Ramp" }
         - { duration: 120, arrivalRate: 25, name: "Sustained" }
     staging:
-      target: "https://staging-api.fixli.pk"
+      target: "https://staging-api.trova.pk"
       phases:
         - { duration: 60,  arrivalRate: 3,  name: "Warm up" }
         - { duration: 120, arrivalRate: 10, rampTo: 25, name: "Ramp" }
