@@ -64,7 +64,7 @@ export default function Layout() {
           <div className="logo-container">
             <img
               className="logo-wordmark"
-              src={resolved === 'dark' ? '/logo-dark.png' : '/logo-light.png'}
+              src={resolved === 'dark' ? '/logo-dark.png?v=3' : '/logo-light.png?v=3'}
               alt="Trova"
               height={36}
             />
