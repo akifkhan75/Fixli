@@ -59,7 +59,7 @@ function Stores({ dark }: { dark?: boolean }) {
 }
 
 const Logo = ({ dark }: { dark?: boolean }) => (
-  <a href="#/" className="logo" aria-label="Trova home"><img src={dark ? '/brand/logo-dark.png' : '/brand/logo-light.png'} alt="Trova — Find the right pro" width="150" height="50" /></a>
+  <a href="#/" className="logo" aria-label="Trova home"><img src={dark ? '/brand/logo-dark.png?v=3' : '/brand/logo-light.png?v=3'} alt="Trova — Find the right pro" width="160" height="48" /></a>
 )
 
 function Header({ route }: { route: string }) {

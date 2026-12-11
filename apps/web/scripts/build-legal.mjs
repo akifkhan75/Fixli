@@ -42,8 +42,8 @@ const page = (title, body, lang) => `<!doctype html>
 <html lang="${lang}" dir="${lang === 'ur' ? 'rtl' : 'ltr'}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+<link rel="icon" type="image/png" href="/favicon.png?v=3" />
 <title>${esc(title)} | Trova</title>
 <style>
   :root { color-scheme: light dark; --blue: #4F46E5; --orange: #F97316; --bg: #EEF2FF; }
@@ -60,7 +60,7 @@ const page = (title, body, lang) => `<!doctype html>
 </style>
 </head>
 <body>
-<nav><a class="brand" href="/"><img src="/brand/logo-light.png" alt="Trova" height="28" /></a><a href="${lang === 'ur' ? '/ur' : ''}/privacy.html">${lang === 'ur' ? 'پرائیویسی' : 'Privacy'}</a><a href="${lang === 'ur' ? '/ur' : ''}/terms.html">${lang === 'ur' ? 'شرائط' : 'Terms'}</a><a href="${lang === 'ur' ? '/ur' : ''}/delete-account.html">${lang === 'ur' ? 'اکاؤنٹ حذف کریں' : 'Delete your account'}</a><a href="${lang === 'ur' ? '' : '/ur'}/privacy.html" lang="${lang === 'ur' ? 'en' : 'ur'}">${lang === 'ur' ? 'English' : 'اردو'}</a></nav>
+<nav><a class="brand" href="/"><img src="/brand/logo-light.png?v=3" alt="Trova" height="28" /></a><a href="${lang === 'ur' ? '/ur' : ''}/privacy.html">${lang === 'ur' ? 'پرائیویسی' : 'Privacy'}</a><a href="${lang === 'ur' ? '/ur' : ''}/terms.html">${lang === 'ur' ? 'شرائط' : 'Terms'}</a><a href="${lang === 'ur' ? '/ur' : ''}/delete-account.html">${lang === 'ur' ? 'اکاؤنٹ حذف کریں' : 'Delete your account'}</a><a href="${lang === 'ur' ? '' : '/ur'}/privacy.html" lang="${lang === 'ur' ? 'en' : 'ur'}">${lang === 'ur' ? 'English' : 'اردو'}</a></nav>
 ${body}
 </body></html>`;
 

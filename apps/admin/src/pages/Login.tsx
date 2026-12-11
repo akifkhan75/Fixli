@@ -43,7 +43,7 @@ export default function Login() {
         <div className="login-brand">
           <img
             className="login-wordmark"
-            src={resolved === 'dark' ? '/logo-dark.png' : '/logo-light.png'}
+            src={resolved === 'dark' ? '/logo-dark.png?v=3' : '/logo-light.png?v=3'}
             alt="Trova"
             height={48}
           />
